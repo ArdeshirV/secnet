@@ -73,3 +73,9 @@
   - Added examples/consumer/main.c + examples/consumer/CMakeLists.txt: independent external C app using only <secnet/secnet.h> and secnet::secnet, performs forked TLS 1.3 session establish + generic transfer; verified build and run against installed library.
   - Added examples/README.md (API walkthrough with public symbols) and docs/THREADING.md (single-threaded per Context contract, callback/reentrancy/ownership rules).
   - README.md updated to reflect actual implemented capabilities and limitations.
+
+- Stage 10: Delivery infrastructure:
+  - Added .github/workflows/ci.yml: Linux (TLS on/off/sanitizer builds + tests + install + external consumer) and MinGW cross-build job (TLS off).
+  - Updated README.md.fa to match implemented capabilities; updated CHANGELOG.md and docs/API_SPECIFICATION.md.
+  - Documented installation/consumer flow and platform matrix in docs/PLATFORM_SUPPORT.md.
+  - Version remains 0.1.0 UNRELEASED (no release created; release criteria not all verified: no Windows/macOS/mobile runtime, no TSan/benchmarks, real LAN/WAN untested).

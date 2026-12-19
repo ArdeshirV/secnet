@@ -1,0 +1,52 @@
+name: CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install dependencies
+        run: sudo apt-get update && sudo apt-get install -y cmake gcc openssl libssl-dev
+      - name: Configure and build (TLS on)
+        run: |
+          cmake -S . -B build
+          cmake --build build -j
+      - name: Run tests (TLS on)
+        run: ctest --test-dir build --output-on-failure
+      - name: Sanitizer build and tests
+        run: |
+          cmake -S . -B build-asan -DSECNET_ENABLE_SANITIZERS=ON
+          cmake --build build-asan -j
+          ctest --test-dir build-asan --output-on-failure
+      - name: TLS-off build and tests
+        run: |
+          cmake -S . -B build-notls -DSECNET_WITH_TLS=OFF
+          cmake --build build-notls -j
+          ctest --test-dir build-notls --output-on-failure
+      - name: Install and build external consumer
+        run: |
+          cmake --install build --prefix "$PWD/_install"
+          cmake -S examples/consumer -B _consumer -DCMAKE_PREFIX_PATH="$PWD/_install"
+          cmake --build _consumer -j
+          ./_consumer/secnet_consumer build/test-certs
+
+  mingw-cross:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install MinGW
+        run: sudo apt-get update && sudo apt-get install -y cmake gcc-mingw-w64-x86-64
+      - name: Cross-build (Windows, TLS off)
+        run: |
+          cat > mingw.cmake <<'TOOL'
+          set(CMAKE_SYSTEM_NAME Windows)
+          set(CMAKE_C_COMPILER x86_64-w64-mingw32-gcc)
+          TOOL
+          cmake -S . -B build-mingw -DCMAKE_TOOLCHAIN_FILE=mingw.cmake -DSECNET_WITH_TLS=OFF -DSECNET_BUILD_TESTS=OFF
+          cmake --build build-mingw -j

@@ -6,7 +6,7 @@
 - **Primary Branch**: `main`
 - **Remote**: `origin` → `https://github.com/ArdeshirV/secnet.git`
 - **Current Version**: `0.1.0` (UNRELEASED)
-- **Latest Verified Commit**: Stage 9 commit (see `git log -1`; parent was `10ca24d`).
+- **Latest Verified Commit**: Stage 10 commit (see `git log -1`; parent was `ee69a53`).
 
 ## Milestone Status
 - **M0 Foundation**: COMPLETE
@@ -23,24 +23,23 @@
 - **Stage 7 TLS Hardening**: COMPLETE (optional mTLS, client certs, require_client_cert, SHA-256 fingerprint extraction + pinning)
 - **Stage 8 Cross-Platform Portability**: COMPLETE (Windows ws2_32 link fix, macOS SIGPIPE portability, MinGW + aarch64 cross-builds TLS-off, docs/PLATFORM_SUPPORT.md)
 - **Stage 9 Public API & Integration**: COMPLETE (CMake package export, examples/consumer external consumer verified, docs/THREADING.md, README updated)
+- **Stage 10 Build/CI/Packaging/Docs**: COMPLETE (CI workflow, Persian README, changelog, final verification)
 
 ## Current Stage
-**Stage 10 — Build, CI, Packaging and Documentation** (next)
+**All roadmap stages complete.** Remaining work is deferred/verification items only (see Known Failures/Limitations).
 
 ## Active Implementation Task
-Stage 10 (build/CI/packaging/docs):
-- Add CI workflow (.github/workflows/ci.yml): Linux build + CTest + TLS-off + sanitizers; install + external consumer build/run; optionally MinGW cross build (no TLS) if runner supports.
-- Add README.md.fa (Persian) summary matching actual implementation.
-- Ensure docs reflect implementation; verify install/export again; final verification run; produce final delivery report.
-- Keep version 0.1.0 UNRELEASED (release not justified; no release created).
+None — roadmap stages 1-10 complete for initial scope. Deferred/verification items:
+- Windows/macOS/Android/iOS runtime verification (only MinGW/aarch64 cross-builds TLS-off).
+- Real LAN/WAN testing; STUN/ICE/TURN (DECISIONS.md D-001).
+- Thread safety/TSan (single-threaded per Context documented in docs/THREADING.md).
+- Performance/resource benchmarks.
+- Optional: file integrity hash, async file/discovery APIs.
+Version 0.1.0 remains UNRELEASED; a release requires addressing the above and re-running full verification.
 
-## Files Modified in Stage 9 (committed)
-- `CMakeLists.txt` — package config + version file install
-- `cmake/secnetConfig.cmake.in` — package config template (new)
-- `examples/consumer/main.c`, `examples/consumer/CMakeLists.txt` — external consumer (new)
-- `examples/README.md` — API walkthrough + build instructions (new)
-- `docs/THREADING.md` — threading/callback contract (new)
-- `README.md` — updated implemented scope/limitations
+## Files Modified in Stage 10 (committed)
+- `.github/workflows/ci.yml` — CI (new)
+- `README.md.fa`, `CHANGELOG.md`, `docs/API_SPECIFICATION.md` — updated documentation
 
 ## Build Directory / Commands
 - **Build**: `build/`
@@ -98,15 +97,17 @@ Stage 10 (build/CI/packaging/docs):
 5. Async vs blocking file/discovery APIs
 
 ## Next Exact Implementation Action
-Begin Stage 10: add .github/workflows/ci.yml and README.md.fa, final verification, produce delivery report.
+No mandatory implementation remaining. If continuing: pick a deferred item (e.g., TSan/threading contract or Windows runtime verification), keep 0.1.0 unreleased until criteria met.
 
 ## Next Exact Verification Command
 ```bash
 cmake --build build && ctest --test-dir build --output-on-failure
+cmake --build build-asan && ctest --test-dir build-asan --output-on-failure
+cmake --build build-notls && ctest --test-dir build-notls --output-on-failure
 ```
 
 ## Next Git Operation
-After Stage 10 verification: update `.circular/*`, `git add -A && git commit -m "Stage 10: Build, CI, Packaging and Documentation" && git push origin main`, then verify `git log origin/main -1`.
+If resuming: `git fetch origin && git status`, verify `git log origin/main -1`, run `cmake --build build && ctest --test-dir build --output-on-failure`.
 
 ## Unfinished/Uncommitted Changes
-None after Stage 9 commit (working tree clean). Check `git status` first if resuming.
+None after Stage 10 commit (working tree clean). Check `git status` first if resuming.

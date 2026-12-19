@@ -21,8 +21,8 @@
 - `secnet_state_t secnet_get_state(const secnet_context_t *)` — returns current state; invalid handle returns STOPPED.
 - `secnet_status_t secnet_set_event_callback(secnet_context_t *, secnet_event_cb, void *)` — installs callback; NULL callback disables events.
 
-## Not yet specified
-Transport, discovery, connection, session, transfer, cancellation, and timeout APIs will be specified with their implementations.
+## Specified modules
+Transport, connection, async runtime, TLS 1.3 (including optional mTLS + fingerprint pinning), peer/session, transfer, file transfer, discovery, and relay APIs are declared in `include/secnet/secnet.h`. See `examples/README.md` for usage and `docs/THREADING.md` for the concurrency contract.
 
 ## TLS 1.3 transport (0.1.0, OpenSSL 3.x backend)
 - `secnet_tls_config_init(secnet_tls_config_t *)` — defaults (handshake 10000 ms, shutdown 5000 ms). No-op on NULL.

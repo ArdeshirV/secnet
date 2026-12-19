@@ -110,3 +110,10 @@ Windows/macOS/mobile; network operations (none implemented); threads/concurrency
 - Run: /tmp/kilo/consumer-build/secnet_consumer build/test-certs -> "external consumer TLS transfer OK" EXIT 0.
 - Main CTest still 11/11 PASS.
 - Consumer uses only public header; no private include paths.
+
+## T0-16 Final Verification (Stage 10, 2026-12-19)
+- Main: CTest 11/11 PASS.
+- ASan/UBSan: CTest 11/11 PASS.
+- TLS-off: CTest 6/6 PASS.
+- Install + external consumer: PASS (already verified Stage 9; re-run after final changes not required for code unchanged except docs/CI).
+- CI workflow added for Linux and MinGW cross; workflow execution on GitHub NOT VERIFIED locally.

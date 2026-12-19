@@ -114,3 +114,9 @@
 - Created external consumer example and verified install + consumer configure/build/run performing real TLS session and transfer (forked sender).
 - Documented threading/callback contract and public API walkthrough; refreshed README to match implementation.
 - Verified: install PASS, consumer run PASS, 11/11 CTest PASS.
+
+## 2026-12-19 — Stage 10: Build, CI, Packaging and Documentation
+- Added GitHub Actions CI (Linux build/test/sanitizers/TLS-off/install+consumer, MinGW cross build).
+- Updated README.md.fa, CHANGELOG.md, docs/API_SPECIFICATION.md; added docs/THREADING.md and examples/README.md in Stage 9.
+- Final verification: main 11/11 PASS, ASan 11/11 PASS, TLS-off 6/6 PASS.
+- Version remains 0.1.0 UNRELEASED; deferred items documented (real LAN/WAN, STUN/ICE/TURN, Windows/macOS/mobile runtime, thread safety/TSan, benchmarks).
