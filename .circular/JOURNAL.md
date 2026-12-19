@@ -131,3 +131,9 @@
 - Added NULL guard for op callbacks in connection close.
 - Guarded session_destroy while transfers/file transfers reference the session.
 - Verified 12/12 main, 12/12 ASan/UBSan, 6/6 TLS-off.
+
+## 2026-12-19 — Defect review: cancel/TLS cleanup, relay write readiness, discovery broadcast flag
+- Fixed cancel callback NULL deref and TLS cleanup on cancelled handshake.
+- Fixed relay poll to watch POLLOUT for backpressured peers and wait on listener when idle.
+- Discovery announce now no-ops when enable_broadcast is unset.
+- Verified 12/12 main, 12/12 ASan/UBSan, 6/6 TLS-off.

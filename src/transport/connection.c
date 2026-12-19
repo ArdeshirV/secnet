@@ -584,10 +584,15 @@ void secnet_operation_cancel(secnet_operation_t *op) {
     op->state = 3;
     cb = op->cb;
     ud = op->user_data;
+    if (op->kind == SECNET_OP_TLS_HANDSHAKE) {
+        secnet_tls_conn_free(conn);
+    }
     op->next = NULL;
     free(op->data);
     free(op);
-    cb(ud, SECNET_ERR_CANCELLED, 0);
+    if (cb != NULL) {
+        cb(ud, SECNET_ERR_CANCELLED, 0);
+    }
 }
 
 static void complete_op(secnet_connection_t *conn, secnet_status_t status,

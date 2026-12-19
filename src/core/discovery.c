@@ -136,6 +136,9 @@ secnet_status_t secnet_discovery_announce(secnet_discovery_t *d) {
     memcpy(msg + 9, d->local_peer_id, name_len);
     len = 9 + name_len;
     d->next_announce_ms = secnet_now_ms() + d->announce_interval_ms;
+    if (!d->enable_broadcast) {
+        return SECNET_OK;
+    }
     return secnet_sock_udp_send(d->sock, "255.255.255.255", d->discovery_port,
                                 msg, len);
 }

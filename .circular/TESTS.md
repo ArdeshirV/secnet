@@ -126,3 +126,6 @@ Windows/macOS/mobile; network operations (none implemented); threads/concurrency
 
 ## T0-18 Reference-safety fixes (post-Stage-10)
 - Main 12/12 PASS; ASan/UBSan 12/12 PASS; TLS-off 6/6 PASS.
+
+## T0-19 Defect review fixes (post-Stage-10)
+- Main 12/12 PASS; ASan/UBSan 12/12 PASS; TLS-off 6/6 PASS.

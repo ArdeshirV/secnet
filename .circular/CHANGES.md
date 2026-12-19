@@ -90,3 +90,8 @@
   - secnet_connection_close now detaches any peers referencing the connection (peer->conn=NULL, DISCONNECTED, clears auth/fingerprint) before freeing, avoiding dangling peer->conn handles.
   - secnet_connection_close NULL-guards queued op callbacks.
   - secnet_session_destroy refuses while any transfer or file transfer still references the session, preventing dangling session pointers.
+
+- Defect review fixes (post-Stage-10):
+  - secnet_operation_cancel: NULL-guard callback; cancelling a TLS handshake now frees the attached TLS object (previously left conn->tls set, blocking future TLS/session use).
+  - Relay poll now waits for write-readiness when a paired peer's buffer is full (previously only read-ready fds were watched, stalling forwarding on backpressure); also waits on listener when no clients are connected instead of spinning to timeout.
+  - Discovery announce respects enable_broadcast (does not broadcast when disabled).

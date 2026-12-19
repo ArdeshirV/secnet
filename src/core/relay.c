@@ -344,7 +344,17 @@ secnet_status_t secnet_relay_poll(secnet_relay_t *r, uint32_t timeout_ms) {
             }
         }
         if (!did_work && active == 0) {
-            break;
+            uint64_t now = secnet_now_ms();
+            if (deadline == 0 || now >= deadline) {
+                break;
+            }
+            {
+                secnet_socket_t sock = r->listener;
+                int want_write = 0;
+                uint32_t wait_ms = (uint32_t)(deadline - now);
+                (void)secnet_sock_wait_any(&sock, &want_write, 1, wait_ms);
+            }
+            continue;
         }
         if (!did_work) {
             if (deadline == 0 || secnet_now_ms() >= deadline) {
@@ -363,10 +373,18 @@ secnet_status_t secnet_relay_poll(secnet_relay_t *r, uint32_t timeout_ms) {
                 want_write[count] = 0;
                 count++;
                 for (i = 0; i < r->max_halves && count < 64; i++) {
-                    if (r->halves[i].state != SECNET_RELAY_HALF_EMPTY &&
-                        r->halves[i].sock != SECNET_INVALID_SOCKET) {
-                        socks[count] = r->halves[i].sock;
-                        want_write[count] = 0;
+                    struct secnet_relay_half *h = &r->halves[i];
+                    if (h->state != SECNET_RELAY_HALF_EMPTY &&
+                        h->sock != SECNET_INVALID_SOCKET) {
+                        int wr = 0;
+                        if (h->state == SECNET_RELAY_HALF_PAIRED && h->peer >= 0) {
+                            struct secnet_relay_half *p = &r->halves[h->peer];
+                            if (p->in_off < p->in_len) {
+                                wr = 1;
+                            }
+                        }
+                        socks[count] = h->sock;
+                        want_write[count] = wr;
                         count++;
                     }
                 }
