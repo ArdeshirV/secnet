@@ -86,6 +86,7 @@ struct secnet_context {
     secnet_transfer_t *transfers;
     secnet_file_transfer_t *file_transfers;
     secnet_discovery_t *discoveries;
+    secnet_relay_t *relays;
     uint32_t conn_count;
 };
 
@@ -107,10 +108,12 @@ void secnet_transfer_unregister(secnet_transfer_t *transfer);
 
 #define SECNET_FILE_MAGIC 0x53434654u
 #define SECNET_DISCOVERY_MAGIC 0x53434453u
+#define SECNET_RELAY_MAGIC 0x5343524Cu
 
 void secnet_file_register(secnet_context_t *ctx, secnet_file_transfer_t *ft);
 void secnet_file_unregister(secnet_file_transfer_t *ft);
 void secnet_discovery_destroy(secnet_discovery_t *d);
+void secnet_relay_destroy_internal(secnet_relay_t *r);
 
 #define SECNET_PEER_MAGIC 0x53434E50u
 #define SECNET_SESSION_MAGIC 0x53434E53u
@@ -177,6 +180,36 @@ struct secnet_discovery {
     size_t peer_count;
     struct secnet_discovery *prev;
     struct secnet_discovery *next;
+};
+
+#define SECNET_RELAY_BUF_SIZE (64u * 1024u)
+
+enum secnet_relay_half_state {
+    SECNET_RELAY_HALF_EMPTY = 0,
+    SECNET_RELAY_HALF_HANDSHAKE = 1,
+    SECNET_RELAY_HALF_WAITING = 2,
+    SECNET_RELAY_HALF_PAIRED = 3
+};
+
+struct secnet_relay_half {
+    int state;
+    secnet_socket_t sock;
+    int peer;
+    char room[SECNET_RELAY_ROOM_MAX + 1];
+    size_t room_len;
+    uint8_t inbuf[SECNET_RELAY_BUF_SIZE];
+    size_t in_len;
+    size_t in_off;
+};
+
+struct secnet_relay {
+    uint32_t magic;
+    secnet_context_t *ctx;
+    secnet_socket_t listener;
+    uint32_t max_halves;
+    struct secnet_relay_half *halves;
+    struct secnet_relay *prev;
+    struct secnet_relay *next;
 };
 
 #endif

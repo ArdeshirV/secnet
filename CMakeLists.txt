@@ -21,6 +21,7 @@ add_library(secnet_objects OBJECT
     src/core/transfer.c
     src/core/file.c
     src/core/discovery.c
+    src/core/relay.c
 )
 if(WIN32)
     target_sources(secnet_objects PRIVATE src/transport/socket_windows.c)
@@ -161,6 +162,15 @@ if(SECNET_BUILD_TESTS)
             target_link_options(secnet_discovery_tests PRIVATE -fsanitize=address,undefined)
         endif()
         add_test(NAME discovery_tests COMMAND secnet_discovery_tests)
+
+        add_executable(secnet_relay_tests tests/unit/test_relay.c)
+        target_link_libraries(secnet_relay_tests PRIVATE secnet)
+        target_compile_options(secnet_relay_tests PRIVATE -Wall -Wextra -Wpedantic -Werror)
+        if(SECNET_ENABLE_SANITIZERS)
+            target_compile_options(secnet_relay_tests PRIVATE -fsanitize=address,undefined -fno-omit-frame-pointer)
+            target_link_options(secnet_relay_tests PRIVATE -fsanitize=address,undefined)
+        endif()
+        add_test(NAME relay_tests COMMAND secnet_relay_tests)
 
         if(SECNET_WITH_TLS)
             add_executable(secnet_transfer_tests tests/unit/test_transfer.c)

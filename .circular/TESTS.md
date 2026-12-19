@@ -81,3 +81,10 @@ Windows/macOS/mobile; network operations (none implemented); threads/concurrency
 - TLS-off: PASS 5/5.
 - Coverage: two contexts on 127.0.0.1 loopback via 255.255.255.255 broadcast on port 48501, mutual announce/receive, peer_id + service_port + source IP checks, get_peers list, stop/destroy cleanup.
 - Limitations: IPv4 broadcast only; IPv6/multicast not implemented; Windows UDP path compiles conceptually but NOT_TESTED; real LAN unverified.
+
+## T0-12 Relay Readiness (Stage 6, 2026-12-19)
+- Command: ctest --test-dir build --output-on-failure -> PASS 10/10 (adds relay_tests).
+- ASan/UBSan: PASS 10/10.
+- TLS-off: PASS 6/6.
+- Coverage: two clients connect to relay with same room, handshake+pairing, bidirectional opaque forwarding ("hello-relay" and "back").
+- Limitations: relay is unauthenticated pairing-only boundary; STUN/ICE/TURN deferred (see .circular/DECISIONS.md); real WAN/NAT not verified.

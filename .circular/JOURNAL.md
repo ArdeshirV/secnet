@@ -87,3 +87,9 @@
 - Discovery does not authenticate; discovered peers remain endpoint candidates that must go through normal connect + TLS session establishment.
 - Test uses two contexts in one process on loopback; needed non-blocking receive via poll with short timeouts to drain self-announcements.
 - Verified: 9/9 main, 9/9 ASan/UBSan, 5/5 TLS-off.
+
+## 2026-12-19 — Stage 6: NAT Traversal and Relay Readiness (T-015)
+- Assessed direct TCP-only architecture; full STUN/ICE/TURN requires external protocol stacks/infrastructure and was explicitly deferred with documented rationale (DECISIONS.md D-001).
+- Implemented practical relay boundary: opaque byte-forwarding pairing relay keyed by room id, so TLS 1.3 remains end-to-end and the relay cannot read application plaintext.
+- Added loopback relay test; discovered transient port collision in parallel builds, fixed test to probe a port range.
+- Verified: 10/10 main, 10/10 ASan/UBSan, 6/6 TLS-off.

@@ -13,7 +13,7 @@
 
 ## Pending
 - [COMPLETED] T-007 TLS 1.3 transport (OpenSSL 3.5.5): TLS1.3-only, chain/hostname/IP verification, SNI, non-blocking poll-driven handshake/shutdown/I/O, cancel/timeout, reentrant close fix, positive+negative tests PASS.
-- [NOT_STARTED] T-007b TLS follow-ups: mutual TLS (client certs), benchmarks/handshake latency/memory measurements, TSan/threading contract.
+- [READY] T-007b TLS follow-ups (Stage 7): mutual TLS (client certs), verify policies, async cancel/timeout review, benchmarks/threading notes.
 - [COMPLETED] T-008 Async runtime: poll-based event loop, per-operation deadline, cancellation, backpressure, safe shutdown VERIFIED. Thread-safety remains NOT_STARTED.
 - [COMPLETED] T-009 Peer Identity and Session Management (Stage 2): Peer/Session API, registry, lifecycle, connection association, cleanup fixes VERIFIED.
 - [READY] T-010 Peer identity/authentication boundary (Stage 2 follow-up).
@@ -23,7 +23,7 @@
 - [COMPLETED] T-012 Generic Transfer Engine (Stage 3): framed DATA/ACK protocol, chunking, progress, cancel/pause/resume, forked TLS end-to-end test VERIFIED.
 - [COMPLETED] T-013 File transfer (Stage 4): framed META/RESUME/DATA/FIN/ERR, safe names, no overwrite, .part resume, bounded chunks, forked TLS test VERIFIED.
 - [COMPLETED] T-014 LAN UDP discovery (Stage 5): IPv4 broadcast SNPD announcements, peer registry with TTL, callback, loopback test VERIFIED.
-- [READY] T-015 NAT traversal/relay evaluation and optional relay (M8).
+- [COMPLETED] T-015 Relay readiness (Stage 6): opaque room-pairing relay, end-to-end TLS preserved, STUN/ICE/TURN deferred per DECISIONS.md D-001, loopback test VERIFIED.
 - [NOT_STARTED] T-016 Cross-platform CI/builds for Windows/macOS/mobile (M9).
 - [NOT_STARTED] T-017 Hardening: concurrency, stress, static analysis, dependency/security review (M10).
 - [NOT_STARTED] T-018 Release preparation (M11).

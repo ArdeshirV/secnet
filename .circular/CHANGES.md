@@ -46,3 +46,9 @@
 - Added src/core/discovery.c: minimal announcement "SNPD" + version(1) + flags(1) + service_port(u16be) + peer_id_len(1) + peer_id; validates length/version/name, ignores self announcements, dedupes by peer_id, TTL expiry (peer_ttl_ms), max 64 peers, callback with is_new flag; periodic announce via poll.
 - Added discovery registry + cleanup (ctx->discoveries).
 - Added tests/unit/test_discovery.c: two contexts on loopback UDP discovery port, mutual discovery, endpoint/service port and peer id checks.
+
+- Stage 6: Added relay boundary public API to include/secnet/secnet.h: secnet_relay_t, secnet_relay_config_t, secnet_relay_config_init/start/poll/stop, secnet_connection_connect_relay; constants SECNET_RELAY_ROOM_MAX=32, SECNET_RELAY_MAX_PAIRS=16.
+- Added src/core/relay.c: pairing relay server that accepts two TCP connections per room (handshake "SNRL" + len + room id), pairs them, and forwards opaque bytes in both directions with bounded 64 KiB per-half buffers and non-blocking polling; never inspects plaintext.
+- Added relay registry + cleanup (ctx->relays).
+- Added tests/unit/test_relay.c: two relay clients in same room exchange bytes in both directions through relay loopback.
+- Added .circular/DECISIONS.md with D-001 documenting NAT/relay boundary and deferred STUN/ICE/TURN.

@@ -407,6 +407,33 @@ SECNET_API secnet_status_t secnet_discovery_get_peers(const secnet_discovery_t *
                                                        size_t *out_count);
 SECNET_API void secnet_discovery_stop(secnet_discovery_t *discovery);
 
+typedef struct secnet_relay secnet_relay_t;
+
+#define SECNET_RELAY_ROOM_MAX 32
+#define SECNET_RELAY_MAX_PAIRS 16
+
+typedef struct secnet_relay_config {
+    size_t struct_size;
+    uint16_t abi_version;
+    const char *bind_host;
+    uint16_t port;
+    uint32_t max_pairs;
+} secnet_relay_config_t;
+
+SECNET_API void secnet_relay_config_init(secnet_relay_config_t *config);
+SECNET_API secnet_status_t secnet_relay_start(secnet_context_t *ctx,
+                                               const secnet_relay_config_t *config,
+                                               secnet_relay_t **out_relay);
+SECNET_API secnet_status_t secnet_relay_poll(secnet_relay_t *relay,
+                                             uint32_t timeout_ms);
+SECNET_API void secnet_relay_stop(secnet_relay_t *relay);
+
+SECNET_API secnet_status_t secnet_connection_connect_relay(secnet_context_t *ctx,
+                                                            const secnet_endpoint_t *relay_endpoint,
+                                                            const char *room,
+                                                            uint32_t timeout_ms,
+                                                            secnet_connection_t **out_conn);
+
 #ifdef __cplusplus
 }
 #endif

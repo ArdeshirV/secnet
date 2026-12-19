@@ -74,7 +74,10 @@ secnet_status_t secnet_create(const secnet_config_t *config,
 }
 
 static void ctx_cleanup_all(secnet_context_t *ctx) {
-    /* Close all file transfers, transfers, and discovery first */
+    /* Close all relays, file transfers, transfers, and discovery first */
+    while (ctx->relays != NULL) {
+        secnet_relay_destroy_internal(ctx->relays);
+    }
     while (ctx->discoveries != NULL) {
         secnet_discovery_destroy(ctx->discoveries);
     }
