@@ -50,3 +50,11 @@ Windows/macOS/mobile; network operations (none implemented); threads/concurrency
 - ASan/UBSan: PASS 5/5, no leaks.
 - TLS-off: PASS 3/3.
 - Coverage: context destroy with active listener, active connections, active TLS connections.
+
+
+## T0-8 Peer/Session Lifecycle (2026-12-19)
+- Command: cmake --build build && ctest --test-dir build --output-on-failure
+- Result: PASS 6/6 (core_unit, tcp_integration, async_framing, tls_integration, cleanup_tests, peer_session_tests).
+- ASan/UBSan: PASS 6/6, no leaks.
+- TLS-off: PASS 4/4.
+- Coverage: peer create/destroy, connection association, session create/destroy, session establish without TLS (fails), basic TLS session establish structure.

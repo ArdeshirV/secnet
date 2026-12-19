@@ -16,27 +16,16 @@
 - **T-007 TLS 1.3**: COMPLETED (Linux loopback-verified, mutual TLS not implemented)
 
 ## Current Stage
-**Stage 1 — Core Stabilization and Runtime Integrity** (in progress)
+**Stage 2 — T-009 Peer Identity and Session Management** (in progress)
 
 ## Active Implementation Task
-Inspect and correct any critical defects in:
-- Context creation/destruction
-- Connection creation/destruction
-- Handle validation
-- Registry lifecycle
-- Socket ownership
-- Partial I/O
-- Operation queue lifecycle
-- Timeout handling
-- Cancellation
-- Callback execution
-- Reentrancy
-- Resource cleanup
-- TLS object ownership
-- TLS shutdown
-- Error propagation
-- Bounded queue behavior
-- Connection limits
+Implement Peer and Session architecture:
+- Peer identity representation
+- Peer lifecycle (creation, association, disconnection, reconnection)
+- Session creation, establishment, state, termination
+- Peer-Session-Connection relationships
+- Authentication state binding to Peer
+- Threading/callback contract documentation
 
 ## Files Modified (Current Working Tree)
 - None (clean working tree after commit `e21578e`)
@@ -84,7 +73,7 @@ Inspect and correct any critical defects in:
 5. File transfer storage model
 
 ## Next Exact Implementation Action
-Begin Stage 1: Deep inspection of `src/core/context.c`, `src/transport/connection.c`, `src/transport/tls.c`, `src/internal/secnet_internal.h` to identify and fix any P0 critical defects (use-after-free, resource leaks, invalid handle behavior, incorrect cryptographic verification, broken cancellation, data loss, deadlocks, unbounded memory growth).
+Begin Stage 2: Design and implement Peer/Session types in `include/secnet/secnet.h` and `src/internal/secnet_internal.h`. Add Peer registry to Context, Session registry, and API for peer/session lifecycle. Define authentication boundary. Implement minimal peer/session integration tests.
 
 ## Next Exact Verification Command
 ```bash
@@ -92,7 +81,7 @@ cmake --build build && ctest --test-dir build --output-on-failure
 ```
 
 ## Next Git Operation
-After Stage 1 fixes (if any): `git add -A && git commit -m "Stage 1: Core stabilization fixes" && git push origin main`
+After Stage 2 implementation: `git add -A && git commit -m "Stage 2: Peer Identity and Session Management" && git push origin main`
 
 ## Unfinished/Uncommitted Changes
-None — working tree clean at commit `e21578e`.
+None — working tree clean at commit `169e13e`.

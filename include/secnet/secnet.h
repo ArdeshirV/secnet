@@ -73,6 +73,8 @@ typedef struct secnet_context secnet_context_t;
 typedef struct secnet_connection secnet_connection_t;
 typedef struct secnet_listener secnet_listener_t;
 typedef struct secnet_operation secnet_operation_t;
+typedef struct secnet_peer secnet_peer_t;
+typedef struct secnet_session secnet_session_t;
 
 typedef void (*secnet_io_cb)(void *user_data, secnet_status_t status, size_t transferred);
 
@@ -204,6 +206,60 @@ SECNET_API secnet_status_t secnet_connection_shutdown_tls(secnet_connection_t *c
                                                           void *user_data,
                                                           secnet_operation_t **out_op);
 SECNET_API int secnet_connection_tls_established(const secnet_connection_t *conn);
+
+typedef enum secnet_peer_state {
+    SECNET_PEER_DISCONNECTED = 0,
+    SECNET_PEER_CONNECTING = 1,
+    SECNET_PEER_CONNECTED = 2,
+    SECNET_PEER_AUTHENTICATED = 3
+} secnet_peer_state_t;
+
+typedef enum secnet_session_state {
+    SECNET_SESSION_IDLE = 0,
+    SECNET_SESSION_ESTABLISHING = 1,
+    SECNET_SESSION_ESTABLISHED = 2,
+    SECNET_SESSION_CLOSING = 3,
+    SECNET_SESSION_CLOSED = 4
+} secnet_session_state_t;
+
+#define SECNET_PEER_ID_MAX 64
+
+typedef struct secnet_peer_info {
+    char peer_id[SECNET_PEER_ID_MAX];
+    secnet_endpoint_t endpoint;
+    secnet_peer_state_t state;
+    int authenticated;
+    char cert_fingerprint[65];
+} secnet_peer_info_t;
+
+SECNET_API secnet_status_t secnet_peer_create(secnet_context_t *ctx,
+                                               const secnet_endpoint_t *endpoint,
+                                               secnet_peer_t **out_peer);
+SECNET_API secnet_status_t secnet_peer_destroy(secnet_peer_t *peer);
+SECNET_API secnet_status_t secnet_peer_get_info(const secnet_peer_t *peer,
+                                                 secnet_peer_info_t *out_info);
+SECNET_API secnet_status_t secnet_peer_set_connection(secnet_peer_t *peer,
+                                                       secnet_connection_t *conn);
+SECNET_API secnet_status_t secnet_peer_set_tls_context(secnet_peer_t *peer,
+                                                        secnet_tls_context_t *tls_ctx);
+SECNET_API secnet_connection_t *secnet_peer_get_connection(const secnet_peer_t *peer);
+
+SECNET_API secnet_status_t secnet_session_create(secnet_context_t *ctx,
+                                                  secnet_peer_t *peer,
+                                                  secnet_session_t **out_session);
+SECNET_API secnet_status_t secnet_session_destroy(secnet_session_t *session);
+SECNET_API secnet_status_t secnet_session_get_state(const secnet_session_t *session);
+SECNET_API secnet_status_t secnet_session_establish(secnet_session_t *session,
+                                                     uint32_t timeout_ms,
+                                                     secnet_io_cb callback,
+                                                     void *user_data,
+                                                     secnet_operation_t **out_op);
+SECNET_API secnet_status_t secnet_session_close(secnet_session_t *session,
+                                                 uint32_t timeout_ms,
+                                                 secnet_io_cb callback,
+                                                 void *user_data,
+                                                 secnet_operation_t **out_op);
+SECNET_API secnet_peer_t *secnet_session_get_peer(const secnet_session_t *session);
 
 #ifdef __cplusplus
 }

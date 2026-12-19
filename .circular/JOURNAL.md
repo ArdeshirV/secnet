@@ -54,3 +54,14 @@
 - Added `tests/unit/test_cleanup.c` verifying no crashes and no ASan leaks when destroying context with active resources.
 - Fixed cleanup test to run only when TLS enabled (SECNET_WITH_TLS=ON).
 - All builds verified: main (5/5 tests), ASan/UBSan (5/5 tests, no leaks), TLS-off (3/3 tests).
+
+
+## 2026-12-19 — Stage 2: Peer Identity and Session Management
+- Added Peer and Session public API types: secnet_peer_t, secnet_session_t, secnet_peer_state_t, secnet_session_state_t, secnet_peer_info_t.
+- Implemented Peer lifecycle: create, destroy, get_info, set_connection, get_connection, set_tls_context.
+- Implemented Session lifecycle: create, destroy, get_state, establish, close, get_peer.
+- Added internal Peer/Session registry to Context with doubly-linked lists.
+- Fixed resource cleanup order in secnet_destroy: connections first, then sessions, peers, listeners.
+- Fixed peer_destroy to force-cleanup by clearing connection reference.
+- Added test_peer_session.c verifying peer/session lifecycle, connection association, session establish without TLS (fails correctly).
+- All 6 tests PASS (main, ASan/UBSan), TLS-off 4/4 PASS.

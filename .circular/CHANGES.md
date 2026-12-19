@@ -22,3 +22,8 @@
 - Stage 1 Core Stabilization: `secnet_destroy` now cleans up all listeners and connections via `ctx_cleanup_all`.
 - Added `tests/unit/test_cleanup.c` for resource cleanup verification.
 - Fixed cleanup test to run only with TLS enabled.
+
+- Stage 2: Added Peer/Session API and implementation (src/core/peer.c, public header).
+- Fixed cleanup order: connections -> sessions -> peers -> listeners.
+- Fixed peer_destroy force-cleanup.
+- Added tests/unit/test_peer_session.c.

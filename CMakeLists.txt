@@ -17,6 +17,7 @@ add_library(secnet_objects OBJECT
     src/transport/connection.c
     src/transport/frame.c
     src/transport/tls.c
+    src/core/peer.c
 )
 if(WIN32)
     target_sources(secnet_objects PRIVATE src/transport/socket_windows.c)
@@ -139,6 +140,15 @@ if(SECNET_BUILD_TESTS)
             endif()
             add_test(NAME cleanup_tests COMMAND secnet_cleanup_tests ${SECNET_TEST_CERT_DIR})
         endif()
+
+        add_executable(secnet_peer_session_tests tests/unit/test_peer_session.c)
+        target_link_libraries(secnet_peer_session_tests PRIVATE secnet)
+        target_compile_options(secnet_peer_session_tests PRIVATE -Wall -Wextra -Wpedantic -Werror)
+        if(SECNET_ENABLE_SANITIZERS)
+            target_compile_options(secnet_peer_session_tests PRIVATE -fsanitize=address,undefined -fno-omit-frame-pointer)
+            target_link_options(secnet_peer_session_tests PRIVATE -fsanitize=address,undefined)
+        endif()
+        add_test(NAME peer_session_tests COMMAND secnet_peer_session_tests)
     endif()
 endif()
 

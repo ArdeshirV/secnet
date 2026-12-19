@@ -48,6 +48,29 @@ struct secnet_listener {
     struct secnet_listener *next;
 };
 
+struct secnet_peer {
+    uint32_t magic;
+    secnet_context_t *ctx;
+    char peer_id[SECNET_PEER_ID_MAX];
+    secnet_endpoint_t endpoint;
+    secnet_peer_state_t state;
+    int authenticated;
+    char cert_fingerprint[65];
+    secnet_connection_t *conn;
+    secnet_tls_context_t *tls_ctx;
+    struct secnet_peer *prev;
+    struct secnet_peer *next;
+};
+
+struct secnet_session {
+    uint32_t magic;
+    secnet_context_t *ctx;
+    secnet_peer_t *peer;
+    secnet_session_state_t state;
+    struct secnet_session *prev;
+    struct secnet_session *next;
+};
+
 struct secnet_context {
     uint32_t magic;
     secnet_config_t config;
@@ -56,6 +79,8 @@ struct secnet_context {
     void *event_user_data;
     secnet_connection_t *conns;
     secnet_listener_t *listeners;
+    secnet_peer_t *peers;
+    secnet_session_t *sessions;
     uint32_t conn_count;
 };
 
@@ -67,5 +92,12 @@ void secnet_conn_unregister(secnet_connection_t *conn);
 void secnet_listener_register(secnet_context_t *ctx, secnet_listener_t *l);
 void secnet_listener_unregister(secnet_listener_t *l);
 void secnet_conn_destroy_internal(secnet_connection_t *conn);
+
+void secnet_peer_register(secnet_context_t *ctx, secnet_peer_t *peer);
+void secnet_peer_unregister(secnet_peer_t *peer);
+void secnet_session_unregister(secnet_session_t *session);
+
+#define SECNET_PEER_MAGIC 0x53434E50u
+#define SECNET_SESSION_MAGIC 0x53434E53u
 
 #endif
