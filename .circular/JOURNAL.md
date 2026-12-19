@@ -73,3 +73,10 @@
 - Restored secnet_session_close and replaced heap wrapper callback with session fields.
 - Rewrote tests/unit/test_transfer.c to fork sender process; parent acts as receiver. Removed debug prints.
 - Verified: build PASS; ctest 7/7 main, 7/7 ASan/UBSan, 4/4 TLS-off.
+
+## 2026-12-19 — Stage 4: File Transfer (T-013)
+- Implemented file transfer protocol over existing framing: META/RESUME/DATA/FIN/ERR with sender-driven sequential frames and receiver offset validation.
+- Safety: final destination component from sender name validated (no separators, no . / .., no control chars); receiver requires existing directory; writes to <name>.part and atomically renames; refuses overwrite of existing destination; optional resume from existing .part if size <= total; rejects frame gaps and total mismatch.
+- API: secnet_file_config_t (role, path, max_size, chunk_size, timeout_ms, progress_cb), secnet_file_run blocking, cancel via secnet_file_cancel (checked between chunks), get_info, destroy.
+- Test: forked TLS sender/receiver transfers 1024-byte file, verifies content and second transfer returns SECNET_ERR_EXISTS.
+- Verified: 8/8 main, 8/8 ASan/UBSan, 4/4 TLS-off.

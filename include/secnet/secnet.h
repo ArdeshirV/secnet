@@ -37,7 +37,8 @@ typedef enum secnet_status {
     SECNET_ERR_LIMIT = 9,
     SECNET_ERR_AUTH = 10,
     SECNET_ERR_UNSUPPORTED = 11,
-    SECNET_ERR_INTERNAL = 12
+    SECNET_ERR_INTERNAL = 12,
+    SECNET_ERR_EXISTS = 13
 } secnet_status_t;
 
 typedef enum secnet_state {
@@ -314,6 +315,54 @@ SECNET_API secnet_status_t secnet_transfer_recv(secnet_transfer_t *transfer,
 SECNET_API secnet_status_t secnet_transfer_cancel(secnet_transfer_t *transfer);
 SECNET_API secnet_status_t secnet_transfer_pause(secnet_transfer_t *transfer);
 SECNET_API secnet_status_t secnet_transfer_resume(secnet_transfer_t *transfer);
+
+typedef struct secnet_file_transfer secnet_file_transfer_t;
+
+typedef enum secnet_file_role {
+    SECNET_FILE_SENDER = 1,
+    SECNET_FILE_RECEIVER = 2
+} secnet_file_role_t;
+
+#define SECNET_FILE_NAME_MAX 255
+#define SECNET_FILE_DEFAULT_CHUNK (64u * 1024u)
+#define SECNET_FILE_MAX_CHUNK (1024u * 1024u)
+#define SECNET_FILE_DEFAULT_MAX_SIZE (1024ull * 1024ull * 1024ull)
+
+typedef void (*secnet_file_progress_cb)(void *user_data,
+                                        uint64_t transferred,
+                                        uint64_t total_size);
+
+typedef struct secnet_file_config {
+    size_t struct_size;
+    uint16_t abi_version;
+    secnet_file_role_t role;
+    const char *path;
+    uint64_t max_size;
+    uint32_t chunk_size;
+    uint32_t timeout_ms;
+    secnet_file_progress_cb progress_cb;
+    void *user_data;
+} secnet_file_config_t;
+
+typedef struct secnet_file_info {
+    char name[SECNET_FILE_NAME_MAX + 1];
+    secnet_file_role_t role;
+    uint64_t transferred;
+    uint64_t total_size;
+    int completed;
+    int cancelled;
+} secnet_file_info_t;
+
+SECNET_API void secnet_file_config_init(secnet_file_config_t *config);
+SECNET_API secnet_status_t secnet_file_create(secnet_context_t *ctx,
+                                               secnet_session_t *session,
+                                               const secnet_file_config_t *config,
+                                               secnet_file_transfer_t **out);
+SECNET_API secnet_status_t secnet_file_run(secnet_file_transfer_t *ft);
+SECNET_API secnet_status_t secnet_file_cancel(secnet_file_transfer_t *ft);
+SECNET_API secnet_status_t secnet_file_get_info(const secnet_file_transfer_t *ft,
+                                                 secnet_file_info_t *out_info);
+SECNET_API secnet_status_t secnet_file_destroy(secnet_file_transfer_t *ft);
 
 #ifdef __cplusplus
 }

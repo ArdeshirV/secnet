@@ -90,6 +90,32 @@ char *gen_peer_id(void) {
     return buf;
 }
 
+void secnet_file_register(secnet_context_t *ctx, secnet_file_transfer_t *ft) {
+    ft->prev = NULL;
+    ft->next = ctx->file_transfers;
+    if (ctx->file_transfers != NULL) {
+        ctx->file_transfers->prev = ft;
+    }
+    ctx->file_transfers = ft;
+}
+
+void secnet_file_unregister(secnet_file_transfer_t *ft) {
+    secnet_context_t *ctx = ft->ctx;
+    if (ctx == NULL) {
+        return;
+    }
+    if (ft->prev != NULL) {
+        ft->prev->next = ft->next;
+    } else {
+        ctx->file_transfers = ft->next;
+    }
+    if (ft->next != NULL) {
+        ft->next->prev = ft->prev;
+    }
+    ft->prev = NULL;
+    ft->next = NULL;
+}
+
 char *gen_transfer_id(void) {
     static unsigned counter = 0;
     static char buf[SECNET_XFER_ID_MAX];

@@ -66,3 +66,11 @@ Windows/macOS/mobile; network operations (none implemented); threads/concurrency
 - TLS-off build: PASS 4/4 (transfer_tests guarded by SECNET_WITH_TLS).
 - Coverage: end-to-end TLS 1.3 transfer between forked peer processes, 4 chunks x 256 bytes, DATA/ACK framing, sequence checks, progress/state completion, transcript content verification.
 - Not covered: loss/corruption recovery, duplicate handling, resume (reserved for file transfer stage), transfer over non-TLS connections.
+
+## T0-10 File Transfer (Stage 4, 2026-12-19)
+- Command: `cmake --build build && ctest --test-dir build --output-on-failure`
+- Result: PASS 8/8 (adds file_tests).
+- ASan/UBSan: PASS 8/8, no leaks.
+- TLS-off: PASS 4/4.
+- Coverage: forked TLS 1.3 file transfer (payload.bin 1024 bytes, 256-byte chunks), byte-for-byte content match, overwrite rejected with SECNET_ERR_EXISTS.
+- Not covered: actual resume across interrupted transfer, path traversal attempt payloads, disk-full simulation, max_size rejection end-to-end (unit-covered by checks).

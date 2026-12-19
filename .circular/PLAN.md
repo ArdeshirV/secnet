@@ -21,8 +21,8 @@
 - [READY] T-011 Session lifecycle and replay-protection requirements (Stage 2 follow-up).
 - [COMPLETED] T-003b Framing: 8-byte header codec, stream reconstruction (partial header/payload, multiple frames), malformed/oversize/bad-version rejection VERIFIED.
 - [COMPLETED] T-012 Generic Transfer Engine (Stage 3): framed DATA/ACK protocol, chunking, progress, cancel/pause/resume, forked TLS end-to-end test VERIFIED.
-- [READY] T-013 Streaming chunked resumable file transfer with integrity and path-traversal protection (M6).
-- [NOT_STARTED] T-014 LAN UDP discovery subsystem (M7).
+- [COMPLETED] T-013 File transfer (Stage 4): framed META/RESUME/DATA/FIN/ERR, safe names, no overwrite, .part resume, bounded chunks, forked TLS test VERIFIED.
+- [READY] T-014 LAN UDP discovery subsystem (M7).
 - [NOT_STARTED] T-015 NAT traversal/relay evaluation and optional relay (M8).
 - [NOT_STARTED] T-016 Cross-platform CI/builds for Windows/macOS/mobile (M9).
 - [NOT_STARTED] T-017 Hardening: concurrency, stress, static analysis, dependency/security review (M10).

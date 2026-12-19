@@ -84,6 +84,7 @@ struct secnet_context {
     secnet_peer_t *peers;
     secnet_session_t *sessions;
     secnet_transfer_t *transfers;
+    secnet_file_transfer_t *file_transfers;
     uint32_t conn_count;
 };
 
@@ -102,6 +103,11 @@ void secnet_session_unregister(secnet_session_t *session);
 
 void secnet_transfer_register(secnet_context_t *ctx, secnet_transfer_t *transfer);
 void secnet_transfer_unregister(secnet_transfer_t *transfer);
+
+#define SECNET_FILE_MAGIC 0x53434654u
+
+void secnet_file_register(secnet_context_t *ctx, secnet_file_transfer_t *ft);
+void secnet_file_unregister(secnet_file_transfer_t *ft);
 
 #define SECNET_PEER_MAGIC 0x53434E50u
 #define SECNET_SESSION_MAGIC 0x53434E53u
@@ -126,6 +132,28 @@ struct secnet_transfer {
     void *progress_user_data;
     struct secnet_transfer *prev;
     struct secnet_transfer *next;
+};
+
+struct secnet_file_transfer {
+    uint32_t magic;
+    secnet_context_t *ctx;
+    secnet_session_t *session;
+    secnet_file_role_t role;
+    char name[SECNET_FILE_NAME_MAX + 1];
+    char *path;
+    char *temp_path;
+    uint64_t total_size;
+    uint64_t transferred;
+    uint64_t max_size;
+    uint32_t chunk_size;
+    uint32_t timeout_ms;
+    int completed;
+    int cancelled;
+    int failed;
+    secnet_file_progress_cb progress_cb;
+    void *user_data;
+    struct secnet_file_transfer *prev;
+    struct secnet_file_transfer *next;
 };
 
 #endif

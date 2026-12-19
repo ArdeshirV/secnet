@@ -34,3 +34,9 @@
 - Fixed session establish callback lifetime (moved callback to session fields, removed heap wrapper), restored secnet_session_close definition, allowed session destroy for ESTABLISHED/CLOSED/FAILED (blocks only ESTABLISHING).
 - Added tests/unit/test_transfer.c: forked sender + parent receiver over TLS 1.3, 1024 bytes in 256-byte chunks, ACK/sequence/memcmp verification.
 - Removed all debug fprintf instrumentation from src/ and tests.
+
+- Stage 4: Added file transfer public API to include/secnet/secnet.h: secnet_file_transfer_t, secnet_file_config_t, secnet_file_info_t, secnet_file_role_t, secnet_file_* functions, SECNET_ERR_EXISTS.
+- Added src/core/file.c: framed file protocol (META 0x03 [name_len:u16][total:u64][name], RESUME 0x04 [offset:u64], DATA 0x05 [offset:u64][bytes], FIN 0x06 [total:u64], ERR 0x07 [code:u32]).
+  Sender reads by absolute offset, receiver writes .part temp file, supports resume from existing .part, validates filenames (rejects path separators/control/./..), rejects overwrite with SECNET_ERR_EXISTS, enforces max_size, bounded chunk buffers.
+- Added registry + cleanup for file transfers (ctx->file_transfers); added error string.
+- Added tests/unit/test_file.c: forked TLS sender/receiver, 1024-byte file in 256-byte chunks, content verify, overwrite rejection.
