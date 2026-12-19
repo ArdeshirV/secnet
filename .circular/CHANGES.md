@@ -18,3 +18,7 @@
 
 - T-007 TLS 1.3: added src/transport/tls.c, public TLS config/context/connection TLS APIs, CMake OpenSSL 3 discovery, tests/certs test fixtures, tests/integration/test_tls.c.
 - Fixed default max_queued_bytes (4 MiB) and reentrant close use-after-free in secnet_connection_close.
+
+- Stage 1 Core Stabilization: `secnet_destroy` now cleans up all listeners and connections via `ctx_cleanup_all`.
+- Added `tests/unit/test_cleanup.c` for resource cleanup verification.
+- Fixed cleanup test to run only with TLS enabled.

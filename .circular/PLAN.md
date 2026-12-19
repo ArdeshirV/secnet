@@ -15,9 +15,9 @@
 - [COMPLETED] T-007 TLS 1.3 transport (OpenSSL 3.5.5): TLS1.3-only, chain/hostname/IP verification, SNI, non-blocking poll-driven handshake/shutdown/I/O, cancel/timeout, reentrant close fix, positive+negative tests PASS.
 - [NOT_STARTED] T-007b TLS follow-ups: mutual TLS (client certs), benchmarks/handshake latency/memory measurements, TSan/threading contract.
 - [COMPLETED] T-008 Async runtime: poll-based event loop, per-operation deadline, cancellation, backpressure, safe shutdown VERIFIED. Thread-safety remains NOT_STARTED.
-- [NOT_STARTED] T-009 Peer/connection state machine and reconnection (M4).
-- [NOT_STARTED] T-010 Peer identity/authentication boundary (M4).
-- [NOT_STARTED] T-011 Session lifecycle and replay-protection requirements (M4).
+- [READY] T-009 Peer Identity and Session Management (Stage 2).
+- [READY] T-010 Peer identity/authentication boundary (Stage 2).
+- [READY] T-011 Session lifecycle and replay-protection requirements (Stage 2).
 - [COMPLETED] T-003b Framing: 8-byte header codec, stream reconstruction (partial header/payload, multiple frames), malformed/oversize/bad-version rejection VERIFIED.
 - [NOT_STARTED] T-012 Generic framed binary transfer with limits and cancellation (M5).
 - [NOT_STARTED] T-013 Streaming chunked resumable file transfer with integrity and path-traversal protection (M6).

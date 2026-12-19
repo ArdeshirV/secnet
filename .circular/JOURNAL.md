@@ -46,3 +46,11 @@
 - Test-only certs generated under tests/certs (CA, server localhost SAN DNS+IP, wronghost, expired via -not_before/-not_after, selfsigned) and committed.
 - Tests: test_tls.c positive (TLS1.3 handshake, sync/async/framed I/O, 4 KiB large payload, graceful shutdown), multiple connections, handshake timeout, read timeout, shutdown timeout, cancel, callback-close reentrancy, negatives (selfsigned, untrusted CA, hostname mismatch, IP SAN mismatch, expired, invalid mode, missing cert/key, CA missing, cert/key mismatch, null args). All 4 test suites PASS normal + ASan/UBSan; TLS-off build PASS 3/3.
 - NOT_TESTED: Windows/macOS/Android/iOS; mutual TLS (not implemented); TSan (no threading contract); performance measurements not yet measured.
+
+
+## 2026-12-19 — Stage 1: Core Stabilization and Runtime Integrity
+- Identified P0 resource leak: `secnet_destroy` did not close active listeners/connections, leaking sockets, TLS objects, and memory.
+- Added `ctx_cleanup_all` to close all listeners and connections before freeing context.
+- Added `tests/unit/test_cleanup.c` verifying no crashes and no ASan leaks when destroying context with active resources.
+- Fixed cleanup test to run only when TLS enabled (SECNET_WITH_TLS=ON).
+- All builds verified: main (5/5 tests), ASan/UBSan (5/5 tests, no leaks), TLS-off (3/3 tests).

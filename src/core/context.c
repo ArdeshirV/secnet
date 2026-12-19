@@ -72,10 +72,23 @@ secnet_status_t secnet_create(const secnet_config_t *config,
     return SECNET_OK;
 }
 
+static void ctx_cleanup_all(secnet_context_t *ctx) {
+    /* Close all listeners */
+    while (ctx->listeners != NULL) {
+        secnet_listener_close(ctx->listeners);
+    }
+    /* Close all connections */
+    while (ctx->conns != NULL) {
+        secnet_connection_close(ctx->conns);
+    }
+}
+
 void secnet_destroy(secnet_context_t *ctx) {
     if (ctx == NULL) {
         return;
     }
+    /* Clean up all resources regardless of state */
+    ctx_cleanup_all(ctx);
     ctx->magic = 0;
     free(ctx);
 }

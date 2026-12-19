@@ -42,3 +42,11 @@ Windows/macOS/mobile; network operations (none implemented); threads/concurrency
 - TLS-off build (-DSECNET_WITH_TLS=OFF) -> PASS 3/3; TLS API stubs return SECNET_ERR_UNSUPPORTED.
 - Coverage: TLS1.3 handshake; cert chain/hostname/IP verification; SNI; self-signed/untrusted/expired/mismatch rejection; sync + async + framed encrypted I/O; 4 KiB payload; graceful close_notify shutdown; handshake timeout; read timeout; shutdown timeout; cancel during handshake; callback-driven close reentrancy; 3 concurrent TLS connections; invalid config/cert/key/handles.
 - Limitations: Linux only; no mutual TLS; no TSan/thread-safety claim; no benchmark numbers recorded.
+
+
+## T0-7 Resource Cleanup (2026-12-19)
+- Command: `cmake --build build && ctest --test-dir build --output-on-failure`
+- Result: PASS 5/5 (core_unit, tcp_integration, async_framing, tls_integration, cleanup_tests).
+- ASan/UBSan: PASS 5/5, no leaks.
+- TLS-off: PASS 3/3.
+- Coverage: context destroy with active listener, active connections, active TLS connections.
