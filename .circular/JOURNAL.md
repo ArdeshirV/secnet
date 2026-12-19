@@ -12,3 +12,11 @@
 
 ## 2026-12-19 — CMake sanitizer fix
 - ASan shared-lib link failed (non-PIC objects, missing link flags). Added POSITION_INDEPENDENT_CODE and sanitizer link options for shared target; rebuilt and re-ran regular + ASan tests: PASS. Install check PASS.
+
+## 2026-12-19 — Cycle 2: TCP transport + framing (T-006/T-007 partial)
+- Added generic framing header encode/decode (8-byte header: version, flags, reserved, BE payload length; hard payload limit 64 MiB; rejects unknown version and oversized length).
+- Added POSIX non-blocking TCP socket layer (getaddrinfo IPv4/IPv6, listen/accept/connect with timeout, poll loop, partial send/recv, EINTR handling, MSG_NOSIGNAL).
+- Added Windows Winsock layer (not compiled/tested on Windows).
+- Added public listener/connection API and integration test with forked processes: echo, 1 MiB transfer, accept timeout, refused connect, DNS failure, peer close, recv timeout, framing edge cases.
+- Fixed invalid endpoint test assumption (zero host is valid AI_PASSIVE bind).
+- Regular + ASan/UBSan tests PASS (2/2).

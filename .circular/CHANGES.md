@@ -5,3 +5,7 @@
 - Added internal header and core implementation src/core/context.c, src/core/error.c.
 - Added CMakeLists.txt, unit test, docs, and `.circular/` records.
 - No dependencies added. No existing files modified except none (LICENSE/.gitignore untouched).
+- Added secnet_listen/listener_accept/listener_close, secnet_connect, secnet_connection_send/recv/state/close.
+- Added secnet_frame_encode/secnet_frame_decode and endpoint/frame types to public header.
+- Added src/transport/{connection.c,frame.c,socket_posix.c,socket_windows.c}.
+- Added tests/integration/test_tcp.c.

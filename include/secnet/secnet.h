@@ -69,6 +69,37 @@ typedef struct secnet_config {
 } secnet_config_t;
 
 typedef struct secnet_context secnet_context_t;
+typedef struct secnet_connection secnet_connection_t;
+typedef struct secnet_listener secnet_listener_t;
+
+typedef enum secnet_conn_state {
+    SECNET_CONN_CLOSED = 0,
+    SECNET_CONN_CONNECTING = 1,
+    SECNET_CONN_OPEN = 2,
+    SECNET_CONN_FAILED = 3
+} secnet_conn_state_t;
+
+#define SECNET_HOST_MAX 256
+
+typedef struct secnet_endpoint {
+    char host[SECNET_HOST_MAX];
+    uint16_t port;
+} secnet_endpoint_t;
+
+#define SECNET_FRAME_MAX_PAYLOAD_DEFAULT (1024u * 1024u)
+
+typedef struct secnet_frame_header {
+    uint32_t payload_len;
+    uint8_t version;
+    uint8_t flags;
+} secnet_frame_header_t;
+
+SECNET_API secnet_status_t secnet_frame_encode(const secnet_frame_header_t *hdr,
+                                               uint8_t *out, size_t cap,
+                                               size_t *out_len);
+SECNET_API secnet_status_t secnet_frame_decode(const uint8_t *buf, size_t len,
+                                               secnet_frame_header_t *hdr,
+                                               size_t *consumed);
 
 SECNET_API const char *secnet_version(void);
 SECNET_API uint32_t secnet_abi_version(void);
@@ -84,6 +115,30 @@ SECNET_API secnet_state_t secnet_get_state(const secnet_context_t *ctx);
 SECNET_API secnet_status_t secnet_set_event_callback(secnet_context_t *ctx,
                                                      secnet_event_cb callback,
                                                      void *user_data);
+
+SECNET_API secnet_status_t secnet_listen(secnet_context_t *ctx,
+                                          const secnet_endpoint_t *endpoint,
+                                          uint32_t backlog,
+                                          secnet_listener_t **out_listener);
+SECNET_API secnet_status_t secnet_listener_accept(secnet_listener_t *listener,
+                                                   uint32_t timeout_ms,
+                                                   secnet_connection_t **out_conn);
+SECNET_API void secnet_listener_close(secnet_listener_t *listener);
+
+SECNET_API secnet_status_t secnet_connect(secnet_context_t *ctx,
+                                           const secnet_endpoint_t *endpoint,
+                                           uint32_t timeout_ms,
+                                           secnet_connection_t **out_conn);
+SECNET_API secnet_status_t secnet_connection_send(secnet_connection_t *conn,
+                                                   const void *data, size_t len,
+                                                   uint32_t timeout_ms,
+                                                   size_t *out_sent);
+SECNET_API secnet_status_t secnet_connection_recv(secnet_connection_t *conn,
+                                                   void *buf, size_t cap,
+                                                   uint32_t timeout_ms,
+                                                   size_t *out_received);
+SECNET_API secnet_conn_state_t secnet_connection_state(const secnet_connection_t *conn);
+SECNET_API void secnet_connection_close(secnet_connection_t *conn);
 
 #ifdef __cplusplus
 }

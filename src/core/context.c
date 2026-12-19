@@ -1,4 +1,5 @@
 #include "internal/secnet_internal.h"
+#include "internal/secnet_socket.h"
 
 #include <stdlib.h>
 #include <string.h>
@@ -52,6 +53,9 @@ secnet_status_t secnet_create(const secnet_config_t *config,
     }
     if (config->max_connections == 0 || config->max_message_size == 0) {
         return SECNET_ERR_INVALID_ARGUMENT;
+    }
+    if (secnet_net_init() != 0) {
+        return SECNET_ERR_INTERNAL;
     }
 
     ctx = (secnet_context_t *)calloc(1, sizeof(*ctx));

@@ -12,7 +12,15 @@ option(SECNET_ENABLE_SANITIZERS "Enable ASan/UBSan for tests" OFF)
 add_library(secnet_objects OBJECT
     src/core/context.c
     src/core/error.c
+    src/transport/connection.c
+    src/transport/frame.c
 )
+if(WIN32)
+    target_sources(secnet_objects PRIVATE src/transport/socket_windows.c)
+    target_link_libraries(secnet_objects PUBLIC ws2_32)
+else()
+    target_sources(secnet_objects PRIVATE src/transport/socket_posix.c)
+endif()
 target_include_directories(secnet_objects PUBLIC
     $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
     $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/src>
@@ -66,6 +74,17 @@ if(SECNET_BUILD_TESTS)
         target_link_options(secnet_unit_tests PRIVATE -fsanitize=address,undefined)
     endif()
     add_test(NAME core_unit COMMAND secnet_unit_tests)
+
+    if(UNIX AND NOT APPLE)
+        add_executable(secnet_tcp_tests tests/integration/test_tcp.c)
+        target_link_libraries(secnet_tcp_tests PRIVATE secnet)
+        target_compile_options(secnet_tcp_tests PRIVATE -Wall -Wextra -Wpedantic -Werror)
+        if(SECNET_ENABLE_SANITIZERS)
+            target_compile_options(secnet_tcp_tests PRIVATE -fsanitize=address,undefined -fno-omit-frame-pointer)
+            target_link_options(secnet_tcp_tests PRIVATE -fsanitize=address,undefined)
+        endif()
+        add_test(NAME tcp_integration COMMAND secnet_tcp_tests)
+    endif()
 endif()
 
 include(GNUInstallDirs)

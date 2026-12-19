@@ -1,0 +1,255 @@
+#include "internal/secnet_socket.h"
+
+#ifdef _WIN32
+
+#include <stdio.h>
+#include <string.h>
+
+static int g_wsa_started = 0;
+
+int secnet_net_init(void) {
+    WSADATA wsa;
+    if (!g_wsa_started) {
+        if (WSAStartup(MAKEWORD(2, 2), &wsa) != 0) {
+            return -1;
+        }
+        g_wsa_started = 1;
+    }
+    return 0;
+}
+
+void secnet_net_cleanup(void) {
+    if (g_wsa_started) {
+        WSACleanup();
+        g_wsa_started = 0;
+    }
+}
+
+static secnet_status_t set_nonblocking(secnet_socket_t sock, int enable) {
+    u_long mode = enable ? 1UL : 0UL;
+    return ioctlsocket(sock, FIONBIO, &mode) == 0 ? SECNET_OK : SECNET_ERR_IO;
+}
+
+static int wait_sock(secnet_socket_t sock, int writable, uint32_t timeout_ms, int *so_err) {
+    fd_set set;
+    struct timeval tv;
+    int rc;
+
+    FD_ZERO(&set);
+    FD_SET(sock, &set);
+    tv.tv_sec = (long)(timeout_ms / 1000u);
+    tv.tv_usec = (long)((timeout_ms % 1000u) * 1000u);
+    rc = select(0, writable ? NULL : &set, writable ? &set : NULL, NULL, &tv);
+    if (so_err != NULL) {
+        int err_len = sizeof(*so_err);
+        *so_err = 0;
+        if (rc > 0) {
+            getsockopt(sock, SOL_SOCKET, SO_ERROR, (char *)so_err, &err_len);
+        }
+    }
+    return rc;
+}
+
+secnet_status_t secnet_sock_listen(const char *host, uint16_t port,
+                                   uint32_t backlog, secnet_socket_t *out) {
+    struct addrinfo hints;
+    struct addrinfo *res = NULL;
+    char port_str[16];
+    secnet_socket_t sock = SECNET_INVALID_SOCKET;
+    BOOL one = TRUE;
+
+    if (host == NULL || out == NULL) {
+        return SECNET_ERR_INVALID_ARGUMENT;
+    }
+    memset(&hints, 0, sizeof(hints));
+    hints.ai_family = AF_UNSPEC;
+    hints.ai_socktype = SOCK_STREAM;
+    hints.ai_flags = AI_PASSIVE;
+    (void)snprintf(port_str, sizeof(port_str), "%u", (unsigned)port);
+    if (getaddrinfo(host[0] != '\0' ? host : NULL, port_str, &hints, &res) != 0) {
+        return SECNET_ERR_NOT_FOUND;
+    }
+    sock = socket(res->ai_family, res->ai_socktype, res->ai_protocol);
+    if (sock == SECNET_INVALID_SOCKET) {
+        freeaddrinfo(res);
+        return SECNET_ERR_IO;
+    }
+    setsockopt(sock, SOL_SOCKET, SO_REUSEADDR, (const char *)&one, sizeof(one));
+    if (bind(sock, res->ai_addr, (int)res->ai_addrlen) != 0 ||
+        listen(sock, backlog > 0 ? (int)backlog : 16) != 0) {
+        freeaddrinfo(res);
+        secnet_sock_close(sock);
+        return SECNET_ERR_IO;
+    }
+    freeaddrinfo(res);
+    if (set_nonblocking(sock, 1) != SECNET_OK) {
+        secnet_sock_close(sock);
+        return SECNET_ERR_IO;
+    }
+    *out = sock;
+    return SECNET_OK;
+}
+
+secnet_status_t secnet_sock_accept(secnet_socket_t listener, uint32_t timeout_ms,
+                                   secnet_socket_t *out) {
+    int rc;
+    secnet_socket_t sock;
+
+    if (out == NULL) {
+        return SECNET_ERR_INVALID_ARGUMENT;
+    }
+    rc = wait_sock(listener, 0, timeout_ms, NULL);
+    if (rc == 0) {
+        return SECNET_ERR_TIMEOUT;
+    }
+    if (rc < 0) {
+        return SECNET_ERR_IO;
+    }
+    sock = accept(listener, NULL, NULL);
+    if (sock == SECNET_INVALID_SOCKET) {
+        return SECNET_ERR_IO;
+    }
+    if (set_nonblocking(sock, 1) != SECNET_OK) {
+        secnet_sock_close(sock);
+        return SECNET_ERR_IO;
+    }
+    *out = sock;
+    return SECNET_OK;
+}
+
+secnet_status_t secnet_sock_connect(const char *host, uint16_t port,
+                                    uint32_t timeout_ms, secnet_socket_t *out) {
+    struct addrinfo hints;
+    struct addrinfo *res = NULL;
+    char port_str[16];
+    secnet_status_t status = SECNET_ERR_IO;
+
+    if (host == NULL || host[0] == '\0' || out == NULL) {
+        return SECNET_ERR_INVALID_ARGUMENT;
+    }
+    memset(&hints, 0, sizeof(hints));
+    hints.ai_family = AF_UNSPEC;
+    hints.ai_socktype = SOCK_STREAM;
+    (void)snprintf(port_str, sizeof(port_str), "%u", (unsigned)port);
+    if (getaddrinfo(host, port_str, &hints, &res) != 0) {
+        return SECNET_ERR_NOT_FOUND;
+    }
+    for (struct addrinfo *ai = res; ai != NULL; ai = ai->ai_next) {
+        secnet_socket_t sock = socket(ai->ai_family, ai->ai_socktype, ai->ai_protocol);
+        int rc;
+        int so_err = 0;
+        if (sock == SECNET_INVALID_SOCKET) {
+            continue;
+        }
+        if (set_nonblocking(sock, 1) != SECNET_OK) {
+            secnet_sock_close(sock);
+            continue;
+        }
+        if (connect(sock, ai->ai_addr, (int)ai->ai_addrlen) == 0) {
+            *out = sock;
+            status = SECNET_OK;
+            break;
+        }
+        if (WSAGetLastError() == WSAEWOULDBLOCK) {
+            rc = wait_sock(sock, 1, timeout_ms, &so_err);
+            if (rc > 0 && so_err == 0) {
+                *out = sock;
+                status = SECNET_OK;
+                break;
+            }
+            if (rc == 0) {
+                status = SECNET_ERR_TIMEOUT;
+            }
+        }
+        secnet_sock_close(sock);
+        if (status == SECNET_ERR_TIMEOUT) {
+            break;
+        }
+    }
+    freeaddrinfo(res);
+    return status;
+}
+
+secnet_status_t secnet_sock_send(secnet_socket_t sock, const void *data,
+                                 size_t len, uint32_t timeout_ms,
+                                 size_t *out_sent) {
+    const char *ptr = (const char *)data;
+    size_t sent = 0;
+
+    if (data == NULL || out_sent == NULL) {
+        return SECNET_ERR_INVALID_ARGUMENT;
+    }
+    if (len > 0x7fffffffu) {
+        return SECNET_ERR_LIMIT;
+    }
+    while (sent < len) {
+        int n = send(sock, ptr + sent, (int)(len - sent), 0);
+        if (n > 0) {
+            sent += (size_t)n;
+            continue;
+        }
+        if (n < 0 && WSAGetLastError() == WSAEWOULDBLOCK) {
+            int rc = wait_sock(sock, 1, timeout_ms, NULL);
+            if (rc == 0) {
+                *out_sent = sent;
+                return SECNET_ERR_TIMEOUT;
+            }
+            if (rc < 0) {
+                *out_sent = sent;
+                return SECNET_ERR_IO;
+            }
+            continue;
+        }
+        *out_sent = sent;
+        return SECNET_ERR_IO;
+    }
+    *out_sent = sent;
+    return SECNET_OK;
+}
+
+secnet_status_t secnet_sock_recv(secnet_socket_t sock, void *buf, size_t cap,
+                                 uint32_t timeout_ms, size_t *out_received) {
+    if (buf == NULL || out_received == NULL) {
+        return SECNET_ERR_INVALID_ARGUMENT;
+    }
+    if (cap == 0) {
+        *out_received = 0;
+        return SECNET_ERR_INVALID_ARGUMENT;
+    }
+    if (cap > 0x7fffffffu) {
+        cap = 0x7fffffffu;
+    }
+    for (;;) {
+        int n = recv(sock, (char *)buf, (int)cap, 0);
+        if (n > 0) {
+            *out_received = (size_t)n;
+            return SECNET_OK;
+        }
+        if (n == 0) {
+            *out_received = 0;
+            return SECNET_ERR_IO;
+        }
+        if (WSAGetLastError() == WSAEWOULDBLOCK) {
+            int rc = wait_sock(sock, 0, timeout_ms, NULL);
+            if (rc == 0) {
+                *out_received = 0;
+                return SECNET_ERR_TIMEOUT;
+            }
+            if (rc < 0) {
+                *out_received = 0;
+                return SECNET_ERR_IO;
+            }
+            continue;
+        }
+        *out_received = 0;
+        return SECNET_ERR_IO;
+    }
+}
+
+void secnet_sock_close(secnet_socket_t sock) {
+    if (sock != SECNET_INVALID_SOCKET) {
+        closesocket(sock);
+    }
+}
+
+#endif

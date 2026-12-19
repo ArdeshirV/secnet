@@ -1,0 +1,32 @@
+#ifndef SECNET_SOCKET_H
+#define SECNET_SOCKET_H
+
+#include "secnet/secnet.h"
+
+#ifdef _WIN32
+#include <winsock2.h>
+#include <ws2tcpip.h>
+typedef SOCKET secnet_socket_t;
+#define SECNET_INVALID_SOCKET INVALID_SOCKET
+#else
+typedef int secnet_socket_t;
+#define SECNET_INVALID_SOCKET (-1)
+#endif
+
+int secnet_net_init(void);
+void secnet_net_cleanup(void);
+
+secnet_status_t secnet_sock_listen(const char *host, uint16_t port,
+                                   uint32_t backlog, secnet_socket_t *out);
+secnet_status_t secnet_sock_accept(secnet_socket_t listener, uint32_t timeout_ms,
+                                   secnet_socket_t *out);
+secnet_status_t secnet_sock_connect(const char *host, uint16_t port,
+                                    uint32_t timeout_ms, secnet_socket_t *out);
+secnet_status_t secnet_sock_send(secnet_socket_t sock, const void *data,
+                                 size_t len, uint32_t timeout_ms,
+                                 size_t *out_sent);
+secnet_status_t secnet_sock_recv(secnet_socket_t sock, void *buf, size_t cap,
+                                 uint32_t timeout_ms, size_t *out_received);
+void secnet_sock_close(secnet_socket_t sock);
+
+#endif
