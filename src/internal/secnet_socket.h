@@ -34,6 +34,13 @@ secnet_status_t secnet_sock_send(secnet_socket_t sock, const void *data,
                                  size_t *out_sent);
 secnet_status_t secnet_sock_recv(secnet_socket_t sock, void *buf, size_t cap,
                                  uint32_t timeout_ms, size_t *out_received);
+secnet_status_t secnet_sock_udp_open(uint16_t port, secnet_socket_t *out);
+secnet_status_t secnet_sock_udp_send(secnet_socket_t sock, const char *host,
+                                     uint16_t port, const void *data, size_t len);
+secnet_status_t secnet_sock_udp_recv(secnet_socket_t sock, void *buf, size_t cap,
+                                     uint32_t timeout_ms, char *out_ip,
+                                     size_t out_ip_cap, uint16_t *out_port,
+                                     size_t *out_len);
 void secnet_sock_close(secnet_socket_t sock);
 
 #endif

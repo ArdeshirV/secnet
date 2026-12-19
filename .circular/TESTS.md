@@ -74,3 +74,10 @@ Windows/macOS/mobile; network operations (none implemented); threads/concurrency
 - TLS-off: PASS 4/4.
 - Coverage: forked TLS 1.3 file transfer (payload.bin 1024 bytes, 256-byte chunks), byte-for-byte content match, overwrite rejected with SECNET_ERR_EXISTS.
 - Not covered: actual resume across interrupted transfer, path traversal attempt payloads, disk-full simulation, max_size rejection end-to-end (unit-covered by checks).
+
+## T0-11 LAN Discovery (Stage 5, 2026-12-19)
+- Command: `ctest --test-dir build --output-on-failure` -> PASS 9/9 (adds discovery_tests).
+- ASan/UBSan: PASS 9/9.
+- TLS-off: PASS 5/5.
+- Coverage: two contexts on 127.0.0.1 loopback via 255.255.255.255 broadcast on port 48501, mutual announce/receive, peer_id + service_port + source IP checks, get_peers list, stop/destroy cleanup.
+- Limitations: IPv4 broadcast only; IPv6/multicast not implemented; Windows UDP path compiles conceptually but NOT_TESTED; real LAN unverified.

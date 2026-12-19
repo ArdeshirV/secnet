@@ -6,6 +6,7 @@
 
 #include <errno.h>
 #include <fcntl.h>
+#include <arpa/inet.h>
 #include <netdb.h>
 #include <poll.h>
 #include <string.h>
@@ -351,6 +352,105 @@ secnet_status_t secnet_sock_recv(secnet_socket_t sock, void *buf, size_t cap,
             continue;
         }
         *out_received = 0;
+        return SECNET_ERR_IO;
+    }
+}
+
+
+secnet_status_t secnet_sock_udp_open(uint16_t port, secnet_socket_t *out) {
+    struct sockaddr_in addr;
+    secnet_socket_t sock;
+    int one = 1;
+
+    if (out == NULL) {
+        return SECNET_ERR_INVALID_ARGUMENT;
+    }
+    sock = socket(AF_INET, SOCK_DGRAM, 0);
+    if (sock == SECNET_INVALID_SOCKET) {
+        return SECNET_ERR_IO;
+    }
+    setsockopt(sock, SOL_SOCKET, SO_REUSEADDR, &one, sizeof(one));
+    setsockopt(sock, SOL_SOCKET, SO_BROADCAST, &one, sizeof(one));
+    memset(&addr, 0, sizeof(addr));
+    addr.sin_family = AF_INET;
+    addr.sin_addr.s_addr = htonl(INADDR_ANY);
+    addr.sin_port = htons(port);
+    if (bind(sock, (struct sockaddr *)&addr, sizeof(addr)) != 0) {
+        secnet_sock_close(sock);
+        return SECNET_ERR_IO;
+    }
+    if (set_nonblocking(sock, 1) != SECNET_OK) {
+        secnet_sock_close(sock);
+        return SECNET_ERR_IO;
+    }
+    *out = sock;
+    return SECNET_OK;
+}
+
+secnet_status_t secnet_sock_udp_send(secnet_socket_t sock, const char *host,
+                                     uint16_t port, const void *data, size_t len) {
+    struct sockaddr_in addr;
+    struct in_addr in;
+
+    if (host == NULL || data == NULL || len == 0) {
+        return SECNET_ERR_INVALID_ARGUMENT;
+    }
+    memset(&addr, 0, sizeof(addr));
+    addr.sin_family = AF_INET;
+    addr.sin_port = htons(port);
+    if (inet_pton(AF_INET, host, &in) != 1) {
+        return SECNET_ERR_INVALID_ARGUMENT;
+    }
+    addr.sin_addr = in;
+    if (sendto(sock, data, len, 0, (struct sockaddr *)&addr, sizeof(addr)) < 0) {
+        return SECNET_ERR_IO;
+    }
+    return SECNET_OK;
+}
+
+secnet_status_t secnet_sock_udp_recv(secnet_socket_t sock, void *buf, size_t cap,
+                                     uint32_t timeout_ms, char *out_ip,
+                                     size_t out_ip_cap, uint16_t *out_port,
+                                     size_t *out_len) {
+    struct sockaddr_in from;
+    socklen_t from_len = sizeof(from);
+    ssize_t n;
+
+    if (buf == NULL || out_len == NULL || cap == 0) {
+        return SECNET_ERR_INVALID_ARGUMENT;
+    }
+    for (;;) {
+        from_len = sizeof(from);
+        n = recvfrom(sock, buf, cap, 0, (struct sockaddr *)&from, &from_len);
+        if (n > 0) {
+            if (out_ip != NULL && out_ip_cap > 0) {
+                if (inet_ntop(AF_INET, &from.sin_addr, out_ip, (socklen_t)out_ip_cap) == NULL) {
+                    out_ip[0] = '\0';
+                }
+            }
+            if (out_port != NULL) {
+                *out_port = ntohs(from.sin_port);
+            }
+            *out_len = (size_t)n;
+            return SECNET_OK;
+        }
+        if (n < 0 && errno == EINTR) {
+            continue;
+        }
+        if (n < 0 && (errno == EAGAIN || errno == EWOULDBLOCK)) {
+            short revents = 0;
+            int rc = wait_fd(sock, POLLIN, timeout_ms, &revents);
+            if (rc == 0) {
+                *out_len = 0;
+                return SECNET_ERR_TIMEOUT;
+            }
+            if (rc < 0) {
+                *out_len = 0;
+                return SECNET_ERR_IO;
+            }
+            continue;
+        }
+        *out_len = 0;
         return SECNET_ERR_IO;
     }
 }

@@ -85,6 +85,7 @@ struct secnet_context {
     secnet_session_t *sessions;
     secnet_transfer_t *transfers;
     secnet_file_transfer_t *file_transfers;
+    secnet_discovery_t *discoveries;
     uint32_t conn_count;
 };
 
@@ -105,9 +106,11 @@ void secnet_transfer_register(secnet_context_t *ctx, secnet_transfer_t *transfer
 void secnet_transfer_unregister(secnet_transfer_t *transfer);
 
 #define SECNET_FILE_MAGIC 0x53434654u
+#define SECNET_DISCOVERY_MAGIC 0x53434453u
 
 void secnet_file_register(secnet_context_t *ctx, secnet_file_transfer_t *ft);
 void secnet_file_unregister(secnet_file_transfer_t *ft);
+void secnet_discovery_destroy(secnet_discovery_t *d);
 
 #define SECNET_PEER_MAGIC 0x53434E50u
 #define SECNET_SESSION_MAGIC 0x53434E53u
@@ -154,6 +157,26 @@ struct secnet_file_transfer {
     void *user_data;
     struct secnet_file_transfer *prev;
     struct secnet_file_transfer *next;
+};
+
+struct secnet_discovery {
+    uint32_t magic;
+    secnet_context_t *ctx;
+    secnet_socket_t sock;
+    char local_peer_id[SECNET_PEER_ID_MAX];
+    uint16_t discovery_port;
+    uint16_t service_port;
+    uint32_t announce_interval_ms;
+    uint32_t peer_ttl_ms;
+    int enable_broadcast;
+    uint64_t next_announce_ms;
+    secnet_discovery_cb callback;
+    void *user_data;
+    secnet_discovered_peer_t peers[SECNET_DISCOVERY_MAX_PEERS];
+    uint64_t peer_seen_ms[SECNET_DISCOVERY_MAX_PEERS];
+    size_t peer_count;
+    struct secnet_discovery *prev;
+    struct secnet_discovery *next;
 };
 
 #endif

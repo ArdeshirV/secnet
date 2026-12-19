@@ -80,3 +80,10 @@
 - API: secnet_file_config_t (role, path, max_size, chunk_size, timeout_ms, progress_cb), secnet_file_run blocking, cancel via secnet_file_cancel (checked between chunks), get_info, destroy.
 - Test: forked TLS sender/receiver transfers 1024-byte file, verifies content and second transfer returns SECNET_ERR_EXISTS.
 - Verified: 8/8 main, 8/8 ASan/UBSan, 4/4 TLS-off.
+
+## 2026-12-19 — Stage 5: LAN Discovery (T-014)
+- Implemented UDP-based LAN discovery with minimal SNPD announcement format and IPv4 broadcast; announcement contains only version, flag, service port, peer id (no sensitive data).
+- Added socket abstraction UDP functions for POSIX (verified) and Windows (not compiled/tested).
+- Discovery does not authenticate; discovered peers remain endpoint candidates that must go through normal connect + TLS session establishment.
+- Test uses two contexts in one process on loopback; needed non-blocking receive via poll with short timeouts to drain self-announcements.
+- Verified: 9/9 main, 9/9 ASan/UBSan, 5/5 TLS-off.

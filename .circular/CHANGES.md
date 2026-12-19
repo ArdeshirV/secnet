@@ -40,3 +40,9 @@
   Sender reads by absolute offset, receiver writes .part temp file, supports resume from existing .part, validates filenames (rejects path separators/control/./..), rejects overwrite with SECNET_ERR_EXISTS, enforces max_size, bounded chunk buffers.
 - Added registry + cleanup for file transfers (ctx->file_transfers); added error string.
 - Added tests/unit/test_file.c: forked TLS sender/receiver, 1024-byte file in 256-byte chunks, content verify, overwrite rejection.
+
+- Stage 5: Added LAN discovery public API to include/secnet/secnet.h: secnet_discovery_t, secnet_discovery_config_t (discovery_port/service_port/peer_id/interval/ttl/enable_broadcast), secnet_discovered_peer_t, secnet_discovery_cb, start/poll/announce/get_peers/stop, config_init.
+- Added UDP helpers to socket abstraction: secnet_sock_udp_open (IPv4 broadcast, REUSEADDR, SO_BROADCAST, non-blocking), udp_send (sendto IPv4), udp_recv (recvfrom with poll + timeout + sender ip/port) in socket_posix.c and socket_windows.c.
+- Added src/core/discovery.c: minimal announcement "SNPD" + version(1) + flags(1) + service_port(u16be) + peer_id_len(1) + peer_id; validates length/version/name, ignores self announcements, dedupes by peer_id, TTL expiry (peer_ttl_ms), max 64 peers, callback with is_new flag; periodic announce via poll.
+- Added discovery registry + cleanup (ctx->discoveries).
+- Added tests/unit/test_discovery.c: two contexts on loopback UDP discovery port, mutual discovery, endpoint/service port and peer id checks.

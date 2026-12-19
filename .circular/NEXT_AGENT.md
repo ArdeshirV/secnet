@@ -6,7 +6,7 @@
 - **Primary Branch**: `main`
 - **Remote**: `origin` → `https://github.com/ArdeshirV/secnet.git`
 - **Current Version**: `0.1.0` (UNRELEASED)
-- **Latest Verified Commit**: Stage 4 commit (see `git log -1`; parent was `6038cb4`).
+- **Latest Verified Commit**: Stage 5 commit (see `git log -1`; parent was `6541402`).
 
 ## Milestone Status
 - **M0 Foundation**: COMPLETE
@@ -18,27 +18,27 @@
 - **Stage 2 Peer/Session**: COMPLETE
 - **Stage 3 T-012 Generic Transfer Engine**: COMPLETE (Linux loopback-verified over TLS 1.3)
 - **Stage 4 T-013 File Transfer**: COMPLETE (forked TLS sender/receiver, 1024-byte file, overwrite rejection verified)
+- **Stage 5 T-014 LAN Discovery**: COMPLETE (IPv4 broadcast SNPD discovery, loopback-verified, TTL/dedupe)
 
 ## Current Stage
-**Stage 5 — T-014 LAN Discovery** (next)
+**Stage 6 — T-015 NAT Traversal and Relay Readiness** (next)
 
 ## Active Implementation Task
-Implement LAN discovery (Stage 5):
-- UDP broadcast/multicast announcement listener over configurable port; reuse POSIX/Windows socket abstraction patterns
-- Minimal announcement format (protocol version, peer id, endpoint, expiration/ttl); no sensitive data
-- API to start/stop discovery, query discovered peers, expire stale entries
-- Discovery is NOT authentication; discovered peers still use normal connect + TLS session establish
-- Small forked/loopback integration test on localhost if UDP loopback/broadcast works; document limitations
+Stage 6 (NAT traversal / relay readiness):
+- Assess direct TCP limitations; define relay architecture boundary
+- Prefer established protocols/libraries (STUN/ICE/TURN) rather than reinventing; document dependency decisions
+- Practical deliverable: clearly defined relay connection architecture with usable direct/relay boundary; document deferred advanced NAT traversal
+- Design relay so relay never requires application plaintext; identity verification remains end-to-end (TLS)
+- Record decision in `.circular/DECISIONS.md` (create if missing) and add a minimal integration point/test where feasible
 
-## Files Modified in Stage 4 (committed)
-- `include/secnet/secnet.h` — file transfer API, SECNET_ERR_EXISTS
-- `src/core/file.c` — file transfer protocol implementation (new)
-- `src/core/peer.c` — file transfer registry
-- `src/core/context.c` — file transfers cleanup
-- `src/core/error.c` — error string
-- `src/internal/secnet_internal.h` — file transfer struct, context list
-- `CMakeLists.txt` — file source + `secnet_file_tests` (TLS-guarded)
-- `tests/unit/test_file.c` — forked TLS file transfer test (new)
+## Files Modified in Stage 5 (committed)
+- `include/secnet/secnet.h` — discovery API
+- `src/core/discovery.c` — discovery implementation (new)
+- `src/transport/socket_posix.c`, `src/transport/socket_windows.c` — UDP helpers
+- `src/internal/secnet_socket.h`, `src/internal/secnet_internal.h` — UDP prototypes, discovery struct/registry
+- `src/core/context.c` — discovery cleanup
+- `CMakeLists.txt` — discovery source + `secnet_discovery_tests`
+- `tests/unit/test_discovery.c` — loopback discovery test (new)
 
 ## Build Directory / Commands
 - **Build**: `build/`
@@ -53,9 +53,9 @@ Implement LAN discovery (Stage 5):
 - **GCC**: 15.2.0
 
 ## Last Successful Build / Test
-- **Main Build**: PASS; CTest 8/8 PASS (adds file_tests)
-- **ASan/UBSan**: PASS 8/8, no leaks
-- **TLS-off Build**: PASS 4/4 (transfer/file tests excluded when TLS off)
+- **Main Build**: PASS; CTest 9/9 PASS (adds discovery_tests)
+- **ASan/UBSan**: PASS 9/9, no leaks
+- **TLS-off Build**: PASS 5/5 (transfer/file tests excluded when TLS off)
 
 ## Known Failures / Limitations
 - Windows: NOT TESTED (socket_windows.c exists but not compiled/verified)
@@ -66,7 +66,8 @@ Implement LAN discovery (Stage 5):
 - TSan: NOT TESTED
 - Transfer: no loss/duplicate/resume recovery yet; synchronous ACK-per-chunk requires concurrent sender/receiver (as a receiver process/thread), documented behavior
 - File transfer: blocking API; no integrity hash; resume works only via pre-existing .part; path traversal rejection implemented
-- LAN discovery, NAT/relay: NOT IMPLEMENTED
+- LAN discovery: IPv4 broadcast only; no IPv6/multicast; not authenticated (by design)
+- NAT traversal/relay: NOT IMPLEMENTED
 
 ## Decisions Already Made
 1. TLS 1.3 only (min=max=TLS1_3_VERSION) via OpenSSL 3.x
@@ -82,16 +83,17 @@ Implement LAN discovery (Stage 5):
 11. Transfer protocol: existing frame header; DATA flag 0x01 payload `[seq:u32be][data]`, ACK flag 0x02 payload `[seq:u32be]`; sender waits for ACK per chunk; max chunk 1 MiB; max total 64 GiB
 12. `secnet_session_destroy` allowed in any state except ESTABLISHING
 13. File protocol flags META 0x03, RESUME 0x04, DATA 0x05, FIN 0x06, ERR 0x07; relative offsets are absolute file offsets; receiver writes `<dest>.part` then renames; never overwrites; filename must have no path separators
+14. Discovery uses IPv4 UDP broadcast on configurable port, message "SNPD" ver+flags+service_port+name; discovery is NOT authentication
 
 ## Decisions Open
 1. Thread-safety model (single-threaded Context vs per-Connection locks)
 2. Mutual TLS implementation approach
 3. File integrity hash (deferred)
-4. LAN discovery protocol/port
-5. Relay/NAT integration boundary
+4. Relay/NAT integration boundary (established protocols vs custom relay)
+5. Async vs blocking file/discovery APIs
 
 ## Next Exact Implementation Action
-Begin Stage 5: add discovery API (start/stop/poll/discovered list), implement UDP announcement socket, add minimal message codec, add a loopback test and document LAN limitations.
+Begin Stage 6: write NAT/relay assessment based on existing TCP-only architecture, define relay boundary API, implement minimal usable relay path or document deferred dependency with evidence, add test if feasible.
 
 ## Next Exact Verification Command
 ```bash
@@ -99,7 +101,7 @@ cmake --build build && ctest --test-dir build --output-on-failure
 ```
 
 ## Next Git Operation
-After Stage 5 verification: update `.circular/*`, `git add -A && git commit -m "Stage 5: LAN Discovery" && git push origin main`, then verify `git log origin/main -1`.
+After Stage 6 verification: update `.circular/*`, `git add -A && git commit -m "Stage 6: NAT Traversal and Relay Readiness" && git push origin main`, then verify `git log origin/main -1`.
 
 ## Unfinished/Uncommitted Changes
-None after Stage 4 commit (working tree clean). Check `git status` first if resuming.
+None after Stage 5 commit (working tree clean). Check `git status` first if resuming.

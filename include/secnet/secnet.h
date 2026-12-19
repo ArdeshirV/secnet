@@ -364,6 +364,49 @@ SECNET_API secnet_status_t secnet_file_get_info(const secnet_file_transfer_t *ft
                                                  secnet_file_info_t *out_info);
 SECNET_API secnet_status_t secnet_file_destroy(secnet_file_transfer_t *ft);
 
+typedef struct secnet_discovery secnet_discovery_t;
+
+#define SECNET_DISCOVERY_DEFAULT_PORT 47820
+#define SECNET_DISCOVERY_DEFAULT_INTERVAL_MS 1000u
+#define SECNET_DISCOVERY_DEFAULT_TTL_MS 5000u
+#define SECNET_DISCOVERY_MAX_PEERS 64u
+
+typedef struct secnet_discovery_config {
+    size_t struct_size;
+    uint16_t abi_version;
+    uint16_t discovery_port;
+    uint16_t service_port;
+    const char *peer_id;
+    uint32_t announce_interval_ms;
+    uint32_t peer_ttl_ms;
+    int enable_broadcast;
+} secnet_discovery_config_t;
+
+typedef struct secnet_discovered_peer {
+    char peer_id[SECNET_PEER_ID_MAX];
+    secnet_endpoint_t endpoint;
+    uint64_t last_seen_ms;
+} secnet_discovered_peer_t;
+
+typedef void (*secnet_discovery_cb)(void *user_data,
+                                    const secnet_discovered_peer_t *peer,
+                                    int is_new);
+
+SECNET_API void secnet_discovery_config_init(secnet_discovery_config_t *config);
+SECNET_API secnet_status_t secnet_discovery_start(secnet_context_t *ctx,
+                                                   const secnet_discovery_config_t *config,
+                                                   secnet_discovery_cb callback,
+                                                   void *user_data,
+                                                   secnet_discovery_t **out_discovery);
+SECNET_API secnet_status_t secnet_discovery_poll(secnet_discovery_t *discovery,
+                                                  uint32_t timeout_ms);
+SECNET_API secnet_status_t secnet_discovery_announce(secnet_discovery_t *discovery);
+SECNET_API secnet_status_t secnet_discovery_get_peers(const secnet_discovery_t *discovery,
+                                                       secnet_discovered_peer_t *out_peers,
+                                                       size_t cap,
+                                                       size_t *out_count);
+SECNET_API void secnet_discovery_stop(secnet_discovery_t *discovery);
+
 #ifdef __cplusplus
 }
 #endif

@@ -22,8 +22,8 @@
 - [COMPLETED] T-003b Framing: 8-byte header codec, stream reconstruction (partial header/payload, multiple frames), malformed/oversize/bad-version rejection VERIFIED.
 - [COMPLETED] T-012 Generic Transfer Engine (Stage 3): framed DATA/ACK protocol, chunking, progress, cancel/pause/resume, forked TLS end-to-end test VERIFIED.
 - [COMPLETED] T-013 File transfer (Stage 4): framed META/RESUME/DATA/FIN/ERR, safe names, no overwrite, .part resume, bounded chunks, forked TLS test VERIFIED.
-- [READY] T-014 LAN UDP discovery subsystem (M7).
-- [NOT_STARTED] T-015 NAT traversal/relay evaluation and optional relay (M8).
+- [COMPLETED] T-014 LAN UDP discovery (Stage 5): IPv4 broadcast SNPD announcements, peer registry with TTL, callback, loopback test VERIFIED.
+- [READY] T-015 NAT traversal/relay evaluation and optional relay (M8).
 - [NOT_STARTED] T-016 Cross-platform CI/builds for Windows/macOS/mobile (M9).
 - [NOT_STARTED] T-017 Hardening: concurrency, stress, static analysis, dependency/security review (M10).
 - [NOT_STARTED] T-018 Release preparation (M11).
