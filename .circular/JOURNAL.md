@@ -65,3 +65,11 @@
 - Fixed peer_destroy to force-cleanup by clearing connection reference.
 - Added test_peer_session.c verifying peer/session lifecycle, connection association, session establish without TLS (fails correctly).
 - All 6 tests PASS (main, ASan/UBSan), TLS-off 4/4 PASS.
+
+## 2026-12-19 — Stage 3: Generic Transfer Engine (T-012)
+- Diagnosed prior blocker: test deadlocked because secnet_transfer_send waited for receiver ACK synchronously while the single-threaded test called recv only after send returned; also recv_ack reused recv_chunk which rejected ACK frames (flag 0x02).
+- Reworked transfer protocol over existing framing layer: DATA frames (flag 0x01) carry [seq:4][data]; ACK frames (flag 0x02) carry [seq:4]. recv_ack and recv_chunk parse flags explicitly.
+- Fixed context teardown infinite loop: secnet_session_destroy rejected ESTABLISHED sessions so ctx_cleanup_all looped forever; destroy now accepts any state except ESTABLISHING and clears pending establish callback.
+- Restored secnet_session_close and replaced heap wrapper callback with session fields.
+- Rewrote tests/unit/test_transfer.c to fork sender process; parent acts as receiver. Removed debug prints.
+- Verified: build PASS; ctest 7/7 main, 7/7 ASan/UBSan, 4/4 TLS-off.

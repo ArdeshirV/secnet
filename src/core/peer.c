@@ -6,7 +6,7 @@
 #include <stdio.h>
 
 void secnet_peer_register(secnet_context_t *ctx, secnet_peer_t *peer) {
-    peer->prev = NULL;;
+    peer->prev = NULL;
     peer->next = ctx->peers;
     if (ctx->peers != NULL) {
         ctx->peers->prev = peer;
@@ -57,10 +57,43 @@ void secnet_session_unregister(secnet_session_t *session) {
     session->next = NULL;
 }
 
-static char *gen_peer_id(void) {
+void secnet_transfer_register(secnet_context_t *ctx, secnet_transfer_t *transfer) {
+    transfer->prev = NULL;
+    transfer->next = ctx->transfers;
+    if (ctx->transfers != NULL) {
+        ctx->transfers->prev = transfer;
+    }
+    ctx->transfers = transfer;
+}
+
+void secnet_transfer_unregister(secnet_transfer_t *transfer) {
+    secnet_context_t *ctx = transfer->ctx;
+    if (ctx == NULL) {
+        return;
+    }
+    if (transfer->prev != NULL) {
+        transfer->prev->next = transfer->next;
+    } else {
+        ctx->transfers = transfer->next;
+    }
+    if (transfer->next != NULL) {
+        transfer->next->prev = transfer->prev;
+    }
+    transfer->prev = NULL;
+    transfer->next = NULL;
+}
+
+char *gen_peer_id(void) {
     static unsigned counter = 0;
     static char buf[SECNET_PEER_ID_MAX];
     snprintf(buf, sizeof(buf), "peer-%u-%u", (unsigned)secnet_now_ms(), counter++);
+    return buf;
+}
+
+char *gen_transfer_id(void) {
+    static unsigned counter = 0;
+    static char buf[SECNET_XFER_ID_MAX];
+    snprintf(buf, sizeof(buf), "xfer-%u-%u", (unsigned)secnet_now_ms(), counter++);
     return buf;
 }
 
@@ -95,7 +128,6 @@ secnet_status_t secnet_peer_destroy(secnet_peer_t *peer) {
     if (peer == NULL || peer->magic != SECNET_PEER_MAGIC) {
         return SECNET_ERR_INVALID_ARGUMENT;
     }
-    /* Force-destroy: clear connection reference to allow cleanup */
     peer->conn = NULL;
     secnet_peer_unregister(peer);
     peer->magic = 0;
@@ -139,13 +171,6 @@ secnet_status_t secnet_peer_set_connection(secnet_peer_t *peer,
     return SECNET_OK;
 }
 
-secnet_connection_t *secnet_peer_get_connection(const secnet_peer_t *peer) {
-    if (peer == NULL || peer->magic != SECNET_PEER_MAGIC) {
-        return NULL;
-    }
-    return peer->conn;
-}
-
 secnet_status_t secnet_peer_set_tls_context(secnet_peer_t *peer,
                                             secnet_tls_context_t *tls_ctx) {
     if (peer == NULL || peer->magic != SECNET_PEER_MAGIC) {
@@ -153,6 +178,13 @@ secnet_status_t secnet_peer_set_tls_context(secnet_peer_t *peer,
     }
     peer->tls_ctx = tls_ctx;
     return SECNET_OK;
+}
+
+secnet_connection_t *secnet_peer_get_connection(const secnet_peer_t *peer) {
+    if (peer == NULL || peer->magic != SECNET_PEER_MAGIC) {
+        return NULL;
+    }
+    return peer->conn;
 }
 
 secnet_status_t secnet_session_create(secnet_context_t *ctx,
@@ -188,9 +220,11 @@ secnet_status_t secnet_session_destroy(secnet_session_t *session) {
     if (session == NULL || session->magic != SECNET_SESSION_MAGIC) {
         return SECNET_ERR_INVALID_ARGUMENT;
     }
-    if (session->state != SECNET_SESSION_IDLE && session->state != SECNET_SESSION_CLOSED) {
+    if (session->state == SECNET_SESSION_ESTABLISHING) {
         return SECNET_ERR_INVALID_STATE;
     }
+    session->establish_cb = NULL;
+    session->establish_user_data = NULL;
     secnet_session_unregister(session);
     session->magic = 0;
     free(session);
@@ -204,14 +238,39 @@ secnet_status_t secnet_session_get_state(const secnet_session_t *session) {
     return (secnet_status_t)session->state;
 }
 
+static void session_establish_cb(void *user_data, secnet_status_t status,
+                                 size_t transferred) {
+    secnet_session_t *session = (secnet_session_t *)user_data;
+    secnet_io_cb cb;
+    void *ud;
+
+    (void)transferred;
+    if (session == NULL || session->magic != SECNET_SESSION_MAGIC) {
+        return;
+    }
+    if (status == SECNET_OK) {
+        session->state = SECNET_SESSION_ESTABLISHED;
+    } else {
+        session->state = SECNET_SESSION_CLOSED;
+    }
+    cb = session->establish_cb;
+    ud = session->establish_user_data;
+    session->establish_cb = NULL;
+    session->establish_user_data = NULL;
+    if (cb != NULL) {
+        cb(ud, status, 0);
+    }
+}
+
 secnet_status_t secnet_session_establish(secnet_session_t *session,
                                          uint32_t timeout_ms,
                                          secnet_io_cb callback,
                                          void *user_data,
                                          secnet_operation_t **out_op) {
     secnet_connection_t *conn;
-    secnet_operation_t *op;
     secnet_tls_context_t *tls_ctx;
+    secnet_operation_t *op;
+    secnet_status_t st;
 
     if (session == NULL || session->magic != SECNET_SESSION_MAGIC ||
         callback == NULL || out_op == NULL) {
@@ -231,30 +290,26 @@ secnet_status_t secnet_session_establish(secnet_session_t *session,
     if (tls_ctx == NULL) {
         return SECNET_ERR_INVALID_STATE;
     }
+    st = secnet_tls_conn_attach(conn, tls_ctx, session->peer->endpoint.host);
+    if (st != SECNET_OK) {
+        return st;
+    }
     op = (secnet_operation_t *)calloc(1, sizeof(*op));
     if (op == NULL) {
+        secnet_tls_conn_free(conn);
         return SECNET_ERR_NOMEM;
     }
+    session->establish_cb = callback;
+    session->establish_user_data = user_data;
     op->conn = conn;
     op->kind = SECNET_OP_TLS_HANDSHAKE;
     op->deadline_ms = timeout_ms == 0 ? 0 : secnet_now_ms() + timeout_ms;
-    op->cb = callback;
-    op->user_data = user_data;
+    op->cb = session_establish_cb;
+    op->user_data = session;
     op->state = 0;
     conn->ops_head = op;
     conn->ops_tail = op;
     *out_op = op;
-
-    /* Attach TLS to connection */
-    {
-        const char *name = session->peer->endpoint.host;
-        secnet_status_t st = secnet_tls_conn_attach(conn, tls_ctx, name);
-        if (st != SECNET_OK) {
-            free(op);
-            return st;
-        }
-    }
-
     session->state = SECNET_SESSION_ESTABLISHING;
     return SECNET_OK;
 }
@@ -291,7 +346,6 @@ secnet_status_t secnet_session_close(secnet_session_t *session,
     conn->ops_head = op;
     conn->ops_tail = op;
     *out_op = op;
-
     session->state = SECNET_SESSION_CLOSING;
     return SECNET_OK;
 }

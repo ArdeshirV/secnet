@@ -27,3 +27,10 @@
 - Fixed cleanup order: connections -> sessions -> peers -> listeners.
 - Fixed peer_destroy force-cleanup.
 - Added tests/unit/test_peer_session.c.
+
+- Stage 3: Added Public Transfer API to include/secnet/secnet.h (secnet_transfer_t, secnet_transfer_info_t, secnet_transfer_state_t, secnet_transfer_role_t, create/destroy/get_info/send/recv/cancel/pause/resume).
+- Added src/core/transfer.c: framed DATA (flags 0x01, payload = [seq:u32be][data]) and ACK (flags 0x02, payload = [seq:u32be]) messages over existing secnet_connection_send_frame/recv_frame; chunked send with synchronous ACK, sequence validation, bounded chunk <= 1 MiB, total size limit 64 GiB, progress callbacks, cancellation/pause/resume.
+- Added transfer registry in ctx (src/internal/secnet_internal.h, src/core/peer.c) and transfers cleanup in secnet_destroy.
+- Fixed session establish callback lifetime (moved callback to session fields, removed heap wrapper), restored secnet_session_close definition, allowed session destroy for ESTABLISHED/CLOSED/FAILED (blocks only ESTABLISHING).
+- Added tests/unit/test_transfer.c: forked sender + parent receiver over TLS 1.3, 1024 bytes in 256-byte chunks, ACK/sequence/memcmp verification.
+- Removed all debug fprintf instrumentation from src/ and tests.

@@ -4,7 +4,6 @@
 
 #include <stdlib.h>
 #include <string.h>
-#include <stdio.h>
 
 #define SECNET_DEFAULT_MAX_CONNECTIONS 64u
 #define SECNET_DEFAULT_MAX_MESSAGE_SIZE (16u * 1024u * 1024u)
@@ -75,34 +74,22 @@ secnet_status_t secnet_create(const secnet_config_t *config,
 }
 
 static void ctx_cleanup_all(secnet_context_t *ctx) {
-    fprintf(stderr, "ctx_cleanup_all: sessions=%p peers=%p listeners=%p conns=%p\n",
-            (void*)ctx->sessions, (void*)ctx->peers, (void*)ctx->listeners, (void*)ctx->conns);
-    fflush(stderr);
+    /* Close all transfers first */
+    while (ctx->transfers != NULL) {
+        secnet_transfer_destroy(ctx->transfers);
+    }
     /* Close all connections first (peers may hold connections) */
-    fprintf(stderr, "ctx_cleanup_all: closing connections\n");
-    fflush(stderr);
     while (ctx->conns != NULL) {
-        fprintf(stderr, "ctx_cleanup_all: closing connection %p\n", (void*)ctx->conns);
-        fflush(stderr);
         secnet_connection_close(ctx->conns);
     }
-    fprintf(stderr, "ctx_cleanup_all: connections done\n");
-    fflush(stderr);
     /* Close all sessions */
     while (ctx->sessions != NULL) {
         secnet_session_destroy(ctx->sessions);
     }
     /* Close all peers */
-    fprintf(stderr, "ctx_cleanup_all: destroying peers\n");
-    fflush(stderr);
     while (ctx->peers != NULL) {
-        fprintf(stderr, "ctx_cleanup_all: peer head=%p next=%p\n",
-                (void*)ctx->peers, (void*)ctx->peers->next);
-        fflush(stderr);
         secnet_peer_destroy(ctx->peers);
     }
-    fprintf(stderr, "ctx_cleanup_all: peers done\n");
-    fflush(stderr);
     /* Close all listeners */
     while (ctx->listeners != NULL) {
         secnet_listener_close(ctx->listeners);

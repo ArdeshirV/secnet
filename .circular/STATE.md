@@ -1,7 +1,7 @@
 # State
 - Version: 0.1.0 (unreleased)
-- Stage: Stage 1 COMPLETE; Stage 2 Peer/Session COMPLETE; M1/M2/M3/T-007 VERIFIED.
-- Implemented: core API, POSIX + Windows socket layers, framing codec, async poll/send/cancel/backpressure/deadlines/registry limits, TLS 1.3 via OpenSSL 3.x, Peer/Session lifecycle with registry, proper resource cleanup.
-- Verified: Linux GCC -Werror; CTest 6/6 PASS; ASan/UBSan 6/6 PASS; TLS-off build 4/4 PASS.
-- NOT_TESTED: Windows, macOS, Android, iOS; multi-threaded access/TSan; cross-platform TLS; real network TLS (loopback only); mutual TLS.
-- Next: Stage 3 — T-012 Generic Transfer Engine.
+- Stage: Stages 1-3 COMPLETE (Core stabilization, Peer/Session, Generic Transfer Engine); M1/M2/M3/T-007 VERIFIED.
+- Implemented: core API, POSIX + Windows socket layers, framing codec, async poll/send/cancel/backpressure/deadlines/registry limits, TLS 1.3 via OpenSSL 3.x, Peer/Session lifecycle with registry, proper resource cleanup, generic framed transfer engine (DATA/ACK, chunking, progress, cancel/pause/resume).
+- Verified: Linux GCC -Werror; CTest 7/7 PASS; ASan/UBSan 7/7 PASS; TLS-off build 4/4 PASS.
+- NOT_TESTED: Windows, macOS, Android, iOS; multi-threaded access/TSan; cross-platform TLS; real network TLS (loopback only); mutual TLS; transfer loss/resume recovery.
+- Next: Stage 4 — T-013 File Transfer.

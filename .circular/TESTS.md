@@ -58,3 +58,11 @@ Windows/macOS/mobile; network operations (none implemented); threads/concurrency
 - ASan/UBSan: PASS 6/6, no leaks.
 - TLS-off: PASS 4/4.
 - Coverage: peer create/destroy, connection association, session create/destroy, session establish without TLS (fails), basic TLS session establish structure.
+
+## T0-9 Generic Transfer Engine (Stage 3, 2026-12-19)
+- Command: `cmake --build build && ctest --test-dir build --output-on-failure`
+- Result: PASS 7/7 (core_unit, tcp_integration, async_framing, tls_integration, cleanup_tests, peer_session_tests, transfer_tests).
+- ASan/UBSan: PASS 7/7, no leaks.
+- TLS-off build: PASS 4/4 (transfer_tests guarded by SECNET_WITH_TLS).
+- Coverage: end-to-end TLS 1.3 transfer between forked peer processes, 4 chunks x 256 bytes, DATA/ACK framing, sequence checks, progress/state completion, transcript content verification.
+- Not covered: loss/corruption recovery, duplicate handling, resume (reserved for file transfer stage), transfer over non-TLS connections.

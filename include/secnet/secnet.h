@@ -261,6 +261,60 @@ SECNET_API secnet_status_t secnet_session_close(secnet_session_t *session,
                                                  secnet_operation_t **out_op);
 SECNET_API secnet_peer_t *secnet_session_get_peer(const secnet_session_t *session);
 
+typedef struct secnet_transfer secnet_transfer_t;
+
+typedef enum secnet_transfer_state {
+    SECNET_XFER_IDLE = 0,
+    SECNET_XFER_SENDING = 1,
+    SECNET_XFER_RECEIVING = 2,
+    SECNET_XFER_COMPLETED = 3,
+    SECNET_XFER_FAILED = 4,
+    SECNET_XFER_CANCELLED = 5
+} secnet_transfer_state_t;
+
+typedef enum secnet_transfer_role {
+    SECNET_XFER_SENDER = 1,
+    SECNET_XFER_RECEIVER = 2
+} secnet_transfer_role_t;
+
+#define SECNET_XFER_ID_MAX 36
+
+typedef struct secnet_transfer_info {
+    char transfer_id[SECNET_XFER_ID_MAX];
+    secnet_transfer_role_t role;
+    secnet_transfer_state_t state;
+    uint64_t total_size;
+    uint64_t transferred;
+    uint32_t chunk_size;
+    int completed;
+} secnet_transfer_info_t;
+
+typedef void (*secnet_transfer_progress_cb)(void *user_data,
+                                             const secnet_transfer_info_t *info);
+
+SECNET_API secnet_status_t secnet_transfer_create(secnet_context_t *ctx,
+                                                   secnet_session_t *session,
+                                                   secnet_transfer_role_t role,
+                                                   uint64_t total_size,
+                                                   uint32_t chunk_size,
+                                                   secnet_transfer_progress_cb progress_cb,
+                                                   void *user_data,
+                                                   secnet_transfer_t **out_transfer);
+SECNET_API secnet_status_t secnet_transfer_destroy(secnet_transfer_t *transfer);
+SECNET_API secnet_status_t secnet_transfer_get_info(const secnet_transfer_t *transfer,
+                                                     secnet_transfer_info_t *out_info);
+SECNET_API secnet_status_t secnet_transfer_send(secnet_transfer_t *transfer,
+                                                 const void *data, size_t len,
+                                                 uint32_t timeout_ms,
+                                                 size_t *out_sent);
+SECNET_API secnet_status_t secnet_transfer_recv(secnet_transfer_t *transfer,
+                                                 void *buf, size_t cap,
+                                                 uint32_t timeout_ms,
+                                                 size_t *out_received);
+SECNET_API secnet_status_t secnet_transfer_cancel(secnet_transfer_t *transfer);
+SECNET_API secnet_status_t secnet_transfer_pause(secnet_transfer_t *transfer);
+SECNET_API secnet_status_t secnet_transfer_resume(secnet_transfer_t *transfer);
+
 #ifdef __cplusplus
 }
 #endif

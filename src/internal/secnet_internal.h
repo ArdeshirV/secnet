@@ -67,6 +67,8 @@ struct secnet_session {
     secnet_context_t *ctx;
     secnet_peer_t *peer;
     secnet_session_state_t state;
+    secnet_io_cb establish_cb;
+    void *establish_user_data;
     struct secnet_session *prev;
     struct secnet_session *next;
 };
@@ -81,6 +83,7 @@ struct secnet_context {
     secnet_listener_t *listeners;
     secnet_peer_t *peers;
     secnet_session_t *sessions;
+    secnet_transfer_t *transfers;
     uint32_t conn_count;
 };
 
@@ -97,7 +100,32 @@ void secnet_peer_register(secnet_context_t *ctx, secnet_peer_t *peer);
 void secnet_peer_unregister(secnet_peer_t *peer);
 void secnet_session_unregister(secnet_session_t *session);
 
+void secnet_transfer_register(secnet_context_t *ctx, secnet_transfer_t *transfer);
+void secnet_transfer_unregister(secnet_transfer_t *transfer);
+
 #define SECNET_PEER_MAGIC 0x53434E50u
 #define SECNET_SESSION_MAGIC 0x53434E53u
+#define SECNET_TRANSFER_MAGIC 0x53435846u
+
+char *gen_peer_id(void);
+char *gen_transfer_id(void);
+
+struct secnet_transfer {
+    uint32_t magic;
+    secnet_context_t *ctx;
+    secnet_session_t *session;
+    char transfer_id[SECNET_XFER_ID_MAX];
+    secnet_transfer_role_t role;
+    secnet_transfer_state_t state;
+    uint64_t total_size;
+    uint64_t transferred;
+    uint32_t chunk_size;
+    uint32_t next_seq;
+    uint32_t acked_seq;
+    secnet_transfer_progress_cb progress_cb;
+    void *progress_user_data;
+    struct secnet_transfer *prev;
+    struct secnet_transfer *next;
+};
 
 #endif
