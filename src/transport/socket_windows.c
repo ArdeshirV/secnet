@@ -170,6 +170,53 @@ secnet_status_t secnet_sock_connect(const char *host, uint16_t port,
     return status;
 }
 
+secnet_status_t secnet_sock_send_try(secnet_socket_t sock, const void *data,
+                                     size_t len, size_t *out_sent) {
+    const char *ptr = (const char *)data;
+    size_t sent = 0;
+    if (data == NULL || out_sent == NULL) {
+        return SECNET_ERR_INVALID_ARGUMENT;
+    }
+    if (len > 0x7fffffffu) {
+        return SECNET_ERR_LIMIT;
+    }
+    while (sent < len) {
+        int n = send(sock, ptr + sent, (int)(len - sent), 0);
+        if (n > 0) {
+            sent += (size_t)n;
+            continue;
+        }
+        *out_sent = sent;
+        if (n < 0 && WSAGetLastError() == WSAEWOULDBLOCK) {
+            return sent > 0 ? SECNET_OK : SECNET_ERR_AGAIN;
+        }
+        return SECNET_ERR_IO;
+    }
+    *out_sent = sent;
+    return SECNET_OK;
+}
+
+secnet_status_t secnet_sock_recv_try(secnet_socket_t sock, void *buf, size_t cap,
+                                     size_t *out_received) {
+    int n;
+    if (buf == NULL || out_received == NULL || cap == 0) {
+        return SECNET_ERR_INVALID_ARGUMENT;
+    }
+    if (cap > 0x7fffffffu) {
+        cap = 0x7fffffffu;
+    }
+    n = recv(sock, (char *)buf, (int)cap, 0);
+    if (n > 0) {
+        *out_received = (size_t)n;
+        return SECNET_OK;
+    }
+    *out_received = 0;
+    if (n < 0 && WSAGetLastError() == WSAEWOULDBLOCK) {
+        return SECNET_ERR_AGAIN;
+    }
+    return SECNET_ERR_IO;
+}
+
 secnet_status_t secnet_sock_send(secnet_socket_t sock, const void *data,
                                  size_t len, uint32_t timeout_ms,
                                  size_t *out_sent) {

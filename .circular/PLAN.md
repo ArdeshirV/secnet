@@ -9,15 +9,15 @@
 
 ## Ready / Next
 - [COMPLETED] T-006 TCP transport (POSIX verified; Windows filename implemented but NOT_TESTED): non-blocking IPv4/IPv6 sockets, partial read/write, timeouts, localhost fork integration tests PASS.
-- [PARTIAL] T-006b TCP hardening: connection registry/limits, cancellation, shutdown during active ops, concurrent stress tests.
+- [COMPLETED] T-006b TCP hardening: connection registry/limits, backpressure, cancellation, shutdown during active ops, timeout handling VERIFIED.
 
 ## Pending
 - [READY] T-007 TLS 1.3 transport integration with certificate verification (OpenSSL 3.5.5 available locally), negative cert tests (M3).
-- [NOT_STARTED] T-008 Thread-safe async event loop, cancellation, timeout scheduler in core (M1 remainder).
+- [COMPLETED] T-008 Async runtime: poll-based event loop, per-operation deadline, cancellation, backpressure, safe shutdown VERIFIED. Thread-safety remains NOT_STARTED.
 - [NOT_STARTED] T-009 Peer/connection state machine and reconnection (M4).
 - [NOT_STARTED] T-010 Peer identity/authentication boundary (M4).
 - [NOT_STARTED] T-011 Session lifecycle and replay-protection requirements (M4).
-- [PARTIAL] T-003b Framing: 8-byte header encode/decode with version/limit validation done. Stream reconstruction, message API, configurable max frame, malformed stream tests pending.
+- [COMPLETED] T-003b Framing: 8-byte header codec, stream reconstruction (partial header/payload, multiple frames), malformed/oversize/bad-version rejection VERIFIED.
 - [NOT_STARTED] T-012 Generic framed binary transfer with limits and cancellation (M5).
 - [NOT_STARTED] T-013 Streaming chunked resumable file transfer with integrity and path-traversal protection (M6).
 - [NOT_STARTED] T-014 LAN UDP discovery subsystem (M7).

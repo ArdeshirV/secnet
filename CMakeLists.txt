@@ -12,6 +12,7 @@ option(SECNET_ENABLE_SANITIZERS "Enable ASan/UBSan for tests" OFF)
 add_library(secnet_objects OBJECT
     src/core/context.c
     src/core/error.c
+    src/core/time.c
     src/transport/connection.c
     src/transport/frame.c
 )
@@ -84,6 +85,15 @@ if(SECNET_BUILD_TESTS)
             target_link_options(secnet_tcp_tests PRIVATE -fsanitize=address,undefined)
         endif()
         add_test(NAME tcp_integration COMMAND secnet_tcp_tests)
+
+        add_executable(secnet_async_tests tests/integration/test_async.c)
+        target_link_libraries(secnet_async_tests PRIVATE secnet)
+        target_compile_options(secnet_async_tests PRIVATE -Wall -Wextra -Wpedantic -Werror)
+        if(SECNET_ENABLE_SANITIZERS)
+            target_compile_options(secnet_async_tests PRIVATE -fsanitize=address,undefined -fno-omit-frame-pointer)
+            target_link_options(secnet_async_tests PRIVATE -fsanitize=address,undefined)
+        endif()
+        add_test(NAME async_framing COMMAND secnet_async_tests)
     endif()
 endif()
 

@@ -66,11 +66,15 @@ typedef struct secnet_config {
     uint32_t max_message_size;
     uint32_t io_timeout_ms;
     void *user_data;
+    uint32_t max_queued_bytes;
 } secnet_config_t;
 
 typedef struct secnet_context secnet_context_t;
 typedef struct secnet_connection secnet_connection_t;
 typedef struct secnet_listener secnet_listener_t;
+typedef struct secnet_operation secnet_operation_t;
+
+typedef void (*secnet_io_cb)(void *user_data, secnet_status_t status, size_t transferred);
 
 typedef enum secnet_conn_state {
     SECNET_CONN_CLOSED = 0,
@@ -139,6 +143,29 @@ SECNET_API secnet_status_t secnet_connection_recv(secnet_connection_t *conn,
                                                    size_t *out_received);
 SECNET_API secnet_conn_state_t secnet_connection_state(const secnet_connection_t *conn);
 SECNET_API void secnet_connection_close(secnet_connection_t *conn);
+
+SECNET_API secnet_status_t secnet_connection_send_frame(secnet_connection_t *conn,
+                                                         uint8_t flags,
+                                                         const void *payload,
+                                                         uint32_t payload_len,
+                                                         uint32_t timeout_ms,
+                                                         size_t *out_frame_len);
+SECNET_API secnet_status_t secnet_connection_recv_frame(secnet_connection_t *conn,
+                                                         void *payload,
+                                                         uint32_t cap,
+                                                         uint32_t timeout_ms,
+                                                         secnet_frame_header_t *out_hdr,
+                                                         uint32_t *out_payload_len);
+SECNET_API secnet_status_t secnet_connection_send_async(secnet_connection_t *conn,
+                                                         const void *data,
+                                                         size_t len,
+                                                         uint32_t timeout_ms,
+                                                         secnet_io_cb callback,
+                                                         void *user_data,
+                                                         secnet_operation_t **out_op);
+SECNET_API void secnet_operation_cancel(secnet_operation_t *op);
+SECNET_API secnet_status_t secnet_context_poll(secnet_context_t *ctx,
+                                               uint32_t timeout_ms);
 
 #ifdef __cplusplus
 }

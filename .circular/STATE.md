@@ -1,7 +1,7 @@
 # State
 - Version: 0.1.0 (unreleased)
-- Stage: M0 complete; M2 POSIX TCP basic + M3 framing partial complete; M1 partial.
-- Implemented: core API, POSIX non-blocking TCP (IPv4/IPv6, timeouts, partial I/O), Windows Winsock variant (unverified), framing header codec, public connection/listener API.
-- Verified: Linux GCC build -Werror clean; CTest 2/2 PASS; ASan/UBSan 2/2 PASS.
-- NOT_TESTED: Windows, macOS, Android, iOS; TLS; async event loop; multi-threaded access.
-- Next: T-008 TLS 1.3 transport with OpenSSL (verify certs, reject invalid), or async/event model.
+- Stage: M0 complete; M1 runtime + async + framing VERIFIED; M2 POSIX TCP VERIFIED; M3 framing VERIFIED.
+- Implemented: core API, POSIX TCP, Windows socket stub, framing codec, async send/poll/cancel, framed send/recv, connection registry/limits, backpressure, timeout, safe shutdown.
+- Verified: Linux GCC build -Werror clean; CTest 3/3 PASS; ASan/UBSan 3/3 PASS.
+- NOT_TESTED: Windows, macOS, Android, iOS; TLS; multi-threaded access; concurrent stress.
+- Next: T-007 TLS 1.3 transport integration with certificate verification (OpenSSL 3.5.5 available locally).

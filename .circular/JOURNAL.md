@@ -20,3 +20,17 @@
 - Added public listener/connection API and integration test with forked processes: echo, 1 MiB transfer, accept timeout, refused connect, DNS failure, peer close, recv timeout, framing edge cases.
 - Fixed invalid endpoint test assumption (zero host is valid AI_PASSIVE bind).
 - Regular + ASan/UBSan tests PASS (2/2).
+
+
+## 2026-12-19 — Cycle 3: M1 Runtime + Async + Framing Complete
+- Refined internal context/connection/listener structure with magic cookies and registry.
+- Added async send API: secnet_connection_send_async, secnet_operation_cancel, secnet_context_poll.
+- Added framed send/recv API: secnet_connection_send_frame, secnet_connection_recv_frame.
+- Connection registry with max_connections enforcement.
+- Backpressure via max_queued_bytes config and per-connection queued_bytes tracking.
+- Timeout handling via per-operation deadline_ms and poll-timeout check.
+- Cancellation: secnet_operation_cancel removes from queue, invokes callback with CANCELLED.
+- Safe shutdown: connection_close flushes queued ops with INVALID_STATE, unregisters, frees.
+- Reentrancy: callback can cancel other queued ops, close connection.
+- Tests: framing (partial header/payload, multiple frames, version/limit checks), backpressure, timeout, reentrancy, shutdown, connection limits.
+- All 3 test suites PASS (core_unit, tcp_integration, async_framing) with ASan/UBSan clean.

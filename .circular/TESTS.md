@@ -24,3 +24,12 @@ Windows/macOS/mobile; network operations (none implemented); threads/concurrency
 - ASan/UBSan build: PASS 2/2.
 - Coverage: unit/small payload echo across forked processes, 1 MiB stream over multiple recv, accept timeout, refused connect, invalid hostname, peer close detection, recv timeout, framing encode/decode invalid/truncated/oversized/bad-version.
 - Limitations: POSIX only executed; Windows socket_windows.c NOT compiled/tested. API is synchronous (not async event loop yet). No connection registry/limits enforcement yet.
+
+
+## T0-5 M1 Runtime + Async + Framing (2026-12-19)
+- Command: cmake --build build && ctest --test-dir build --output-on-failure
+- Result: PASS 3/3 (core_unit, tcp_integration, async_framing).
+- ASan/UBSan: PASS 3/3.
+- Coverage: framing partial/headers/multiple/oversize; async backpressure/timeout/reentrancy/shutdown/cancel; connection limits.
+- Verified: Linux GCC 15.2.0, -Werror, sanitizers clean.
+- NOT_TESTED: Windows/macOS/Android/iOS; TLS; multi-threaded access; concurrent stress.

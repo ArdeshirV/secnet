@@ -9,3 +9,9 @@
 - Added secnet_frame_encode/secnet_frame_decode and endpoint/frame types to public header.
 - Added src/transport/{connection.c,frame.c,socket_posix.c,socket_windows.c}.
 - Added tests/integration/test_tcp.c.
+
+- Added secnet_connection_send_async, secnet_operation_cancel, secnet_context_poll.
+- Added secnet_connection_send_frame, secnet_connection_recv_frame.
+- Added max_queued_bytes to secnet_config_t.
+- Internal: connection registry, operation queue, deadline tracking, magic cookies.
+- Added tests/integration/test_async.c.

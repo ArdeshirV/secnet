@@ -2,8 +2,44 @@
 #define SECNET_INTERNAL_H
 
 #include "secnet/secnet.h"
+#include "internal/secnet_socket.h"
 
 #define SECNET_CONTEXT_MAGIC 0x53434E54u
+#define SECNET_CONN_MAGIC 0x53434E43u
+#define SECNET_LISTENER_MAGIC 0x53434E4Cu
+
+struct secnet_operation {
+    struct secnet_operation *next;
+    secnet_connection_t *conn;
+    uint8_t *data;
+    size_t len;
+    size_t sent;
+    uint64_t deadline_ms;
+    secnet_io_cb cb;
+    void *user_data;
+    int state;
+};
+
+struct secnet_connection {
+    uint32_t magic;
+    secnet_context_t *ctx;
+    secnet_socket_t sock;
+    secnet_conn_state_t state;
+    struct secnet_connection *prev;
+    struct secnet_connection *next;
+    struct secnet_operation *ops_head;
+    struct secnet_operation *ops_tail;
+    size_t queued_bytes;
+    uint32_t registry_index;
+};
+
+struct secnet_listener {
+    uint32_t magic;
+    secnet_context_t *ctx;
+    secnet_socket_t sock;
+    struct secnet_listener *prev;
+    struct secnet_listener *next;
+};
 
 struct secnet_context {
     uint32_t magic;
@@ -11,9 +47,18 @@ struct secnet_context {
     secnet_state_t state;
     secnet_event_cb event_cb;
     void *event_user_data;
+    secnet_connection_t *conns;
+    secnet_listener_t *listeners;
+    uint32_t conn_count;
 };
 
 void secnet_emit(secnet_context_t *ctx, secnet_event_type_t type,
                  secnet_status_t status, const char *message);
+uint64_t secnet_now_ms(void);
+void secnet_conn_register(secnet_context_t *ctx, secnet_connection_t *conn);
+void secnet_conn_unregister(secnet_connection_t *conn);
+void secnet_listener_register(secnet_context_t *ctx, secnet_listener_t *l);
+void secnet_listener_unregister(secnet_listener_t *l);
+void secnet_conn_destroy_internal(secnet_connection_t *conn);
 
 #endif

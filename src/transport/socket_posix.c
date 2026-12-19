@@ -179,6 +179,59 @@ secnet_status_t secnet_sock_connect(const char *host, uint16_t port,
     return status;
 }
 
+secnet_status_t secnet_sock_send_try(secnet_socket_t sock, const void *data,
+                                     size_t len, size_t *out_sent) {
+    const uint8_t *ptr = (const uint8_t *)data;
+    size_t sent = 0;
+    if (data == NULL || out_sent == NULL) {
+        return SECNET_ERR_INVALID_ARGUMENT;
+    }
+    while (sent < len) {
+        ssize_t n = send(sock, ptr + sent, len - sent, MSG_NOSIGNAL);
+        if (n > 0) {
+            sent += (size_t)n;
+            continue;
+        }
+        if (n < 0 && errno == EINTR) {
+            continue;
+        }
+        *out_sent = sent;
+        if (n < 0 && (errno == EAGAIN || errno == EWOULDBLOCK)) {
+            return sent > 0 ? SECNET_OK : SECNET_ERR_AGAIN;
+        }
+        return SECNET_ERR_IO;
+    }
+    *out_sent = sent;
+    return SECNET_OK;
+}
+
+secnet_status_t secnet_sock_recv_try(secnet_socket_t sock, void *buf, size_t cap,
+                                     size_t *out_received) {
+    ssize_t n;
+    if (buf == NULL || out_received == NULL || cap == 0) {
+        return SECNET_ERR_INVALID_ARGUMENT;
+    }
+    for (;;) {
+        n = recv(sock, buf, cap, 0);
+        if (n > 0) {
+            *out_received = (size_t)n;
+            return SECNET_OK;
+        }
+        if (n == 0) {
+            *out_received = 0;
+            return SECNET_ERR_IO;
+        }
+        if (errno == EINTR) {
+            continue;
+        }
+        *out_received = 0;
+        if (errno == EAGAIN || errno == EWOULDBLOCK) {
+            return SECNET_ERR_AGAIN;
+        }
+        return SECNET_ERR_IO;
+    }
+}
+
 secnet_status_t secnet_sock_send(secnet_socket_t sock, const void *data,
                                  size_t len, uint32_t timeout_ms,
                                  size_t *out_sent) {
