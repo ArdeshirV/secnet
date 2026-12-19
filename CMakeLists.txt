@@ -1,0 +1,80 @@
+cmake_minimum_required(VERSION 3.16)
+project(secnet VERSION 0.1.0 LANGUAGES C)
+
+set(CMAKE_C_STANDARD 11)
+set(CMAKE_C_STANDARD_REQUIRED ON)
+set(CMAKE_C_EXTENSIONS OFF)
+
+option(SECNET_BUILD_TESTS "Build secnet tests" ON)
+option(SECNET_BUILD_SHARED "Build shared library" ON)
+option(SECNET_ENABLE_SANITIZERS "Enable ASan/UBSan for tests" OFF)
+
+add_library(secnet_objects OBJECT
+    src/core/context.c
+    src/core/error.c
+)
+target_include_directories(secnet_objects PUBLIC
+    $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+    $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/src>
+    $<INSTALL_INTERFACE:include>
+)
+target_compile_definitions(secnet_objects PRIVATE SECNET_BUILDING)
+if(MSVC)
+    target_compile_options(secnet_objects PRIVATE /W4)
+else()
+    target_compile_options(secnet_objects PRIVATE -Wall -Wextra -Wpedantic -Werror)
+endif()
+set_target_properties(secnet_objects PROPERTIES POSITION_INDEPENDENT_CODE ON)
+if(SECNET_ENABLE_SANITIZERS AND NOT MSVC)
+    target_compile_options(secnet_objects PRIVATE -fsanitize=address,undefined -fno-omit-frame-pointer)
+endif()
+
+add_library(secnet STATIC $<TARGET_OBJECTS:secnet_objects>)
+set_target_properties(secnet PROPERTIES OUTPUT_NAME secnet)
+target_include_directories(secnet PUBLIC
+    $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+    $<INSTALL_INTERFACE:include>
+)
+if(SECNET_BUILD_SHARED)
+    add_library(secnet_shared SHARED $<TARGET_OBJECTS:secnet_objects>)
+    set_target_properties(secnet_shared PROPERTIES
+        OUTPUT_NAME secnet
+        VERSION ${PROJECT_VERSION}
+        SOVERSION ${PROJECT_VERSION_MAJOR}
+    )
+    target_compile_definitions(secnet_shared PUBLIC SECNET_SHARED)
+    target_include_directories(secnet_shared PUBLIC
+        $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+        $<INSTALL_INTERFACE:include>
+    )
+    if(SECNET_ENABLE_SANITIZERS AND NOT MSVC)
+        target_link_options(secnet_shared PRIVATE -fsanitize=address,undefined)
+    endif()
+endif()
+
+if(SECNET_BUILD_TESTS)
+    enable_testing()
+    add_executable(secnet_unit_tests tests/unit/test_core.c)
+    target_link_libraries(secnet_unit_tests PRIVATE secnet)
+    if(MSVC)
+        target_compile_options(secnet_unit_tests PRIVATE /W4)
+    else()
+        target_compile_options(secnet_unit_tests PRIVATE -Wall -Wextra -Wpedantic -Werror)
+    endif()
+    if(SECNET_ENABLE_SANITIZERS AND NOT MSVC)
+        target_compile_options(secnet_unit_tests PRIVATE -fsanitize=address,undefined -fno-omit-frame-pointer)
+        target_link_options(secnet_unit_tests PRIVATE -fsanitize=address,undefined)
+    endif()
+    add_test(NAME core_unit COMMAND secnet_unit_tests)
+endif()
+
+include(GNUInstallDirs)
+install(TARGETS secnet EXPORT secnetTargets ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR})
+if(SECNET_BUILD_SHARED)
+    install(TARGETS secnet_shared EXPORT secnetTargets
+        LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
+        ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR}
+        RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+endif()
+install(DIRECTORY include/secnet DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
+install(EXPORT secnetTargets FILE secnetTargets.cmake NAMESPACE secnet:: DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/secnet)
