@@ -1,5 +1,7 @@
 # Blockers
 
-None currently. External requirements not yet exercised:
-- Windows/macOS/Android/iOS build hosts unavailable here (cross-platform verification pending).
-- Network/TLS implementation depends on choosing and integrating a system TLS provider (OpenSSL 3.5.5 detected locally).
+None on Linux local development.
+External validation not available:
+- Windows/macOS/Android/iOS build hosts/runners (cross-platform verification pending).
+- Real LAN/Internet network tests; only loopback verified locally.
+- No threading contract exists, so TSan/thread-safety verification deliberately not claimed.

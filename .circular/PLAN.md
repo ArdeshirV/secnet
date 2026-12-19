@@ -12,7 +12,8 @@
 - [COMPLETED] T-006b TCP hardening: connection registry/limits, backpressure, cancellation, shutdown during active ops, timeout handling VERIFIED.
 
 ## Pending
-- [READY] T-007 TLS 1.3 transport integration with certificate verification (OpenSSL 3.5.5 available locally), negative cert tests (M3).
+- [COMPLETED] T-007 TLS 1.3 transport (OpenSSL 3.5.5): TLS1.3-only, chain/hostname/IP verification, SNI, non-blocking poll-driven handshake/shutdown/I/O, cancel/timeout, reentrant close fix, positive+negative tests PASS.
+- [NOT_STARTED] T-007b TLS follow-ups: mutual TLS (client certs), benchmarks/handshake latency/memory measurements, TSan/threading contract.
 - [COMPLETED] T-008 Async runtime: poll-based event loop, per-operation deadline, cancellation, backpressure, safe shutdown VERIFIED. Thread-safety remains NOT_STARTED.
 - [NOT_STARTED] T-009 Peer/connection state machine and reconnection (M4).
 - [NOT_STARTED] T-010 Peer identity/authentication boundary (M4).

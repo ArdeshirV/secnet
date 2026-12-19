@@ -34,3 +34,15 @@
 - Reentrancy: callback can cancel other queued ops, close connection.
 - Tests: framing (partial header/payload, multiple frames, version/limit checks), backpressure, timeout, reentrancy, shutdown, connection limits.
 - All 3 test suites PASS (core_unit, tcp_integration, async_framing) with ASan/UBSan clean.
+
+
+## 2026-12-19 — Cycle 4: T-007 TLS 1.3 transport (OpenSSL 3.5.5)
+- Added TLS public API: secnet_tls_config_t (mode, ca_file/ca_path, cert_file/key_file, server_name, handshake_timeout_ms default 10000, shutdown_timeout_ms default 5000), secnet_tls_context_t opaque, config_init, context_create/destroy, connection_start_tls, connection_shutdown_tls, connection_tls_established.
+- OpenSSL integration internal only (src/transport/tls.c, src/internal/secnet_tls_internal.h). TLS 1.3 forced via min/max proto version. Client verify SSL_VERIFY_PEER with explicit CA or default verify paths; DNS SNI + SSL_set1_host; IP via X509_VERIFY_PARAM_set1_ip_asc. Server loads cert chain + key, checks key match.
+- Non-blocking handshake/shutdown/write driven by existing secnet_context_poll (extended to iterate all connections and wait via poll for readiness with timeout). WANT_READ/WANT_WRITE tracked. TLS read/write buffered through OpenSSL, sync connection_send/recv/frame APIs route through TLS when attached.
+- New internal ops SECNET_OP_TLS_HANDSHAKE/SHUTDOWN in existing connection op queue; cancellation and timeout reuse existing mechanisms. Timeout marks connection FAILED except TLS shutdown.
+- Fixed latent bugs: max_queued_bytes defaulted 0 (async send always LIMIT) -> default 4 MiB and validated non-zero; secnet_connection_close freed conn before callbacks (use-after-free on reentrant close) -> invalidate magic and notify callbacks before free; removed duplicate tls free in destroy_internal.
+- CMake: SECNET_WITH_TLS option ON default, find_package(OpenSSL 3.0 REQUIRED COMPONENTS SSL Crypto), links OpenSSL::SSL Crypto into static/shared, tls_integration test registered with working directory.
+- Test-only certs generated under tests/certs (CA, server localhost SAN DNS+IP, wronghost, expired via -not_before/-not_after, selfsigned) and committed.
+- Tests: test_tls.c positive (TLS1.3 handshake, sync/async/framed I/O, 4 KiB large payload, graceful shutdown), multiple connections, handshake timeout, read timeout, shutdown timeout, cancel, callback-close reentrancy, negatives (selfsigned, untrusted CA, hostname mismatch, IP SAN mismatch, expired, invalid mode, missing cert/key, CA missing, cert/key mismatch, null args). All 4 test suites PASS normal + ASan/UBSan; TLS-off build PASS 3/3.
+- NOT_TESTED: Windows/macOS/Android/iOS; mutual TLS (not implemented); TSan (no threading contract); performance measurements not yet measured.

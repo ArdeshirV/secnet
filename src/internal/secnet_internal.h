@@ -18,7 +18,12 @@ struct secnet_operation {
     secnet_io_cb cb;
     void *user_data;
     int state;
+    int kind;
 };
+
+#define SECNET_OP_SEND 0
+#define SECNET_OP_TLS_HANDSHAKE 1
+#define SECNET_OP_TLS_SHUTDOWN 2
 
 struct secnet_connection {
     uint32_t magic;
@@ -31,6 +36,8 @@ struct secnet_connection {
     struct secnet_operation *ops_tail;
     size_t queued_bytes;
     uint32_t registry_index;
+    void *tls;
+    char peer_host[SECNET_HOST_MAX];
 };
 
 struct secnet_listener {

@@ -1,6 +1,6 @@
 # libsecnet — Cross-Platform Secure Networking Library
 
-Independent C11 networking library (status: **0.1.0, foundation only**).
+Independent C11 networking library (status: **0.1.0, unreleased**).
 
 ## Current scope (implemented)
 - Public C ABI header: `include/secnet/secnet.h`
@@ -13,9 +13,10 @@ Independent C11 networking library (status: **0.1.0, foundation only**).
 
 - POSIX non-blocking TCP transport (IPv4/IPv6, connect/listen/accept, partial send/recv, timeouts) and Windows Winsock implementation (Windows NOT_TESTED)
 - Generic 8-byte frame header encode/decode with version and 64 MiB hard payload limit (`secnet_frame_encode`/`secnet_frame_decode`)
+- TLS 1.3 transport via OpenSSL 3.x (TLS 1.3 min/max, certificate-chain + hostname/IP verification, SNI, non-blocking handshake/shutdown driven by `secnet_context_poll`, async and sync encrypted I/O, framed I/O over TLS, graceful `close_notify` shutdown). Test certificates live under `tests/certs/` (test-only).
 
 ## Not yet implemented
-TLS secure transport, discovery, peer/session management, framed stream/message API, data/file transfer, relay/NAT traversal, asynchronous event loop/thread-safety, macOS/mobile verification. TCP API is synchronous and contexts are not thread-safe. See `ROADMAP.md`.
+TLS mutual authentication (client certificates), discovery, peer/session management, stream message API (multiplexing), data/file transfer, relay/NAT traversal, multi-threaded access guarantees, Windows/macOS/Android/iOS verification. TCP/TLS sync APIs block the calling thread until completion or timeout; async operations advance only through `secnet_context_poll`. Contexts are not thread-safe. See `ROADMAP.md`.
 
 ## Build
 

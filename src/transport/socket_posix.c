@@ -179,6 +179,49 @@ secnet_status_t secnet_sock_connect(const char *host, uint16_t port,
     return status;
 }
 
+secnet_status_t secnet_sock_wait(secnet_socket_t sock, int want_write, uint32_t timeout_ms) {
+    short revents = 0;
+    int rc = wait_fd(sock, want_write ? POLLOUT : POLLIN, timeout_ms, &revents);
+    if (rc == 0) {
+        return SECNET_ERR_AGAIN;
+    }
+    if (rc < 0) {
+        return SECNET_ERR_IO;
+    }
+    return SECNET_OK;
+}
+
+int secnet_sock_wait_any(const secnet_socket_t *socks, const int *want_write,
+                         size_t count, uint32_t timeout_ms) {
+    struct pollfd pfds[64];
+    size_t i;
+    int rc;
+
+    if (count > 64) {
+        count = 64;
+    }
+    if (count == 0) {
+        return 0;
+    }
+    for (i = 0; i < count; i++) {
+        pfds[i].fd = socks[i];
+        pfds[i].events = want_write[i] ? POLLOUT : POLLIN;
+        pfds[i].revents = 0;
+    }
+    do {
+        rc = poll(pfds, (nfds_t)count, timeout_ms > 0x7fffffffu ? 0x7fffffff : (int)timeout_ms);
+    } while (rc < 0 && errno == EINTR);
+    if (rc <= 0) {
+        return rc;
+    }
+    for (i = 0; i < count; i++) {
+        if (pfds[i].revents != 0) {
+            return (int)i + 1;
+        }
+    }
+    return 0;
+}
+
 secnet_status_t secnet_sock_send_try(secnet_socket_t sock, const void *data,
                                      size_t len, size_t *out_sent) {
     const uint8_t *ptr = (const uint8_t *)data;

@@ -170,6 +170,46 @@ secnet_status_t secnet_sock_connect(const char *host, uint16_t port,
     return status;
 }
 
+secnet_status_t secnet_sock_wait(secnet_socket_t sock, int want_write, uint32_t timeout_ms) {
+    int rc = wait_sock(sock, want_write, timeout_ms, NULL);
+    if (rc == 0) {
+        return SECNET_ERR_AGAIN;
+    }
+    if (rc < 0) {
+        return SECNET_ERR_IO;
+    }
+    return SECNET_OK;
+}
+
+int secnet_sock_wait_any(const secnet_socket_t *socks, const int *want_write,
+                         size_t count, uint32_t timeout_ms) {
+    WSAPOLLFD pfds[64];
+    size_t i;
+    int rc;
+
+    if (count > 64) {
+        count = 64;
+    }
+    if (count == 0) {
+        return 0;
+    }
+    for (i = 0; i < count; i++) {
+        pfds[i].fd = socks[i];
+        pfds[i].events = want_write[i] ? POLLWRNORM : POLLRDNORM;
+        pfds[i].revents = 0;
+    }
+    rc = WSAPoll(pfds, (ULONG)count, timeout_ms > 0x7fffffffu ? 0x7fffffff : (int)timeout_ms);
+    if (rc <= 0) {
+        return rc;
+    }
+    for (i = 0; i < count; i++) {
+        if (pfds[i].revents != 0) {
+            return (int)i + 1;
+        }
+    }
+    return 0;
+}
+
 secnet_status_t secnet_sock_send_try(secnet_socket_t sock, const void *data,
                                      size_t len, size_t *out_sent) {
     const char *ptr = (const char *)data;

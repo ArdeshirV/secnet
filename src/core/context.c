@@ -7,6 +7,7 @@
 #define SECNET_DEFAULT_MAX_CONNECTIONS 64u
 #define SECNET_DEFAULT_MAX_MESSAGE_SIZE (16u * 1024u * 1024u)
 #define SECNET_DEFAULT_IO_TIMEOUT_MS 30000u
+#define SECNET_DEFAULT_MAX_QUEUED_BYTES (4u * 1024u * 1024u)
 
 void secnet_config_init(secnet_config_t *config) {
     if (config == NULL) {
@@ -18,6 +19,7 @@ void secnet_config_init(secnet_config_t *config) {
     config->max_connections = SECNET_DEFAULT_MAX_CONNECTIONS;
     config->max_message_size = SECNET_DEFAULT_MAX_MESSAGE_SIZE;
     config->io_timeout_ms = SECNET_DEFAULT_IO_TIMEOUT_MS;
+    config->max_queued_bytes = SECNET_DEFAULT_MAX_QUEUED_BYTES;
 }
 
 void secnet_emit(secnet_context_t *ctx, secnet_event_type_t type,
@@ -51,7 +53,8 @@ secnet_status_t secnet_create(const secnet_config_t *config,
         config->abi_version != SECNET_ABI_VERSION) {
         return SECNET_ERR_INVALID_ARGUMENT;
     }
-    if (config->max_connections == 0 || config->max_message_size == 0) {
+    if (config->max_connections == 0 || config->max_message_size == 0 ||
+        config->max_queued_bytes == 0) {
         return SECNET_ERR_INVALID_ARGUMENT;
     }
     if (secnet_net_init() != 0) {

@@ -167,6 +167,44 @@ SECNET_API void secnet_operation_cancel(secnet_operation_t *op);
 SECNET_API secnet_status_t secnet_context_poll(secnet_context_t *ctx,
                                                uint32_t timeout_ms);
 
+typedef struct secnet_tls_context secnet_tls_context_t;
+
+typedef enum secnet_tls_mode {
+    SECNET_TLS_CLIENT = 1,
+    SECNET_TLS_SERVER = 2
+} secnet_tls_mode_t;
+
+typedef struct secnet_tls_config {
+    size_t struct_size;
+    uint16_t abi_version;
+    secnet_tls_mode_t mode;
+    const char *ca_file;
+    const char *ca_path;
+    const char *cert_file;
+    const char *key_file;
+    const char *server_name;
+    uint32_t handshake_timeout_ms;
+    uint32_t shutdown_timeout_ms;
+} secnet_tls_config_t;
+
+SECNET_API void secnet_tls_config_init(secnet_tls_config_t *config);
+SECNET_API secnet_status_t secnet_tls_context_create(const secnet_tls_config_t *config,
+                                                     secnet_tls_context_t **out_ctx);
+SECNET_API void secnet_tls_context_destroy(secnet_tls_context_t *tls_ctx);
+SECNET_API secnet_status_t secnet_connection_start_tls(secnet_connection_t *conn,
+                                                       secnet_tls_context_t *tls_ctx,
+                                                       const char *server_name,
+                                                       uint32_t timeout_ms,
+                                                       secnet_io_cb callback,
+                                                       void *user_data,
+                                                       secnet_operation_t **out_op);
+SECNET_API secnet_status_t secnet_connection_shutdown_tls(secnet_connection_t *conn,
+                                                          uint32_t timeout_ms,
+                                                          secnet_io_cb callback,
+                                                          void *user_data,
+                                                          secnet_operation_t **out_op);
+SECNET_API int secnet_connection_tls_established(const secnet_connection_t *conn);
+
 #ifdef __cplusplus
 }
 #endif

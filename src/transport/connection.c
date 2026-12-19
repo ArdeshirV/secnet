@@ -1,5 +1,6 @@
 #include "internal/secnet_internal.h"
 #include "internal/secnet_frame.h"
+#include "internal/secnet_tls_internal.h"
 
 #include <stdlib.h>
 #include <string.h>
@@ -72,6 +73,7 @@ void secnet_conn_destroy_internal(secnet_connection_t *conn) {
         return;
     }
     flush_ops(conn, SECNET_ERR_CANCELLED, 0);
+    secnet_tls_conn_free(conn);
     secnet_conn_unregister(conn);
     if (conn->sock != SECNET_INVALID_SOCKET) {
         secnet_sock_close(conn->sock);
@@ -208,6 +210,14 @@ secnet_status_t secnet_connect(secnet_context_t *ctx,
     c->ctx = ctx;
     c->sock = sock;
     c->state = SECNET_CONN_OPEN;
+    {
+        size_t n = strlen(endpoint->host);
+        if (n >= sizeof(c->peer_host)) {
+            n = sizeof(c->peer_host) - 1;
+        }
+        memcpy(c->peer_host, endpoint->host, n);
+        c->peer_host[n] = '\0';
+    }
     secnet_conn_register(ctx, c);
     *out_conn = c;
     return SECNET_OK;
@@ -233,6 +243,87 @@ static void flush_ops(secnet_connection_t *conn, secnet_status_t terminal, int n
     }
 }
 
+static secnet_status_t conn_tls_write_all(secnet_connection_t *conn,
+                                          const uint8_t *data, size_t len,
+                                          uint32_t timeout_ms, size_t *out_sent) {
+    uint64_t deadline = secnet_now_ms() + timeout_ms;
+    size_t sent = 0;
+
+    while (sent < len) {
+        size_t n = 0;
+        secnet_status_t st = secnet_tls_write(conn, data + sent, len - sent, &n);
+        if (st == SECNET_OK) {
+            sent += n;
+            continue;
+        }
+        if (st == SECNET_ERR_AGAIN) {
+            uint64_t now = secnet_now_ms();
+            uint32_t remaining;
+            int want_write = secnet_tls_wants_write(conn);
+            if (now >= deadline) {
+                *out_sent = sent;
+                return SECNET_ERR_TIMEOUT;
+            }
+            remaining = (uint32_t)(deadline - now);
+            st = secnet_sock_wait(conn->sock, want_write, remaining);
+            if (st == SECNET_ERR_AGAIN) {
+                *out_sent = sent;
+                return SECNET_ERR_TIMEOUT;
+            }
+            if (st != SECNET_OK) {
+                *out_sent = sent;
+                return SECNET_ERR_IO;
+            }
+            continue;
+        }
+        *out_sent = sent;
+        conn->state = SECNET_CONN_FAILED;
+        return st;
+    }
+    *out_sent = sent;
+    return SECNET_OK;
+}
+
+static secnet_status_t conn_tls_read_some(secnet_connection_t *conn,
+                                          uint8_t *buf, size_t cap,
+                                          uint32_t timeout_ms, size_t *out_read) {
+    uint64_t deadline = secnet_now_ms() + timeout_ms;
+
+    for (;;) {
+        size_t n = 0;
+        secnet_status_t st = secnet_tls_read(conn, buf, cap, &n);
+        if (st == SECNET_OK) {
+            *out_read = n;
+            return SECNET_OK;
+        }
+        if (st == SECNET_ERR_AGAIN) {
+            uint64_t now = secnet_now_ms();
+            uint32_t remaining;
+            int want_write = secnet_tls_wants_write(conn);
+            if (now >= deadline) {
+                *out_read = 0;
+                return SECNET_ERR_TIMEOUT;
+            }
+            remaining = (uint32_t)(deadline - now);
+            st = secnet_sock_wait(conn->sock, want_write, remaining);
+            if (st == SECNET_ERR_AGAIN) {
+                *out_read = 0;
+                return SECNET_ERR_TIMEOUT;
+            }
+            if (st != SECNET_OK) {
+                *out_read = 0;
+                return SECNET_ERR_IO;
+            }
+            continue;
+        }
+        *out_read = 0;
+        if (conn->state == SECNET_CONN_OPEN) {
+            conn->state = SECNET_CONN_CLOSED;
+        }
+        return st;
+    }
+}
+
 secnet_status_t secnet_connection_send(secnet_connection_t *conn,
                                        const void *data, size_t len,
                                        uint32_t timeout_ms,
@@ -250,6 +341,12 @@ secnet_status_t secnet_connection_send(secnet_connection_t *conn,
     if (len == 0) {
         *out_sent = 0;
         return SECNET_OK;
+    }
+    if (conn->tls != NULL) {
+        if (!secnet_tls_is_established(conn)) {
+            return SECNET_ERR_INVALID_STATE;
+        }
+        return conn_tls_write_all(conn, (const uint8_t *)data, len, timeout_ms, out_sent);
     }
     {
         secnet_status_t st = secnet_sock_send(conn->sock, data, len, timeout_ms, out_sent);
@@ -273,6 +370,12 @@ secnet_status_t secnet_connection_recv(secnet_connection_t *conn,
     }
     if (conn->state != SECNET_CONN_OPEN) {
         return SECNET_ERR_INVALID_STATE;
+    }
+    if (conn->tls != NULL) {
+        if (!secnet_tls_is_established(conn)) {
+            return SECNET_ERR_INVALID_STATE;
+        }
+        return conn_tls_read_some(conn, (uint8_t *)buf, cap, timeout_ms, out_received);
     }
     {
         secnet_status_t st = secnet_sock_recv(conn->sock, buf, cap, timeout_ms, out_received);
@@ -487,57 +590,262 @@ void secnet_operation_cancel(secnet_operation_t *op) {
     cb(ud, SECNET_ERR_CANCELLED, 0);
 }
 
-secnet_status_t secnet_context_poll(secnet_context_t *ctx, uint32_t timeout_ms) {
-    secnet_connection_t *conn;
+static void complete_op(secnet_connection_t *conn, secnet_status_t status,
+                        size_t transferred) {
+    secnet_operation_t *op = conn->ops_head;
+    secnet_io_cb cb;
+    void *ud;
 
-    (void)timeout_ms;
+    if (op == NULL) {
+        return;
+    }
+    cb = op->cb;
+    ud = op->user_data;
+    conn->ops_head = op->next;
+    if (conn->ops_tail == op) {
+        conn->ops_tail = NULL;
+    }
+    conn->queued_bytes -= op->len;
+    op->state = 3;
+    op->next = NULL;
+    if (op->data != NULL) {
+        free(op->data);
+    }
+    free(op);
+    if (cb != NULL) {
+        cb(ud, status, transferred);
+    }
+}
+
+static int conn_op_want_write(secnet_connection_t *conn, secnet_operation_t *op) {
+    if (op->kind == SECNET_OP_TLS_HANDSHAKE || op->kind == SECNET_OP_TLS_SHUTDOWN) {
+        return secnet_tls_wants_write(conn);
+    }
+    if (conn->tls != NULL) {
+        return secnet_tls_wants_write(conn);
+    }
+    return 1;
+}
+
+static int poll_progress(secnet_context_t *ctx) {
+    int progress = 0;
+
+    do {
+        progress = 0;
+        for (secnet_connection_t *conn = ctx->conns; conn != NULL; conn = conn->next) {
+            secnet_operation_t *op = conn->ops_head;
+            size_t n = 0;
+            secnet_status_t st;
+
+            if (op == NULL || conn->state != SECNET_CONN_OPEN) {
+                continue;
+            }
+            if (op->deadline_ms != 0 && secnet_now_ms() >= op->deadline_ms) {
+                int kind = op->kind;
+                if (kind != SECNET_OP_TLS_SHUTDOWN) {
+                    conn->state = SECNET_CONN_FAILED;
+                }
+                complete_op(conn, SECNET_ERR_TIMEOUT, 0);
+                progress = 1;
+                break;
+            }
+            if (op->kind == SECNET_OP_TLS_HANDSHAKE) {
+                st = secnet_tls_handshake_step(conn);
+                if (st == SECNET_OK) {
+                    complete_op(conn, SECNET_OK, 0);
+                    progress = 1;
+                    break;
+                } else if (st != SECNET_ERR_AGAIN) {
+                    conn->state = SECNET_CONN_FAILED;
+                    complete_op(conn, st, 0);
+                    progress = 1;
+                    break;
+                }
+                continue;
+            }
+            if (op->kind == SECNET_OP_TLS_SHUTDOWN) {
+                int done = 0;
+                st = secnet_tls_shutdown_step(conn, &done);
+                if (st == SECNET_OK && done) {
+                    complete_op(conn, SECNET_OK, 0);
+                    progress = 1;
+                    break;
+                } else if (st != SECNET_OK && st != SECNET_ERR_AGAIN) {
+                    conn->state = SECNET_CONN_FAILED;
+                    complete_op(conn, st, 0);
+                    progress = 1;
+                    break;
+                }
+                continue;
+            }
+            if (conn->tls != NULL) {
+                st = secnet_tls_write(conn, op->data + op->sent,
+                                      op->len - op->sent, &n);
+                op->sent += n;
+                if (st == SECNET_OK && op->sent >= op->len) {
+                    size_t total = op->len;
+                    complete_op(conn, SECNET_OK, total);
+                    progress = 1;
+                    break;
+                } else if (st != SECNET_OK && st != SECNET_ERR_AGAIN) {
+                    size_t sent = op->sent;
+                    conn->state = SECNET_CONN_FAILED;
+                    complete_op(conn, st, sent);
+                    progress = 1;
+                    break;
+                }
+                continue;
+            }
+            if (op->kind != SECNET_OP_SEND) {
+                complete_op(conn, SECNET_ERR_INVALID_STATE, 0);
+                progress = 1;
+                break;
+            }
+            st = secnet_sock_send_try(conn->sock, op->data + op->sent,
+                                      op->len - op->sent, &n);
+            op->sent += n;
+            if (st == SECNET_OK && op->sent >= op->len) {
+                size_t total = op->len;
+                complete_op(conn, SECNET_OK, total);
+                progress = 1;
+                break;
+            } else if (st != SECNET_OK && st != SECNET_ERR_AGAIN) {
+                size_t sent = op->sent;
+                conn->state = SECNET_CONN_FAILED;
+                complete_op(conn, SECNET_ERR_IO, sent);
+                progress = 1;
+                break;
+            }
+        }
+    } while (progress);
+    return progress;
+}
+
+secnet_status_t secnet_context_poll(secnet_context_t *ctx, uint32_t timeout_ms) {
+    uint64_t deadline;
+
     if (ctx == NULL || ctx->magic != SECNET_CONTEXT_MAGIC) {
         return SECNET_ERR_INVALID_ARGUMENT;
     }
-    for (conn = ctx->conns; conn != NULL; conn = conn->next) {
-        secnet_operation_t *op = conn->ops_head;
-        size_t n = 0;
-        secnet_status_t st;
+    deadline = timeout_ms == 0 ? 0 : secnet_now_ms() + timeout_ms;
+    for (;;) {
+        secnet_socket_t socks[64];
+        int want_write[64];
+        size_t count = 0;
+        uint32_t wait_ms;
+        int rc;
 
-        if (op == NULL || conn->state != SECNET_CONN_OPEN) {
-            continue;
-        }
-        if (op->deadline_ms != 0 && secnet_now_ms() >= op->deadline_ms) {
-            secnet_io_cb cb = op->cb;
-            void *ud = op->user_data;
-            conn->ops_head = op->next;
-            if (conn->ops_tail == op) {
-                conn->ops_tail = NULL;
-            }
-            conn->queued_bytes -= op->len;
-            op->state = 3;
-            free(op->data);
-            free(op);
-            cb(ud, SECNET_ERR_TIMEOUT, 0);
+        if (poll_progress(ctx)) {
             return SECNET_OK;
         }
-        st = secnet_sock_send_try(conn->sock, op->data + op->sent,
-                                  op->len - op->sent, &n);
-        op->sent += n;
-        if (st == SECNET_OK && op->sent >= op->len) {
-            secnet_io_cb cb = op->cb;
-            void *ud = op->user_data;
-            size_t total = op->len;
-            conn->ops_head = op->next;
-            if (conn->ops_tail == op) {
-                conn->ops_tail = NULL;
+        for (secnet_connection_t *conn = ctx->conns; conn != NULL && count < 64;
+             conn = conn->next) {
+            if (conn->ops_head != NULL && conn->state == SECNET_CONN_OPEN) {
+                socks[count] = conn->sock;
+                want_write[count] = conn_op_want_write(conn, conn->ops_head);
+                count++;
             }
-            conn->queued_bytes -= op->len;
-            op->state = 3;
-            free(op->data);
-            free(op);
-            cb(ud, SECNET_OK, total);
-        } else if (st != SECNET_OK && st != SECNET_ERR_AGAIN) {
-            conn->state = SECNET_CONN_FAILED;
         }
-        return SECNET_OK;
+        if (count == 0 || deadline == 0) {
+            return SECNET_OK;
+        }
+        {
+            uint64_t now = secnet_now_ms();
+            if (now >= deadline) {
+                return SECNET_OK;
+            }
+            wait_ms = (uint32_t)(deadline - now);
+        }
+        rc = secnet_sock_wait_any(socks, want_write, count, wait_ms);
+        if (rc <= 0) {
+            return SECNET_OK;
+        }
     }
+}
+
+secnet_status_t secnet_connection_start_tls(secnet_connection_t *conn,
+                                            secnet_tls_context_t *tls_ctx,
+                                            const char *server_name,
+                                            uint32_t timeout_ms,
+                                            secnet_io_cb callback,
+                                            void *user_data,
+                                            secnet_operation_t **out_op) {
+    secnet_operation_t *op;
+    const char *name;
+    secnet_status_t st;
+    int any_op = 0;
+
+    if (conn == NULL || conn->magic != SECNET_CONN_MAGIC ||
+        tls_ctx == NULL || callback == NULL || out_op == NULL) {
+        return SECNET_ERR_INVALID_ARGUMENT;
+    }
+    if (conn->state != SECNET_CONN_OPEN) {
+        return SECNET_ERR_INVALID_STATE;
+    }
+    if (conn->tls != NULL || conn->ops_head != NULL) {
+        return SECNET_ERR_INVALID_STATE;
+    }
+    (void)any_op;
+    name = server_name != NULL ? server_name : conn->peer_host;
+    st = secnet_tls_conn_attach(conn, tls_ctx, name);
+    if (st != SECNET_OK) {
+        return st;
+    }
+    op = (secnet_operation_t *)calloc(1, sizeof(*op));
+    if (op == NULL) {
+        secnet_tls_conn_free(conn);
+        return SECNET_ERR_NOMEM;
+    }
+    op->conn = conn;
+    op->kind = SECNET_OP_TLS_HANDSHAKE;
+    op->deadline_ms = timeout_ms == 0 ? 0 : secnet_now_ms() + timeout_ms;
+    op->cb = callback;
+    op->user_data = user_data;
+    op->state = 0;
+    conn->ops_head = op;
+    conn->ops_tail = op;
+    *out_op = op;
     return SECNET_OK;
+}
+
+secnet_status_t secnet_connection_shutdown_tls(secnet_connection_t *conn,
+                                               uint32_t timeout_ms,
+                                               secnet_io_cb callback,
+                                               void *user_data,
+                                               secnet_operation_t **out_op) {
+    secnet_operation_t *op;
+
+    if (conn == NULL || conn->magic != SECNET_CONN_MAGIC ||
+        callback == NULL || out_op == NULL) {
+        return SECNET_ERR_INVALID_ARGUMENT;
+    }
+    if (conn->state != SECNET_CONN_OPEN) {
+        return SECNET_ERR_INVALID_STATE;
+    }
+    if (conn->tls == NULL || conn->ops_head != NULL) {
+        return SECNET_ERR_INVALID_STATE;
+    }
+    op = (secnet_operation_t *)calloc(1, sizeof(*op));
+    if (op == NULL) {
+        return SECNET_ERR_NOMEM;
+    }
+    op->conn = conn;
+    op->kind = SECNET_OP_TLS_SHUTDOWN;
+    op->deadline_ms = timeout_ms == 0 ? 0 : secnet_now_ms() + timeout_ms;
+    op->cb = callback;
+    op->user_data = user_data;
+    op->state = 0;
+    conn->ops_head = op;
+    conn->ops_tail = op;
+    *out_op = op;
+    return SECNET_OK;
+}
+
+int secnet_connection_tls_established(const secnet_connection_t *conn) {
+    if (conn == NULL || conn->magic != SECNET_CONN_MAGIC) {
+        return 0;
+    }
+    return secnet_tls_is_established(conn);
 }
 
 void secnet_connection_close(secnet_connection_t *conn) {
@@ -551,13 +859,14 @@ void secnet_connection_close(secnet_connection_t *conn) {
     conn->ops_tail = NULL;
     conn->queued_bytes = 0;
     secnet_conn_unregister(conn);
+    secnet_tls_conn_free(conn);
     if (conn->sock != SECNET_INVALID_SOCKET) {
         secnet_sock_close(conn->sock);
     }
     conn->sock = SECNET_INVALID_SOCKET;
     conn->state = SECNET_CONN_CLOSED;
+    /* Invalidate before callbacks so reentrant close on the same handle is a no-op. */
     conn->magic = 0;
-    free(conn);
     while (ops != NULL) {
         secnet_operation_t *next = ops->next;
         secnet_io_cb cb = ops->cb;
@@ -569,6 +878,7 @@ void secnet_connection_close(secnet_connection_t *conn) {
         cb(ud, SECNET_ERR_INVALID_STATE, 0);
         ops = next;
     }
+    free(conn);
 }
 
 secnet_conn_state_t secnet_connection_state(const secnet_connection_t *conn) {

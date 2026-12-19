@@ -33,3 +33,12 @@ Windows/macOS/mobile; network operations (none implemented); threads/concurrency
 - Coverage: framing partial/headers/multiple/oversize; async backpressure/timeout/reentrancy/shutdown/cancel; connection limits.
 - Verified: Linux GCC 15.2.0, -Werror, sanitizers clean.
 - NOT_TESTED: Windows/macOS/Android/iOS; TLS; multi-threaded access; concurrent stress.
+
+
+## T0-6 TLS 1.3 integration (2026-12-19)
+- OpenSSL 3.5.5 (system), GCC 15.2.0, CMake 4.2.3.
+- Commands: cmake -S . -B build && cmake --build build && ctest --test-dir build --output-on-failure -> PASS 4/4 (core_unit, tcp_integration, async_framing, tls_integration).
+- ASan/UBSan build (-DSECNET_ENABLE_SANITIZERS=ON) -> PASS 4/4, no leaks.
+- TLS-off build (-DSECNET_WITH_TLS=OFF) -> PASS 3/3; TLS API stubs return SECNET_ERR_UNSUPPORTED.
+- Coverage: TLS1.3 handshake; cert chain/hostname/IP verification; SNI; self-signed/untrusted/expired/mismatch rejection; sync + async + framed encrypted I/O; 4 KiB payload; graceful close_notify shutdown; handshake timeout; read timeout; shutdown timeout; cancel during handshake; callback-driven close reentrancy; 3 concurrent TLS connections; invalid config/cert/key/handles.
+- Limitations: Linux only; no mutual TLS; no TSan/thread-safety claim; no benchmark numbers recorded.

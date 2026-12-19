@@ -8,6 +8,7 @@ set(CMAKE_C_EXTENSIONS OFF)
 option(SECNET_BUILD_TESTS "Build secnet tests" ON)
 option(SECNET_BUILD_SHARED "Build shared library" ON)
 option(SECNET_ENABLE_SANITIZERS "Enable ASan/UBSan for tests" OFF)
+option(SECNET_WITH_TLS "Enable TLS 1.3 transport via OpenSSL 3.x" ON)
 
 add_library(secnet_objects OBJECT
     src/core/context.c
@@ -15,6 +16,7 @@ add_library(secnet_objects OBJECT
     src/core/time.c
     src/transport/connection.c
     src/transport/frame.c
+    src/transport/tls.c
 )
 if(WIN32)
     target_sources(secnet_objects PRIVATE src/transport/socket_windows.c)
@@ -28,6 +30,10 @@ target_include_directories(secnet_objects PUBLIC
     $<INSTALL_INTERFACE:include>
 )
 target_compile_definitions(secnet_objects PRIVATE SECNET_BUILDING)
+if(SECNET_WITH_TLS)
+    find_package(OpenSSL 3.0 REQUIRED COMPONENTS SSL Crypto)
+    target_compile_definitions(secnet_objects PRIVATE SECNET_WITH_TLS)
+endif()
 if(MSVC)
     target_compile_options(secnet_objects PRIVATE /W4)
 else()
@@ -39,6 +45,9 @@ if(SECNET_ENABLE_SANITIZERS AND NOT MSVC)
 endif()
 
 add_library(secnet STATIC $<TARGET_OBJECTS:secnet_objects>)
+if(SECNET_WITH_TLS)
+    target_link_libraries(secnet PUBLIC OpenSSL::SSL OpenSSL::Crypto)
+endif()
 set_target_properties(secnet PROPERTIES OUTPUT_NAME secnet)
 target_include_directories(secnet PUBLIC
     $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
@@ -56,6 +65,9 @@ if(SECNET_BUILD_SHARED)
         $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
         $<INSTALL_INTERFACE:include>
     )
+    if(SECNET_WITH_TLS)
+        target_link_libraries(secnet_shared PUBLIC OpenSSL::SSL OpenSSL::Crypto)
+    endif()
     if(SECNET_ENABLE_SANITIZERS AND NOT MSVC)
         target_link_options(secnet_shared PRIVATE -fsanitize=address,undefined)
     endif()
@@ -94,6 +106,28 @@ if(SECNET_BUILD_TESTS)
             target_link_options(secnet_async_tests PRIVATE -fsanitize=address,undefined)
         endif()
         add_test(NAME async_framing COMMAND secnet_async_tests)
+
+        if(SECNET_WITH_TLS)
+            find_program(OPENSSL_EXECUTABLE openssl REQUIRED)
+            set(SECNET_TEST_CERT_DIR ${CMAKE_CURRENT_BINARY_DIR}/test-certs)
+            add_custom_command(
+                OUTPUT ${SECNET_TEST_CERT_DIR}/server.pem
+                COMMAND ${CMAKE_COMMAND} -E make_directory ${SECNET_TEST_CERT_DIR}
+                COMMAND sh ${CMAKE_CURRENT_SOURCE_DIR}/tests/certs/gen_certs.sh ${SECNET_TEST_CERT_DIR}
+                DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/tests/certs/gen_certs.sh
+                COMMENT "Generating test-only TLS certificates"
+            )
+            add_custom_target(secnet_test_certs DEPENDS ${SECNET_TEST_CERT_DIR}/server.pem)
+            add_executable(secnet_tls_tests tests/integration/test_tls.c)
+            add_dependencies(secnet_tls_tests secnet_test_certs)
+            target_link_libraries(secnet_tls_tests PRIVATE secnet)
+            target_compile_options(secnet_tls_tests PRIVATE -Wall -Wextra -Wpedantic -Werror)
+            if(SECNET_ENABLE_SANITIZERS)
+                target_compile_options(secnet_tls_tests PRIVATE -fsanitize=address,undefined -fno-omit-frame-pointer)
+                target_link_options(secnet_tls_tests PRIVATE -fsanitize=address,undefined)
+            endif()
+            add_test(NAME tls_integration COMMAND secnet_tls_tests ${SECNET_TEST_CERT_DIR})
+        endif()
     endif()
 endif()
 

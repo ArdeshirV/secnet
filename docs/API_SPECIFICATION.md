@@ -23,3 +23,15 @@
 
 ## Not yet specified
 Transport, discovery, connection, session, transfer, cancellation, and timeout APIs will be specified with their implementations.
+
+## TLS 1.3 transport (0.1.0, OpenSSL 3.x backend)
+- `secnet_tls_config_init(secnet_tls_config_t *)` — defaults (handshake 10000 ms, shutdown 5000 ms). No-op on NULL.
+- `secnet_tls_context_create(const secnet_tls_config_t *, secnet_tls_context_t **)` — validates struct/ABI/mode; client requires trust store (explicit `ca_file`/`ca_path` or system default paths, never trust-all); server requires `cert_file` + `key_file` and verifies key match (returns `SECNET_ERR_AUTH` on load/key mismatch). Forces TLS 1.3 min and max. `SECNET_ERR_NOT_FOUND` if CA file cannot be loaded.
+- `secnet_tls_context_destroy(secnet_tls_context_t *)` — frees context; NULL safe. Caller must close connections using it first.
+- `secnet_connection_start_tls(conn, tls_ctx, server_name, timeout_ms, callback, user_data, out_op)` — attaches TLS to an `SECNET_CONN_OPEN` connection with no pending operation; queues a handshake operation. `server_name` defaults to the connect endpoint host when NULL (client). DNS names set SNI + `SSL_set1_host`; IP literals use `X509_VERIFY_PARAM_set1_ip_asc` (no SNI). Handshake is non-blocking and advances only via `secnet_context_poll`. Timeout moves connection to `SECNET_CONN_FAILED` and delivers `SECNET_ERR_TIMEOUT`; callback-ter kernel maps verification/protocol failures to `SECNET_ERR_AUTH`/`SECNET_ERR_IO`.
+- `secnet_connection_shutdown_tls(conn, timeout_ms, callback, user_data, out_op)` — queues `SSL_shutdown` progression. Completes `SECNET_OK` after `close_notify` exchange or peer closure; timeout leaves connection state unchanged and delivers `SECNET_ERR_TIMEOUT`.
+- `secnet_connection_tls_established(const secnet_connection_t *)` — returns 1 after successful handshake, 0 otherwise/NULL.
+- Once TLS is attached, `secnet_connection_send/recv`, `send_frame/recv_frame` and async send use the TLS layer. `send_async` copies the caller buffer before returning; callers may free it immediately.
+- Timeout behavior: handshake/read/write timeouts on TLS connections mark the connection `SECNET_CONN_FAILED` (except TLS shutdown, which preserves state); non-TLS async semantics unchanged (timeout completes the operation with `SECNET_ERR_TIMEOUT`).
+- Build: `SECNET_WITH_TLS=ON` (default) requires OpenSSL >= 3.0 (`find_package(OpenSSL 3.0 REQUIRED COMPONENTS SSL Crypto)`). With `OFF` TLS calls return `SECNET_ERR_UNSUPPORTED`.
+- Not implemented: mutual TLS (client certificates), custom trust callbacks, session resumption APIs, per-cipher policy selection.

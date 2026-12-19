@@ -22,6 +22,9 @@ secnet_status_t secnet_sock_accept(secnet_socket_t listener, uint32_t timeout_ms
                                    secnet_socket_t *out);
 secnet_status_t secnet_sock_connect(const char *host, uint16_t port,
                                     uint32_t timeout_ms, secnet_socket_t *out);
+secnet_status_t secnet_sock_wait(secnet_socket_t sock, int want_write, uint32_t timeout_ms);
+int secnet_sock_wait_any(const secnet_socket_t *socks, const int *want_write,
+                         size_t count, uint32_t timeout_ms);
 secnet_status_t secnet_sock_send_try(secnet_socket_t sock, const void *data,
                                      size_t len, size_t *out_sent);
 secnet_status_t secnet_sock_recv_try(secnet_socket_t sock, void *buf, size_t cap,

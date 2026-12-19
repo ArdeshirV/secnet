@@ -10,3 +10,6 @@ Core runtime, transport (TCP, TLS 1.3, future QUIC/WebSocket), LAN discovery, co
 - Builds cleanly with warnings-as-errors; tests run via CTest; evidence recorded.
 - English and Persian documentation match implementation.
 - Version stays 0.x until M10/M11 criteria verified.
+
+## TLS decision
+TLS 1.3 only (min=max=TLS1_3_VERSION) via OpenSSL 3.x, mandatory by default (SECNET_WITH_TLS=ON) with optional OFF build. Verification enabled by default; no insecure bypass mode. Mutual TLS deferred (documented limitation).

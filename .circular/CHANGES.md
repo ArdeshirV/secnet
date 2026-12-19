@@ -15,3 +15,6 @@
 - Added max_queued_bytes to secnet_config_t.
 - Internal: connection registry, operation queue, deadline tracking, magic cookies.
 - Added tests/integration/test_async.c.
+
+- T-007 TLS 1.3: added src/transport/tls.c, public TLS config/context/connection TLS APIs, CMake OpenSSL 3 discovery, tests/certs test fixtures, tests/integration/test_tls.c.
+- Fixed default max_queued_bytes (4 MiB) and reentrant close use-after-free in secnet_connection_close.
