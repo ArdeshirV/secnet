@@ -69,6 +69,8 @@ struct secnet_session {
     secnet_session_state_t state;
     secnet_io_cb establish_cb;
     void *establish_user_data;
+    secnet_io_cb close_cb;
+    void *close_user_data;
     struct secnet_session *prev;
     struct secnet_session *next;
 };
@@ -102,6 +104,7 @@ void secnet_conn_destroy_internal(secnet_connection_t *conn);
 void secnet_peer_register(secnet_context_t *ctx, secnet_peer_t *peer);
 void secnet_peer_unregister(secnet_peer_t *peer);
 void secnet_session_unregister(secnet_session_t *session);
+void secnet_session_destroy_internal(secnet_session_t *session);
 
 void secnet_transfer_register(secnet_context_t *ctx, secnet_transfer_t *transfer);
 void secnet_transfer_unregister(secnet_transfer_t *transfer);

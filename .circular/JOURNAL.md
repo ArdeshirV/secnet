@@ -120,3 +120,8 @@
 - Updated README.md.fa, CHANGELOG.md, docs/API_SPECIFICATION.md; added docs/THREADING.md and examples/README.md in Stage 9.
 - Final verification: main 11/11 PASS, ASan 11/11 PASS, TLS-off 6/6 PASS.
 - Version remains 0.1.0 UNRELEASED; deferred items documented (real LAN/WAN, STUN/ICE/TURN, Windows/macOS/mobile runtime, thread safety/TSan, benchmarks).
+
+## 2026-12-19 — Post-Stage-10: Session/Peer lifecycle defect fixes
+- Found secnet_session_close set CLOSING but never transitioned to CLOSED; added session_close_cb wrapper completing transition and invoking caller callback.
+- Found peer_destroy could leave session->peer dangling and could free a peer while a handshake op still referenced its session; added guard and session cleanup.
+- Added test_session_close.c; verified 12/12 main, 12/12 ASan/UBSan, 6/6 TLS-off.

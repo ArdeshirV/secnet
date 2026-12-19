@@ -79,3 +79,9 @@
   - Updated README.md.fa to match implemented capabilities; updated CHANGELOG.md and docs/API_SPECIFICATION.md.
   - Documented installation/consumer flow and platform matrix in docs/PLATFORM_SUPPORT.md.
   - Version remains 0.1.0 UNRELEASED (no release created; release criteria not all verified: no Windows/macOS/mobile runtime, no TSan/benchmarks, real LAN/WAN untested).
+
+- Post-Stage-10 lifecycle fixes:
+  - secnet_session_close now transitions session CLOSING -> CLOSED via session_close_cb when TLS shutdown completes, and invokes the caller callback with the shutdown status.
+  - secnet_session_destroy rejects CLOSING sessions (in addition to ESTABLISHING) to avoid dangling close callbacks; context teardown force-destroys sessions via secnet_session_destroy_internal.
+  - secnet_peer_destroy rejects destruction while a session referencing the peer is ESTABLISHING/CLOSING, and removes any remaining sessions referencing the peer to prevent dangling session->peer pointers.
+  - Added tests/unit/test_session_close.c verifying close state transition, double-destroy rejection, and peer/session cleanup.

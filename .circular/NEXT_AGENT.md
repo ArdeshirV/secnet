@@ -54,8 +54,8 @@ Version 0.1.0 remains UNRELEASED; a release requires addressing the above and re
 - **GCC**: 15.2.0
 
 ## Last Successful Build / Test
-- **Main Build**: PASS; CTest 11/11 PASS
-- **ASan/UBSan**: PASS 11/11, no leaks
+- **Main Build**: PASS; CTest 12/12 PASS (adds session_close_tests)
+- **ASan/UBSan**: PASS 12/12, no leaks
 - **TLS-off Build**: PASS 6/6
 - **Install + external consumer**: PASS (consumer runs TLS transfer)
 - **Cross-builds**: MinGW Windows x86_64 (TLS off) PASS; aarch64 Linux (TLS off) PASS

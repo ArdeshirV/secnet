@@ -117,3 +117,9 @@ Windows/macOS/mobile; network operations (none implemented); threads/concurrency
 - TLS-off: CTest 6/6 PASS.
 - Install + external consumer: PASS (already verified Stage 9; re-run after final changes not required for code unchanged except docs/CI).
 - CI workflow added for Linux and MinGW cross; workflow execution on GitHub NOT VERIFIED locally.
+
+## T0-17 Session Close Lifecycle Fix (post-Stage-10)
+- Command: ctest --test-dir build --output-on-failure -> PASS 12/12 (adds session_close_tests).
+- ASan/UBSan: PASS 12/12.
+- TLS-off: PASS 6/6.
+- Coverage: ESTABLISHED sessions close via TLS shutdown (both sides CLOSED after callback), destroy rejected while CLOSING/ESTABLISHING, peer destroy with session cleanup.

@@ -151,8 +151,35 @@ secnet_status_t secnet_peer_create(secnet_context_t *ctx,
 }
 
 secnet_status_t secnet_peer_destroy(secnet_peer_t *peer) {
+    secnet_session_t *s;
+
     if (peer == NULL || peer->magic != SECNET_PEER_MAGIC) {
         return SECNET_ERR_INVALID_ARGUMENT;
+    }
+    s = peer->ctx != NULL ? peer->ctx->sessions : NULL;
+    while (s != NULL) {
+        if (s->peer == peer &&
+            (s->state == SECNET_SESSION_ESTABLISHING ||
+             s->state == SECNET_SESSION_CLOSING)) {
+            return SECNET_ERR_INVALID_STATE;
+        }
+        s = s->next;
+    }
+    s = peer->ctx != NULL ? peer->ctx->sessions : NULL;
+    while (s != NULL) {
+        secnet_session_t *next = s->next;
+        if (s->peer == peer) {
+            s->establish_cb = NULL;
+            s->establish_user_data = NULL;
+            s->close_cb = NULL;
+            s->close_user_data = NULL;
+            s->peer = NULL;
+            s->state = SECNET_SESSION_CLOSED;
+            secnet_session_unregister(s);
+            s->magic = 0;
+            free(s);
+        }
+        s = next;
     }
     peer->conn = NULL;
     secnet_peer_unregister(peer);
@@ -242,18 +269,28 @@ secnet_status_t secnet_session_create(secnet_context_t *ctx,
     return SECNET_OK;
 }
 
+void secnet_session_destroy_internal(secnet_session_t *session) {
+    if (session == NULL || session->magic != SECNET_SESSION_MAGIC) {
+        return;
+    }
+    session->establish_cb = NULL;
+    session->establish_user_data = NULL;
+    session->close_cb = NULL;
+    session->close_user_data = NULL;
+    secnet_session_unregister(session);
+    session->magic = 0;
+    free(session);
+}
+
 secnet_status_t secnet_session_destroy(secnet_session_t *session) {
     if (session == NULL || session->magic != SECNET_SESSION_MAGIC) {
         return SECNET_ERR_INVALID_ARGUMENT;
     }
-    if (session->state == SECNET_SESSION_ESTABLISHING) {
+    if (session->state == SECNET_SESSION_ESTABLISHING ||
+        session->state == SECNET_SESSION_CLOSING) {
         return SECNET_ERR_INVALID_STATE;
     }
-    session->establish_cb = NULL;
-    session->establish_user_data = NULL;
-    secnet_session_unregister(session);
-    session->magic = 0;
-    free(session);
+    secnet_session_destroy_internal(session);
     return SECNET_OK;
 }
 
@@ -340,6 +377,26 @@ secnet_status_t secnet_session_establish(secnet_session_t *session,
     return SECNET_OK;
 }
 
+static void session_close_cb(void *user_data, secnet_status_t status,
+                             size_t transferred) {
+    secnet_session_t *session = (secnet_session_t *)user_data;
+    secnet_io_cb cb;
+    void *ud;
+
+    (void)transferred;
+    if (session == NULL || session->magic != SECNET_SESSION_MAGIC) {
+        return;
+    }
+    session->state = SECNET_SESSION_CLOSED;
+    cb = session->close_cb;
+    ud = session->close_user_data;
+    session->close_cb = NULL;
+    session->close_user_data = NULL;
+    if (cb != NULL) {
+        cb(ud, status, 0);
+    }
+}
+
 secnet_status_t secnet_session_close(secnet_session_t *session,
                                      uint32_t timeout_ms,
                                      secnet_io_cb callback,
@@ -363,11 +420,13 @@ secnet_status_t secnet_session_close(secnet_session_t *session,
     if (op == NULL) {
         return SECNET_ERR_NOMEM;
     }
+    session->close_cb = callback;
+    session->close_user_data = user_data;
     op->conn = conn;
     op->kind = SECNET_OP_TLS_SHUTDOWN;
     op->deadline_ms = timeout_ms == 0 ? 0 : secnet_now_ms() + timeout_ms;
-    op->cb = callback;
-    op->user_data = user_data;
+    op->cb = session_close_cb;
+    op->user_data = session;
     op->state = 0;
     conn->ops_head = op;
     conn->ops_tail = op;

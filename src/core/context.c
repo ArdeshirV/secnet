@@ -93,7 +93,7 @@ static void ctx_cleanup_all(secnet_context_t *ctx) {
     }
     /* Close all sessions */
     while (ctx->sessions != NULL) {
-        secnet_session_destroy(ctx->sessions);
+        secnet_session_destroy_internal(ctx->sessions);
     }
     /* Close all peers */
     while (ctx->peers != NULL) {
