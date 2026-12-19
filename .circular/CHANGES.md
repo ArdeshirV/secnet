@@ -67,3 +67,9 @@
   - Cross-compiled Windows x86_64 (MinGW, TLS off) static+shared OK; aarch64 Linux (TLS off) static+shared OK; full non-TLS sources compile clean under MinGW with -Wall -Wextra -Wpedantic -Werror.
   - Added docs/PLATFORM_SUPPORT.md with honest CONFIGURED/BUILT/TESTED/VERIFIED status matrix.
   - Windows OpenSSL 3 headers unavailable on build host => Windows TLS build NOT VERIFIED.
+
+- Stage 9: Public API & integration readiness:
+  - CMake package export: cmake/secnetConfig.cmake.in + configure_package_config_file + secnetConfigVersion.cmake; find_package(secnet) now discovers secnet::secnet (and OpenSSL dependency when TLS enabled) from installed prefix.
+  - Added examples/consumer/main.c + examples/consumer/CMakeLists.txt: independent external C app using only <secnet/secnet.h> and secnet::secnet, performs forked TLS 1.3 session establish + generic transfer; verified build and run against installed library.
+  - Added examples/README.md (API walkthrough with public symbols) and docs/THREADING.md (single-threaded per Context contract, callback/reentrancy/ownership rules).
+  - README.md updated to reflect actual implemented capabilities and limitations.

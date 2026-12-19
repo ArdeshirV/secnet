@@ -6,7 +6,7 @@
 - **Primary Branch**: `main`
 - **Remote**: `origin` → `https://github.com/ArdeshirV/secnet.git`
 - **Current Version**: `0.1.0` (UNRELEASED)
-- **Latest Verified Commit**: Stage 8 commit (see `git log -1`; parent was `b349145`).
+- **Latest Verified Commit**: Stage 9 commit (see `git log -1`; parent was `10ca24d`).
 
 ## Milestone Status
 - **M0 Foundation**: COMPLETE
@@ -22,22 +22,25 @@
 - **Stage 6 T-015 Relay Readiness**: COMPLETE (opaque room-pairing relay preserving end-to-end TLS; STUN/ICE/TURN deferred, DECISIONS.md D-001)
 - **Stage 7 TLS Hardening**: COMPLETE (optional mTLS, client certs, require_client_cert, SHA-256 fingerprint extraction + pinning)
 - **Stage 8 Cross-Platform Portability**: COMPLETE (Windows ws2_32 link fix, macOS SIGPIPE portability, MinGW + aarch64 cross-builds TLS-off, docs/PLATFORM_SUPPORT.md)
+- **Stage 9 Public API & Integration**: COMPLETE (CMake package export, examples/consumer external consumer verified, docs/THREADING.md, README updated)
 
 ## Current Stage
-**Stage 9 — Public API and Integration Readiness** (next)
+**Stage 10 — Build, CI, Packaging and Documentation** (next)
 
 ## Active Implementation Task
-Stage 9 (public API & integration readiness):
-- Audit public header: naming, opaque handles, error codes, version info, callback signatures, ownership, threading contract docs
-- Add practical examples (context, TLS, listener, accept, connect, session, send/recv, file transfer, cancel, shutdown) using only public API
-- Create independent external consumer example that links against installed library (find_package(secnet) or secnet::secnet) and performs real secure connection + data transfer
-- Verify install + external consumer build/run; document threading contract (single-threaded per Context, callbacks run on caller thread)
-- Ensure examples do not require private headers
+Stage 10 (build/CI/packaging/docs):
+- Add CI workflow (.github/workflows/ci.yml): Linux build + CTest + TLS-off + sanitizers; install + external consumer build/run; optionally MinGW cross build (no TLS) if runner supports.
+- Add README.md.fa (Persian) summary matching actual implementation.
+- Ensure docs reflect implementation; verify install/export again; final verification run; produce final delivery report.
+- Keep version 0.1.0 UNRELEASED (release not justified; no release created).
 
-## Files Modified in Stage 8 (committed)
-- `CMakeLists.txt` — ws2_32 PUBLIC link for Windows library targets
-- `src/transport/socket_posix.c` — MSG_NOSIGNAL guard + SO_NOSIGPIPE
-- `docs/PLATFORM_SUPPORT.md` — platform verification matrix (new)
+## Files Modified in Stage 9 (committed)
+- `CMakeLists.txt` — package config + version file install
+- `cmake/secnetConfig.cmake.in` — package config template (new)
+- `examples/consumer/main.c`, `examples/consumer/CMakeLists.txt` — external consumer (new)
+- `examples/README.md` — API walkthrough + build instructions (new)
+- `docs/THREADING.md` — threading/callback contract (new)
+- `README.md` — updated implemented scope/limitations
 
 ## Build Directory / Commands
 - **Build**: `build/`
@@ -55,6 +58,7 @@ Stage 9 (public API & integration readiness):
 - **Main Build**: PASS; CTest 11/11 PASS
 - **ASan/UBSan**: PASS 11/11, no leaks
 - **TLS-off Build**: PASS 6/6
+- **Install + external consumer**: PASS (consumer runs TLS transfer)
 - **Cross-builds**: MinGW Windows x86_64 (TLS off) PASS; aarch64 Linux (TLS off) PASS
 
 ## Known Failures / Limitations
@@ -94,7 +98,7 @@ Stage 9 (public API & integration readiness):
 5. Async vs blocking file/discovery APIs
 
 ## Next Exact Implementation Action
-Begin Stage 9: create examples/ and an external consumer (examples/consumer/CMakeLists.txt with find_package(secnet)), verify cmake --install + consumer build/run, document thread/callback contract.
+Begin Stage 10: add .github/workflows/ci.yml and README.md.fa, final verification, produce delivery report.
 
 ## Next Exact Verification Command
 ```bash
@@ -102,7 +106,7 @@ cmake --build build && ctest --test-dir build --output-on-failure
 ```
 
 ## Next Git Operation
-After Stage 9 verification: update `.circular/*`, `git add -A && git commit -m "Stage 9: Public API and Integration Readiness" && git push origin main`, then verify `git log origin/main -1`.
+After Stage 10 verification: update `.circular/*`, `git add -A && git commit -m "Stage 10: Build, CI, Packaging and Documentation" && git push origin main`, then verify `git log origin/main -1`.
 
 ## Unfinished/Uncommitted Changes
-None after Stage 8 commit (working tree clean). Check `git status` first if resuming.
+None after Stage 9 commit (working tree clean). Check `git status` first if resuming.

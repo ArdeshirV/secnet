@@ -108,3 +108,9 @@
 - Verified cross-compilation: MinGW Windows x86_64 (TLS off) and aarch64 Linux (TLS off) build static+shared cleanly.
 - Documented platform status matrix in docs/PLATFORM_SUPPORT.md; no unverified platform claimed.
 - Linux full suite still 11/11 PASS.
+
+## 2026-12-19 — Stage 9: Public API and Integration Readiness
+- Added CMake package config generation so external projects use find_package(secnet) and secnet::secnet.
+- Created external consumer example and verified install + consumer configure/build/run performing real TLS session and transfer (forked sender).
+- Documented threading/callback contract and public API walkthrough; refreshed README to match implementation.
+- Verified: install PASS, consumer run PASS, 11/11 CTest PASS.

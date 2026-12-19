@@ -103,3 +103,10 @@ Windows/macOS/mobile; network operations (none implemented); threads/concurrency
 - Windows TLS compile: NOT VERIFIED (no MinGW OpenSSL 3 headers on host).
 - Linux aarch64 cross (aarch64-linux-gnu-gcc, TLS off, tests off): CONFIGURED+BUILT; NOT TESTED.
 - macOS/Android/iOS: NOT VERIFIED.
+
+## T0-15 Public API / External Consumer (Stage 9, 2026-12-19)
+- Install: cmake --install build --prefix /tmp/kilo/secnet-install -> PASS (targets + secnetConfig.cmake + secnetConfigVersion.cmake + header).
+- External consumer: cmake -S examples/consumer -B /tmp/kilo/consumer-build -DCMAKE_PREFIX_PATH=/tmp/kilo/secnet-install && cmake --build -> PASS (no warnings).
+- Run: /tmp/kilo/consumer-build/secnet_consumer build/test-certs -> "external consumer TLS transfer OK" EXIT 0.
+- Main CTest still 11/11 PASS.
+- Consumer uses only public header; no private include paths.

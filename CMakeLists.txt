@@ -219,3 +219,20 @@ if(SECNET_BUILD_SHARED)
 endif()
 install(DIRECTORY include/secnet DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
 install(EXPORT secnetTargets FILE secnetTargets.cmake NAMESPACE secnet:: DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/secnet)
+
+include(CMakePackageConfigHelpers)
+configure_package_config_file(
+    ${CMAKE_CURRENT_SOURCE_DIR}/cmake/secnetConfig.cmake.in
+    ${CMAKE_CURRENT_BINARY_DIR}/secnetConfig.cmake
+    INSTALL_DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/secnet
+)
+write_basic_package_version_file(
+    ${CMAKE_CURRENT_BINARY_DIR}/secnetConfigVersion.cmake
+    VERSION ${PROJECT_VERSION}
+    COMPATIBILITY SameMajorVersion
+)
+install(FILES
+    ${CMAKE_CURRENT_BINARY_DIR}/secnetConfig.cmake
+    ${CMAKE_CURRENT_BINARY_DIR}/secnetConfigVersion.cmake
+    DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/secnet
+)

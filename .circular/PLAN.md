@@ -26,5 +26,5 @@
 - [COMPLETED] T-015 Relay readiness (Stage 6): opaque room-pairing relay, end-to-end TLS preserved, STUN/ICE/TURN deferred per DECISIONS.md D-001, loopback test VERIFIED.
 - [COMPLETED] T-016 Cross-platform portability (Stage 8): ws2_32 link fix, macOS SIGPIPE portability, MinGW + aarch64 cross-builds, docs/PLATFORM_SUPPORT.md VERIFIED/BUILT matrix.
 - [NOT_STARTED] T-017 Hardening: concurrency, stress, static analysis, dependency/security review (M10).
-- [NOT_STARTED] T-018 Release preparation (M11).
-- [READY] T-019 Public API + examples + external consumer (Stage 9).
+- [READY] T-018 Stage 10 build/CI/packaging/docs and release readiness (version stays 0.1.0 unreleased unless justified).
+- [COMPLETED] T-019 Public API + examples + external consumer (Stage 9): CMake package export, examples/consumer verified against installed lib, docs/THREADING.md, README updated.
