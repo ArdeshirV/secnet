@@ -93,3 +93,11 @@
 - Implemented practical relay boundary: opaque byte-forwarding pairing relay keyed by room id, so TLS 1.3 remains end-to-end and the relay cannot read application plaintext.
 - Added loopback relay test; discovered transient port collision in parallel builds, fixed test to probe a port range.
 - Verified: 10/10 main, 10/10 ASan/UBSan, 6/6 TLS-off.
+
+## 2026-12-19 — Stage 7: TLS Completion and Security Hardening (T-007b)
+- Reviewed existing TLS 1.3 implementation: trust store (ca_file/ca_path/default paths), chain/hostname/IP verification, SNI, non-blocking handshake/shutdown, error mapping, cleanup intact.
+- Added optional mTLS: client cert/key in client mode; server require_client_cert with explicit CA trust; default server remains server-auth only (no breaking change).
+- Added SHA-256 certificate fingerprint extraction and optional pinning via pinned_fingerprint; exposed secnet_connection_tls_peer_fingerprint.
+- Test certs now include client.pem/client.key; added test_mtls.c (5 scenarios).
+- Verified: 11/11 main, 11/11 ASan/UBSan, 6/6 TLS-off.
+- Limitation: TLS 1.3 alert timing means the non-enforcing peer may complete its handshake; enforcement side fails reliably.

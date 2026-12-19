@@ -3,7 +3,9 @@
 #ifdef SECNET_WITH_TLS
 
 #include <openssl/err.h>
+#include <openssl/evp.h>
 #include <openssl/ssl.h>
+#include <openssl/x509.h>
 #include <openssl/x509v3.h>
 
 #ifdef _WIN32
@@ -12,6 +14,7 @@
 #include <arpa/inet.h>
 #endif
 
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -21,6 +24,7 @@ struct secnet_tls_context {
     uint32_t magic;
     SSL_CTX *ssl_ctx;
     secnet_tls_mode_t mode;
+    char pinned_fingerprint[65];
 };
 
 struct secnet_tls_conn {
@@ -28,7 +32,41 @@ struct secnet_tls_conn {
     int established;
     int want_write;
     uint64_t shutdown_deadline;
+    char peer_fingerprint[65];
+    char pinned_fingerprint[65];
 };
+
+static int hex_is_valid(const char *hex) {
+    size_t i;
+    if (hex == NULL || strlen(hex) != 64) {
+        return 0;
+    }
+    for (i = 0; i < 64; i++) {
+        char c = hex[i];
+        if (!((c >= '0' && c <= '9') || (c >= 'a' && c <= 'f'))) {
+            return 0;
+        }
+    }
+    return 1;
+}
+
+static void cert_fingerprint_hex(X509 *cert, char out[65]) {
+    unsigned char md[EVP_MAX_MD_SIZE];
+    unsigned int md_len = 0;
+    size_t i;
+
+    out[0] = '\0';
+    if (cert == NULL) {
+        return;
+    }
+    if (X509_digest(cert, EVP_sha256(), md, &md_len) != 1 || md_len != 32) {
+        return;
+    }
+    for (i = 0; i < md_len; i++) {
+        snprintf(out + i * 2, 3, "%02x", md[i]);
+    }
+    out[64] = '\0';
+}
 
 static secnet_status_t map_ssl_error(SSL *ssl, int ret, int *want_write) {
     int err = SSL_get_error(ssl, ret);
@@ -97,6 +135,14 @@ secnet_status_t secnet_tls_context_create(const secnet_tls_config_t *config,
         (config->cert_file == NULL || config->key_file == NULL)) {
         return SECNET_ERR_INVALID_ARGUMENT;
     }
+    if (config->require_client_cert &&
+        config->mode != SECNET_TLS_SERVER) {
+        return SECNET_ERR_INVALID_ARGUMENT;
+    }
+    if (config->pinned_fingerprint != NULL &&
+        !hex_is_valid(config->pinned_fingerprint)) {
+        return SECNET_ERR_INVALID_ARGUMENT;
+    }
 
     ctx = SSL_CTX_new(config->mode == SECNET_TLS_CLIENT
                           ? TLS_client_method()
@@ -120,8 +166,32 @@ secnet_status_t secnet_tls_context_create(const secnet_tls_config_t *config,
             st = SECNET_ERR_INTERNAL;
             goto fail;
         }
+        if ((config->cert_file != NULL) != (config->key_file != NULL)) {
+            st = SECNET_ERR_INVALID_ARGUMENT;
+            goto fail;
+        }
+        if (config->cert_file != NULL) {
+            if (SSL_CTX_use_certificate_chain_file(ctx, config->cert_file) != 1 ||
+                SSL_CTX_use_PrivateKey_file(ctx, config->key_file, SSL_FILETYPE_PEM) != 1 ||
+                SSL_CTX_check_private_key(ctx) != 1) {
+                st = SECNET_ERR_AUTH;
+                goto fail;
+            }
+        }
     } else {
-        SSL_CTX_set_verify(ctx, SSL_VERIFY_NONE, NULL);
+        if (config->require_client_cert) {
+            if (config->ca_file == NULL && config->ca_path == NULL) {
+                st = SECNET_ERR_INVALID_ARGUMENT;
+                goto fail;
+            }
+            if (SSL_CTX_load_verify_locations(ctx, config->ca_file, config->ca_path) != 1) {
+                st = SECNET_ERR_NOT_FOUND;
+                goto fail;
+            }
+            SSL_CTX_set_verify(ctx, SSL_VERIFY_PEER | SSL_VERIFY_FAIL_IF_NO_PEER_CERT, NULL);
+        } else {
+            SSL_CTX_set_verify(ctx, SSL_VERIFY_NONE, NULL);
+        }
         if (SSL_CTX_use_certificate_chain_file(ctx, config->cert_file) != 1) {
             st = SECNET_ERR_AUTH;
             goto fail;
@@ -144,6 +214,10 @@ secnet_status_t secnet_tls_context_create(const secnet_tls_config_t *config,
     t->magic = SECNET_TLS_MAGIC;
     t->ssl_ctx = ctx;
     t->mode = config->mode;
+    if (config->pinned_fingerprint != NULL) {
+        snprintf(t->pinned_fingerprint, sizeof(t->pinned_fingerprint), "%s",
+                 config->pinned_fingerprint);
+    }
     *out_ctx = t;
     return SECNET_OK;
 
@@ -212,6 +286,10 @@ secnet_status_t secnet_tls_conn_attach(secnet_connection_t *conn,
         return SECNET_ERR_NOMEM;
     }
     tc->ssl = ssl;
+    if (tls_ctx->pinned_fingerprint[0] != '\0') {
+        snprintf(tc->pinned_fingerprint, sizeof(tc->pinned_fingerprint), "%s",
+                 tls_ctx->pinned_fingerprint);
+    }
     conn->tls = tc;
     return SECNET_OK;
 }
@@ -227,6 +305,23 @@ void secnet_tls_conn_free(secnet_connection_t *conn) {
     }
     free(tc);
     conn->tls = NULL;
+}
+
+secnet_status_t secnet_tls_peer_fingerprint(const secnet_connection_t *conn,
+                                            char *out_hex, size_t out_cap) {
+    const struct secnet_tls_conn *tc;
+    if (conn == NULL || conn->tls == NULL || out_hex == NULL || out_cap == 0) {
+        return SECNET_ERR_INVALID_ARGUMENT;
+    }
+    tc = (const struct secnet_tls_conn *)conn->tls;
+    if (tc->peer_fingerprint[0] == '\0') {
+        return SECNET_ERR_INVALID_STATE;
+    }
+    if (strlen(tc->peer_fingerprint) + 1 > out_cap) {
+        return SECNET_ERR_LIMIT;
+    }
+    snprintf(out_hex, out_cap, "%s", tc->peer_fingerprint);
+    return SECNET_OK;
 }
 
 int secnet_tls_is_established(const secnet_connection_t *conn) {
@@ -269,6 +364,13 @@ secnet_status_t secnet_tls_handshake_step(secnet_connection_t *conn) {
     }
     ret = SSL_do_handshake(tc->ssl);
     if (ret == 1) {
+        X509 *peer = SSL_get1_peer_certificate(tc->ssl);
+        cert_fingerprint_hex(peer, tc->peer_fingerprint);
+        X509_free(peer);
+        if (tc->pinned_fingerprint[0] != '\0' &&
+            strcmp(tc->peer_fingerprint, tc->pinned_fingerprint) != 0) {
+            return SECNET_ERR_AUTH;
+        }
         tc->established = 1;
         tc->want_write = 0;
         return SECNET_OK;
@@ -386,6 +488,11 @@ secnet_status_t secnet_tls_shutdown_step(secnet_connection_t *conn, int *done) {
     (void)conn; (void)done; return SECNET_ERR_UNSUPPORTED;
 }
 int secnet_tls_is_established(const secnet_connection_t *conn) { (void)conn; return 0; }
+secnet_status_t secnet_tls_peer_fingerprint(const secnet_connection_t *conn,
+                                            char *out_hex, size_t out_cap) {
+    (void)conn; (void)out_hex; (void)out_cap;
+    return SECNET_ERR_UNSUPPORTED;
+}
 int secnet_tls_needs_read(secnet_connection_t *conn) { (void)conn; return 0; }
 int secnet_tls_wants_write(secnet_connection_t *conn) { (void)conn; return 0; }
 void secnet_tls_config_init(secnet_tls_config_t *config) {

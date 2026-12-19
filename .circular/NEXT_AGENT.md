@@ -6,7 +6,7 @@
 - **Primary Branch**: `main`
 - **Remote**: `origin` → `https://github.com/ArdeshirV/secnet.git`
 - **Current Version**: `0.1.0` (UNRELEASED)
-- **Latest Verified Commit**: Stage 6 commit (see `git log -1`; parent was `110d4dc`).
+- **Latest Verified Commit**: Stage 7 commit (see `git log -1`; parent was `a402bc4`).
 
 ## Milestone Status
 - **M0 Foundation**: COMPLETE
@@ -20,25 +20,27 @@
 - **Stage 4 T-013 File Transfer**: COMPLETE (forked TLS sender/receiver, 1024-byte file, overwrite rejection verified)
 - **Stage 5 T-014 LAN Discovery**: COMPLETE (IPv4 broadcast SNPD discovery, loopback-verified, TTL/dedupe)
 - **Stage 6 T-015 Relay Readiness**: COMPLETE (opaque room-pairing relay preserving end-to-end TLS; STUN/ICE/TURN deferred, DECISIONS.md D-001)
+- **Stage 7 TLS Hardening**: COMPLETE (optional mTLS, client certs, require_client_cert, SHA-256 fingerprint extraction + pinning)
 
 ## Current Stage
-**Stage 7 — TLS Completion and Security Hardening** (next)
+**Stage 8 — Cross-Platform Portability** (next)
 
 ## Active Implementation Task
-Stage 7 (TLS hardening):
-- Review current TLS code (src/transport/tls.c) for trust-store config, certificate validation, hostname/IP, SNI, shutdown, error mapping, OpenSSL resource cleanup, secure defaults
-- Implement mutual TLS optionally (client cert/key config + server-side client cert verification + explicit trust policy) without breaking server-auth-only workflows
-- Verify TLS behavior under asynchronous cancellation, timeouts, connection closure
-- Document certificate validation policy; add focused test only for new capability
+Stage 8 (cross-platform portability):
+- Audit platform-specific code (socket_posix.c, socket_windows.c, TLS, UDP/relay, file ops)
+- Fix obvious Windows/macOS portability issues (headers, types, functions, SOCKET/int conversions, inet_ntop sizes, rename/stat)
+- Use available cross-compilers/runners if present (e.g., mingw, clang) to compile-check; update platform verification matrix honestly (CONFIGURED/BUILT/TESTED/FUNCTIONALLY VERIFIED/NOT VERIFIED)
+- Do NOT claim support for platforms not actually built/tested
+- Record findings in docs/PLATFORM_SUPPORT.md (create if absent) and .circular/STATE.md
 
-## Files Modified in Stage 6 (committed)
-- `include/secnet/secnet.h` — relay API
-- `src/core/relay.c` — pairing relay implementation (new)
-- `src/core/context.c` — relay cleanup
-- `src/internal/secnet_internal.h` — relay structs/list
-- `CMakeLists.txt` — relay source + `secnet_relay_tests`
-- `tests/unit/test_relay.c` — loopback relay test (new)
-- `.circular/DECISIONS.md` — D-001 NAT/relay boundary (new)
+## Files Modified in Stage 7 (committed)
+- `include/secnet/secnet.h` — secnet_tls_config_t require_client_cert/pinned_fingerprint; secnet_connection_tls_peer_fingerprint
+- `src/transport/tls.c` — mTLS config, fingerprint capture/pin enforcement, stub
+- `src/internal/secnet_tls_internal.h` — fingerprint prototype
+- `src/transport/connection.c` — fingerprint wrapper
+- `tests/certs/gen_certs.sh` — client cert generation
+- `CMakeLists.txt` — mtls test target
+- `tests/unit/test_mtls.c` — mTLS/fingerprint tests (new)
 
 ## Build Directory / Commands
 - **Build**: `build/`
@@ -53,15 +55,15 @@ Stage 7 (TLS hardening):
 - **GCC**: 15.2.0
 
 ## Last Successful Build / Test
-- **Main Build**: PASS; CTest 10/10 PASS (adds relay_tests)
-- **ASan/UBSan**: PASS 10/10, no leaks
-- **TLS-off Build**: PASS 6/6 (transfer/file tests excluded when TLS off)
+- **Main Build**: PASS; CTest 11/11 PASS (adds mtls_tests)
+- **ASan/UBSan**: PASS 11/11, no leaks
+- **TLS-off Build**: PASS 6/6 (transfer/file/mtls tests excluded when TLS off)
 
 ## Known Failures / Limitations
 - Windows: NOT TESTED (socket_windows.c exists but not compiled/verified)
 - macOS / Android / iOS: NOT TESTED
 - Real LAN/Internet networking: NOT TESTED
-- Mutual TLS: NOT IMPLEMENTED
+- Mutual TLS: IMPLEMENTED optional (client certs + server require_client_cert + fingerprint pinning), loopback-verified
 - Thread-safety contract: NOT ESTABLISHED (tests fork separate processes, not threads)
 - TSan: NOT TESTED
 - Transfer: no loss/duplicate/resume recovery yet; synchronous ACK-per-chunk requires concurrent sender/receiver (as a receiver process/thread), documented behavior
@@ -85,6 +87,7 @@ Stage 7 (TLS hardening):
 13. File protocol flags META 0x03, RESUME 0x04, DATA 0x05, FIN 0x06, ERR 0x07; relative offsets are absolute file offsets; receiver writes `<dest>.part` then renames; never overwrites; filename must have no path separators
 14. Discovery uses IPv4 UDP broadcast on configurable port, message "SNPD" ver+flags+service_port+name; discovery is NOT authentication
 15. Relay forwards opaque bytes between two halves paired by room id after "SNRL"+len+room handshake; TLS stays end-to-end; no plaintext access
+16. mTLS: client cert_key optional in client mode; server require_client_cert=1 requires CA and sets SSL_VERIFY_FAIL_IF_NO_PEER_CERT; fingerprint = lowercase hex SHA-256 of peer leaf cert; pin mismatch -> SECNET_ERR_AUTH
 
 ## Decisions Open
 1. Thread-safety model (single-threaded Context vs per-Connection locks)
@@ -94,7 +97,7 @@ Stage 7 (TLS hardening):
 5. Async vs blocking file/discovery APIs
 
 ## Next Exact Implementation Action
-Begin Stage 7: review src/transport/tls.c + public TLS config; add optional client certificate (mTLS) fields and server verify policy, default remains server-auth; add targeted test; verify timeout/cancel/close behavior.
+Begin Stage 8: audit portability, attempt cross-compile checks with available toolchains, fix real portability defects, document platform verification status.
 
 ## Next Exact Verification Command
 ```bash
@@ -102,7 +105,7 @@ cmake --build build && ctest --test-dir build --output-on-failure
 ```
 
 ## Next Git Operation
-After Stage 7 verification: update `.circular/*`, `git add -A && git commit -m "Stage 7: TLS Completion and Security Hardening" && git push origin main`, then verify `git log origin/main -1`.
+After Stage 8 verification: update `.circular/*`, `git add -A && git commit -m "Stage 8: Cross-Platform Portability" && git push origin main`, then verify `git log origin/main -1`.
 
 ## Unfinished/Uncommitted Changes
-None after Stage 6 commit (working tree clean). Check `git status` first if resuming.
+None after Stage 7 commit (working tree clean). Check `git status` first if resuming.

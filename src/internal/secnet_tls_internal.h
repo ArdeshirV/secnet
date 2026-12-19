@@ -16,5 +16,7 @@ secnet_status_t secnet_tls_shutdown_step(secnet_connection_t *conn, int *done);
 int secnet_tls_is_established(const secnet_connection_t *conn);
 int secnet_tls_needs_read(secnet_connection_t *conn);
 int secnet_tls_wants_write(secnet_connection_t *conn);
+secnet_status_t secnet_tls_peer_fingerprint(const secnet_connection_t *conn,
+                                            char *out_hex, size_t out_cap);
 
 #endif

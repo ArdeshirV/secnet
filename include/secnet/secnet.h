@@ -188,6 +188,11 @@ typedef struct secnet_tls_config {
     const char *server_name;
     uint32_t handshake_timeout_ms;
     uint32_t shutdown_timeout_ms;
+    /* Optional mutual TLS: server verifies client certs when set. */
+    int require_client_cert;
+    /* Client mode: cert_file/key_file are presented as client certificate. */
+    /* Optional certificate fingerprint pinning (SHA-256 hex, lowercase). */
+    const char *pinned_fingerprint;
 } secnet_tls_config_t;
 
 SECNET_API void secnet_tls_config_init(secnet_tls_config_t *config);
@@ -207,6 +212,8 @@ SECNET_API secnet_status_t secnet_connection_shutdown_tls(secnet_connection_t *c
                                                           void *user_data,
                                                           secnet_operation_t **out_op);
 SECNET_API int secnet_connection_tls_established(const secnet_connection_t *conn);
+SECNET_API secnet_status_t secnet_connection_tls_peer_fingerprint(const secnet_connection_t *conn,
+                                                                    char *out_hex, size_t out_cap);
 
 typedef enum secnet_peer_state {
     SECNET_PEER_DISCONNECTED = 0,

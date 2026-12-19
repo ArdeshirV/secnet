@@ -841,6 +841,14 @@ secnet_status_t secnet_connection_shutdown_tls(secnet_connection_t *conn,
     return SECNET_OK;
 }
 
+secnet_status_t secnet_connection_tls_peer_fingerprint(const secnet_connection_t *conn,
+                                                        char *out_hex, size_t out_cap) {
+    if (conn == NULL || conn->magic != SECNET_CONN_MAGIC) {
+        return SECNET_ERR_INVALID_ARGUMENT;
+    }
+    return secnet_tls_peer_fingerprint(conn, out_hex, out_cap);
+}
+
 int secnet_connection_tls_established(const secnet_connection_t *conn) {
     if (conn == NULL || conn->magic != SECNET_CONN_MAGIC) {
         return 0;

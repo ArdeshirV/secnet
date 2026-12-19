@@ -88,3 +88,10 @@ Windows/macOS/mobile; network operations (none implemented); threads/concurrency
 - TLS-off: PASS 6/6.
 - Coverage: two clients connect to relay with same room, handshake+pairing, bidirectional opaque forwarding ("hello-relay" and "back").
 - Limitations: relay is unauthenticated pairing-only boundary; STUN/ICE/TURN deferred (see .circular/DECISIONS.md); real WAN/NAT not verified.
+
+## T0-13 TLS Hardening / mTLS (Stage 7, 2026-12-19)
+- Command: ctest --test-dir build --output-on-failure -> PASS 11/11 (adds mtls_tests).
+- ASan/UBSan: PASS 11/11, no leaks.
+- TLS-off: PASS 6/6.
+- Coverage: mTLS handshake with client cert; SHA-256 peer fingerprint extraction + pin match; pin mismatch -> client SECNET_ERR_AUTH; server require_client_cert with no client cert -> server handshake fails (client may see completed per TLS 1.3 alert timing); legacy server-auth handshake unaffected; invalid pin/require_client_cert config rejection.
+- Note: TLS 1.3 semantics — the enforcing side reports failure while the other side may report success before close; documented behavior.

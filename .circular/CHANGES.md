@@ -52,3 +52,11 @@
 - Added relay registry + cleanup (ctx->relays).
 - Added tests/unit/test_relay.c: two relay clients in same room exchange bytes in both directions through relay loopback.
 - Added .circular/DECISIONS.md with D-001 documenting NAT/relay boundary and deferred STUN/ICE/TURN.
+
+- Stage 7: TLS hardening + optional mutual TLS:
+  - Extended secnet_tls_config_t with require_client_cert and pinned_fingerprint (SHA-256 hex, lowercase, 64 chars).
+  - Client mode accepts optional cert_file/key_file to present client certificate; validates cert/key pair.
+  - Server mode with require_client_cert loads ca_file/ca_path and sets SSL_VERIFY_PEER|SSL_VERIFY_FAIL_IF_NO_PEER_CERT; otherwise unchanged SSL_VERIFY_NONE behavior (backward compatible).
+  - Certificate fingerprint: SHA-256 of peer certificate captured on handshake completion; optional pin comparison enforced on handshake (mismatch -> SECNET_ERR_AUTH); exposed via secnet_connection_tls_peer_fingerprint.
+  - tests/certs/gen_certs.sh generates client.pem/client.key (clientAuth EKU).
+  - Added tests/unit/test_mtls.c: valid mTLS handshake, fingerprint match/mismatch, server-requires-cert with no client cert fails server side, backward-compatible no-client-cert handshake, invalid pin/config rejection.
