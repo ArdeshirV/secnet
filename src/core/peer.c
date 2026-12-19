@@ -283,12 +283,27 @@ void secnet_session_destroy_internal(secnet_session_t *session) {
 }
 
 secnet_status_t secnet_session_destroy(secnet_session_t *session) {
+    secnet_transfer_t *t;
+    secnet_file_transfer_t *f;
+
     if (session == NULL || session->magic != SECNET_SESSION_MAGIC) {
         return SECNET_ERR_INVALID_ARGUMENT;
     }
     if (session->state == SECNET_SESSION_ESTABLISHING ||
         session->state == SECNET_SESSION_CLOSING) {
         return SECNET_ERR_INVALID_STATE;
+    }
+    if (session->ctx != NULL) {
+        for (t = session->ctx->transfers; t != NULL; t = t->next) {
+            if (t->session == session) {
+                return SECNET_ERR_INVALID_STATE;
+            }
+        }
+        for (f = session->ctx->file_transfers; f != NULL; f = f->next) {
+            if (f->session == session) {
+                return SECNET_ERR_INVALID_STATE;
+            }
+        }
     }
     secnet_session_destroy_internal(session);
     return SECNET_OK;

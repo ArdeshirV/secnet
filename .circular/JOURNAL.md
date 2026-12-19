@@ -125,3 +125,9 @@
 - Found secnet_session_close set CLOSING but never transitioned to CLOSED; added session_close_cb wrapper completing transition and invoking caller callback.
 - Found peer_destroy could leave session->peer dangling and could free a peer while a handshake op still referenced its session; added guard and session cleanup.
 - Added test_session_close.c; verified 12/12 main, 12/12 ASan/UBSan, 6/6 TLS-off.
+
+## 2026-12-19 — Post-Stage-10: Connection close and transfer/session reference safety
+- Fixed peer->conn dangling after secnet_connection_close; peers are marked disconnected.
+- Added NULL guard for op callbacks in connection close.
+- Guarded session_destroy while transfers/file transfers reference the session.
+- Verified 12/12 main, 12/12 ASan/UBSan, 6/6 TLS-off.

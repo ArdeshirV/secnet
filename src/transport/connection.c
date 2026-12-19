@@ -866,6 +866,21 @@ void secnet_connection_close(secnet_connection_t *conn) {
     conn->ops_head = NULL;
     conn->ops_tail = NULL;
     conn->queued_bytes = 0;
+    {
+        secnet_context_t *ctx = conn->ctx;
+        if (ctx != NULL) {
+            secnet_peer_t *peer = ctx->peers;
+            while (peer != NULL) {
+                if (peer->conn == conn) {
+                    peer->conn = NULL;
+                    peer->state = SECNET_PEER_DISCONNECTED;
+                    peer->authenticated = 0;
+                    peer->cert_fingerprint[0] = '\0';
+                }
+                peer = peer->next;
+            }
+        }
+    }
     secnet_conn_unregister(conn);
     secnet_tls_conn_free(conn);
     if (conn->sock != SECNET_INVALID_SOCKET) {
@@ -883,7 +898,9 @@ void secnet_connection_close(secnet_connection_t *conn) {
         ops->next = NULL;
         free(ops->data);
         free(ops);
-        cb(ud, SECNET_ERR_INVALID_STATE, 0);
+        if (cb != NULL) {
+            cb(ud, SECNET_ERR_INVALID_STATE, 0);
+        }
         ops = next;
     }
     free(conn);

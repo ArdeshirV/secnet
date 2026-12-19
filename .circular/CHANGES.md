@@ -85,3 +85,8 @@
   - secnet_session_destroy rejects CLOSING sessions (in addition to ESTABLISHING) to avoid dangling close callbacks; context teardown force-destroys sessions via secnet_session_destroy_internal.
   - secnet_peer_destroy rejects destruction while a session referencing the peer is ESTABLISHING/CLOSING, and removes any remaining sessions referencing the peer to prevent dangling session->peer pointers.
   - Added tests/unit/test_session_close.c verifying close state transition, double-destroy rejection, and peer/session cleanup.
+
+- Additional lifecycle fixes:
+  - secnet_connection_close now detaches any peers referencing the connection (peer->conn=NULL, DISCONNECTED, clears auth/fingerprint) before freeing, avoiding dangling peer->conn handles.
+  - secnet_connection_close NULL-guards queued op callbacks.
+  - secnet_session_destroy refuses while any transfer or file transfer still references the session, preventing dangling session pointers.

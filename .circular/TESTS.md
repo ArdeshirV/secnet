@@ -123,3 +123,6 @@ Windows/macOS/mobile; network operations (none implemented); threads/concurrency
 - ASan/UBSan: PASS 12/12.
 - TLS-off: PASS 6/6.
 - Coverage: ESTABLISHED sessions close via TLS shutdown (both sides CLOSED after callback), destroy rejected while CLOSING/ESTABLISHING, peer destroy with session cleanup.
+
+## T0-18 Reference-safety fixes (post-Stage-10)
+- Main 12/12 PASS; ASan/UBSan 12/12 PASS; TLS-off 6/6 PASS.
