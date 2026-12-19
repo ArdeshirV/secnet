@@ -11,8 +11,11 @@ Independent C11 networking library (status: **0.1.0, foundation only**).
 - CMake static + shared library targets and install rules
 - Unit test executable registered with CTest
 
+- POSIX non-blocking TCP transport (IPv4/IPv6, connect/listen/accept, partial send/recv, timeouts) and Windows Winsock implementation (Windows NOT_TESTED)
+- Generic 8-byte frame header encode/decode with version and 64 MiB hard payload limit (`secnet_frame_encode`/`secnet_frame_decode`)
+
 ## Not yet implemented
-TCP/TLS transport, discovery, peer/session management, data/file transfer, relay/NAT traversal, threading/asynchronous I/O, platform abstraction, Windows/macOS/mobile verification. See `ROADMAP.md`.
+TLS secure transport, discovery, peer/session management, framed stream/message API, data/file transfer, relay/NAT traversal, asynchronous event loop/thread-safety, macOS/mobile verification. TCP API is synchronous and contexts are not thread-safe. See `ROADMAP.md`.
 
 ## Build
 
