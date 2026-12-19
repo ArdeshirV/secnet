@@ -1,0 +1,27 @@
+# Platform Support
+
+Status of libsecnet 0.1.0 (unreleased) per platform. No platform is claimed
+supported beyond the evidence recorded here.
+
+| Platform | Configured | Built | Tested | Functionally Verified | Notes |
+|---|---|---|---|---|---|
+| Linux x86_64 | YES | YES | YES | YES | Primary development platform. GCC 15.2.0, CMake 4.2.3, OpenSSL 3.5.5. Full CTest suite passes with TLS on/off and ASan/UBSan. |
+| Linux aarch64 | YES (cross) | YES (cross, TLS off) | NO | NOT VERIFIED | Cross-compiled with `aarch64-linux-gnu-gcc`; no runtime execution. |
+| Windows x86_64 (MinGW) | YES (cross) | YES (cross, TLS off) | NO | NOT VERIFIED | Cross-compiled with `x86_64-w64-mingw32-gcc` via CMake toolchain; `ws2_32` linked on library targets. OpenSSL 3 for MinGW not available on build host, so TLS build is NOT VERIFIED. No Windows runtime execution. |
+| macOS | NO | NO | NO | NOT VERIFIED | POSIX socket layer made portable (`SO_NOSIGPIPE` / `MSG_NOSIGNAL` fallback), but not built or tested on macOS. |
+| Android | NO | NO | NO | NOT VERIFIED | Not attempted; requires NDK toolchain and Android app harness. |
+| iOS | NO | NO | NO | NOT VERIFIED | Not attempted; requires Xcode toolchain and device/simulator harness. |
+
+## Portability notes
+- `src/transport/socket_posix.c` is POSIX-only (`poll`, `fcntl`, `getaddrinfo`), expected to work on Linux/macOS/BSD. SIGPIPE is suppressed via `MSG_NOSIGNAL` when available, otherwise `SO_NOSIGPIPE` on sockets created by the socket layer.
+- `src/transport/socket_windows.c` implements the Winsock layer (non-blocking `select`, Winsock startup/cleanup, UDP helpers). It compiles and links under MinGW cross-compilation; runtime behavior is NOT TESTED.
+- `src/core/file.c` uses `fopen/rename/stat` and `_fseeki64`/`_ftelli64` on Windows; compiled under MinGW, not runtime-tested.
+- `src/transport/tls.c` uses OpenSSL 3 API; cross-platform if OpenSSL 3 is available for the target.
+- No threading primitives are used; the library contract is single-threaded per Context (tests use processes, not threads).
+
+## How to verify on a new platform
+```sh
+cmake -S . -B build && cmake --build build
+ctest --test-dir build --output-on-failure
+```
+TLS-off build: add `-DSECNET_WITH_TLS=OFF`. Sanitizer build: add `-DSECNET_ENABLE_SANITIZERS=ON` (GCC/Clang).

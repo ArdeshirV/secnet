@@ -95,3 +95,11 @@ Windows/macOS/mobile; network operations (none implemented); threads/concurrency
 - TLS-off: PASS 6/6.
 - Coverage: mTLS handshake with client cert; SHA-256 peer fingerprint extraction + pin match; pin mismatch -> client SECNET_ERR_AUTH; server require_client_cert with no client cert -> server handshake fails (client may see completed per TLS 1.3 alert timing); legacy server-auth handshake unaffected; invalid pin/require_client_cert config rejection.
 - Note: TLS 1.3 semantics — the enforcing side reports failure while the other side may report success before close; documented behavior.
+
+## T0-14 Cross-Platform Portability (Stage 8, 2026-12-19)
+- Linux main: PASS 11/11; ASan/UBSan PASS 11/11; TLS-off PASS 6/6.
+- Windows cross (x86_64-w64-mingw32-gcc, SECNET_WITH_TLS=OFF, tests off): CONFIGURED+BUILT (libsecnet.a + libsecnet.dll); NOT TESTED (no runtime).
+- Windows MinGW source compile all core/transport .c with -Werror (no TLS): PASS.
+- Windows TLS compile: NOT VERIFIED (no MinGW OpenSSL 3 headers on host).
+- Linux aarch64 cross (aarch64-linux-gnu-gcc, TLS off, tests off): CONFIGURED+BUILT; NOT TESTED.
+- macOS/Android/iOS: NOT VERIFIED.

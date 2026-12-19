@@ -60,3 +60,10 @@
   - Certificate fingerprint: SHA-256 of peer certificate captured on handshake completion; optional pin comparison enforced on handshake (mismatch -> SECNET_ERR_AUTH); exposed via secnet_connection_tls_peer_fingerprint.
   - tests/certs/gen_certs.sh generates client.pem/client.key (clientAuth EKU).
   - Added tests/unit/test_mtls.c: valid mTLS handshake, fingerprint match/mismatch, server-requires-cert with no client cert fails server side, backward-compatible no-client-cert handshake, invalid pin/config rejection.
+
+- Stage 8: Cross-platform portability:
+  - CMake now links ws2_32 PUBLIC on secnet and secnet_shared under WIN32 (fixed Windows DLL link failure).
+  - socket_posix.c: uses MSG_NOSIGNAL when available else 0, and sets SO_NOSIGPIPE when available (macOS/BSD) to prevent SIGPIPE.
+  - Cross-compiled Windows x86_64 (MinGW, TLS off) static+shared OK; aarch64 Linux (TLS off) static+shared OK; full non-TLS sources compile clean under MinGW with -Wall -Wextra -Wpedantic -Werror.
+  - Added docs/PLATFORM_SUPPORT.md with honest CONFIGURED/BUILT/TESTED/VERIFIED status matrix.
+  - Windows OpenSSL 3 headers unavailable on build host => Windows TLS build NOT VERIFIED.

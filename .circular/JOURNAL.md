@@ -101,3 +101,10 @@
 - Test certs now include client.pem/client.key; added test_mtls.c (5 scenarios).
 - Verified: 11/11 main, 11/11 ASan/UBSan, 6/6 TLS-off.
 - Limitation: TLS 1.3 alert timing means the non-enforcing peer may complete its handshake; enforcement side fails reliably.
+
+## 2026-12-19 — Stage 8: Cross-Platform Portability (T-016)
+- Found and fixed Windows link defect: library targets missed PUBLIC ws2_32 (DLL link failed with undefined __imp_closesocket).
+- Made POSIX socket layer macOS/BSD-safe: guarded MSG_NOSIGNAL and set SO_NOSIGPIPE where available.
+- Verified cross-compilation: MinGW Windows x86_64 (TLS off) and aarch64 Linux (TLS off) build static+shared cleanly.
+- Documented platform status matrix in docs/PLATFORM_SUPPORT.md; no unverified platform claimed.
+- Linux full suite still 11/11 PASS.

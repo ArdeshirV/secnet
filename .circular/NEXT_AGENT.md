@@ -6,7 +6,7 @@
 - **Primary Branch**: `main`
 - **Remote**: `origin` → `https://github.com/ArdeshirV/secnet.git`
 - **Current Version**: `0.1.0` (UNRELEASED)
-- **Latest Verified Commit**: Stage 7 commit (see `git log -1`; parent was `a402bc4`).
+- **Latest Verified Commit**: Stage 8 commit (see `git log -1`; parent was `b349145`).
 
 ## Milestone Status
 - **M0 Foundation**: COMPLETE
@@ -21,26 +21,23 @@
 - **Stage 5 T-014 LAN Discovery**: COMPLETE (IPv4 broadcast SNPD discovery, loopback-verified, TTL/dedupe)
 - **Stage 6 T-015 Relay Readiness**: COMPLETE (opaque room-pairing relay preserving end-to-end TLS; STUN/ICE/TURN deferred, DECISIONS.md D-001)
 - **Stage 7 TLS Hardening**: COMPLETE (optional mTLS, client certs, require_client_cert, SHA-256 fingerprint extraction + pinning)
+- **Stage 8 Cross-Platform Portability**: COMPLETE (Windows ws2_32 link fix, macOS SIGPIPE portability, MinGW + aarch64 cross-builds TLS-off, docs/PLATFORM_SUPPORT.md)
 
 ## Current Stage
-**Stage 8 — Cross-Platform Portability** (next)
+**Stage 9 — Public API and Integration Readiness** (next)
 
 ## Active Implementation Task
-Stage 8 (cross-platform portability):
-- Audit platform-specific code (socket_posix.c, socket_windows.c, TLS, UDP/relay, file ops)
-- Fix obvious Windows/macOS portability issues (headers, types, functions, SOCKET/int conversions, inet_ntop sizes, rename/stat)
-- Use available cross-compilers/runners if present (e.g., mingw, clang) to compile-check; update platform verification matrix honestly (CONFIGURED/BUILT/TESTED/FUNCTIONALLY VERIFIED/NOT VERIFIED)
-- Do NOT claim support for platforms not actually built/tested
-- Record findings in docs/PLATFORM_SUPPORT.md (create if absent) and .circular/STATE.md
+Stage 9 (public API & integration readiness):
+- Audit public header: naming, opaque handles, error codes, version info, callback signatures, ownership, threading contract docs
+- Add practical examples (context, TLS, listener, accept, connect, session, send/recv, file transfer, cancel, shutdown) using only public API
+- Create independent external consumer example that links against installed library (find_package(secnet) or secnet::secnet) and performs real secure connection + data transfer
+- Verify install + external consumer build/run; document threading contract (single-threaded per Context, callbacks run on caller thread)
+- Ensure examples do not require private headers
 
-## Files Modified in Stage 7 (committed)
-- `include/secnet/secnet.h` — secnet_tls_config_t require_client_cert/pinned_fingerprint; secnet_connection_tls_peer_fingerprint
-- `src/transport/tls.c` — mTLS config, fingerprint capture/pin enforcement, stub
-- `src/internal/secnet_tls_internal.h` — fingerprint prototype
-- `src/transport/connection.c` — fingerprint wrapper
-- `tests/certs/gen_certs.sh` — client cert generation
-- `CMakeLists.txt` — mtls test target
-- `tests/unit/test_mtls.c` — mTLS/fingerprint tests (new)
+## Files Modified in Stage 8 (committed)
+- `CMakeLists.txt` — ws2_32 PUBLIC link for Windows library targets
+- `src/transport/socket_posix.c` — MSG_NOSIGNAL guard + SO_NOSIGPIPE
+- `docs/PLATFORM_SUPPORT.md` — platform verification matrix (new)
 
 ## Build Directory / Commands
 - **Build**: `build/`
@@ -55,13 +52,13 @@ Stage 8 (cross-platform portability):
 - **GCC**: 15.2.0
 
 ## Last Successful Build / Test
-- **Main Build**: PASS; CTest 11/11 PASS (adds mtls_tests)
+- **Main Build**: PASS; CTest 11/11 PASS
 - **ASan/UBSan**: PASS 11/11, no leaks
-- **TLS-off Build**: PASS 6/6 (transfer/file/mtls tests excluded when TLS off)
+- **TLS-off Build**: PASS 6/6
+- **Cross-builds**: MinGW Windows x86_64 (TLS off) PASS; aarch64 Linux (TLS off) PASS
 
 ## Known Failures / Limitations
-- Windows: NOT TESTED (socket_windows.c exists but not compiled/verified)
-- macOS / Android / iOS: NOT TESTED
+- Platform status: see docs/PLATFORM_SUPPORT.md (Windows/aarch64 BUILT cross TLS-off only; macOS/Android/iOS NOT VERIFIED)
 - Real LAN/Internet networking: NOT TESTED
 - Mutual TLS: IMPLEMENTED optional (client certs + server require_client_cert + fingerprint pinning), loopback-verified
 - Thread-safety contract: NOT ESTABLISHED (tests fork separate processes, not threads)
@@ -97,7 +94,7 @@ Stage 8 (cross-platform portability):
 5. Async vs blocking file/discovery APIs
 
 ## Next Exact Implementation Action
-Begin Stage 8: audit portability, attempt cross-compile checks with available toolchains, fix real portability defects, document platform verification status.
+Begin Stage 9: create examples/ and an external consumer (examples/consumer/CMakeLists.txt with find_package(secnet)), verify cmake --install + consumer build/run, document thread/callback contract.
 
 ## Next Exact Verification Command
 ```bash
@@ -105,7 +102,7 @@ cmake --build build && ctest --test-dir build --output-on-failure
 ```
 
 ## Next Git Operation
-After Stage 8 verification: update `.circular/*`, `git add -A && git commit -m "Stage 8: Cross-Platform Portability" && git push origin main`, then verify `git log origin/main -1`.
+After Stage 9 verification: update `.circular/*`, `git add -A && git commit -m "Stage 9: Public API and Integration Readiness" && git push origin main`, then verify `git log origin/main -1`.
 
 ## Unfinished/Uncommitted Changes
-None after Stage 7 commit (working tree clean). Check `git status` first if resuming.
+None after Stage 8 commit (working tree clean). Check `git status` first if resuming.

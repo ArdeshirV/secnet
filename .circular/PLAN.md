@@ -24,7 +24,7 @@
 - [COMPLETED] T-013 File transfer (Stage 4): framed META/RESUME/DATA/FIN/ERR, safe names, no overwrite, .part resume, bounded chunks, forked TLS test VERIFIED.
 - [COMPLETED] T-014 LAN UDP discovery (Stage 5): IPv4 broadcast SNPD announcements, peer registry with TTL, callback, loopback test VERIFIED.
 - [COMPLETED] T-015 Relay readiness (Stage 6): opaque room-pairing relay, end-to-end TLS preserved, STUN/ICE/TURN deferred per DECISIONS.md D-001, loopback test VERIFIED.
-- [READY] T-016 Cross-platform portability (Stage 8).
+- [COMPLETED] T-016 Cross-platform portability (Stage 8): ws2_32 link fix, macOS SIGPIPE portability, MinGW + aarch64 cross-builds, docs/PLATFORM_SUPPORT.md VERIFIED/BUILT matrix.
 - [NOT_STARTED] T-017 Hardening: concurrency, stress, static analysis, dependency/security review (M10).
 - [NOT_STARTED] T-018 Release preparation (M11).
-- [NOT_STARTED] T-019 Public API documentation generation (Doxygen) and examples directory.
+- [READY] T-019 Public API + examples + external consumer (Stage 9).

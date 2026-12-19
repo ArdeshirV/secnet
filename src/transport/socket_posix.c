@@ -14,6 +14,12 @@
 #include <sys/types.h>
 #include <unistd.h>
 
+#if defined(MSG_NOSIGNAL)
+#define SECNET_SEND_FLAGS MSG_NOSIGNAL
+#else
+#define SECNET_SEND_FLAGS 0
+#endif
+
 int secnet_net_init(void) { return 0; }
 void secnet_net_cleanup(void) {}
 
@@ -27,7 +33,16 @@ static secnet_status_t set_nonblocking(secnet_socket_t sock, int enable) {
     } else {
         flags &= ~O_NONBLOCK;
     }
-    return fcntl(sock, F_SETFL, flags) < 0 ? SECNET_ERR_IO : SECNET_OK;
+    if (fcntl(sock, F_SETFL, flags) < 0) {
+        return SECNET_ERR_IO;
+    }
+#ifdef SO_NOSIGPIPE
+    {
+        int one = 1;
+        (void)setsockopt(sock, SOL_SOCKET, SO_NOSIGPIPE, &one, sizeof(one));
+    }
+#endif
+    return SECNET_OK;
 }
 
 static int wait_fd(secnet_socket_t sock, short events, uint32_t timeout_ms, short *revents) {
@@ -231,7 +246,7 @@ secnet_status_t secnet_sock_send_try(secnet_socket_t sock, const void *data,
         return SECNET_ERR_INVALID_ARGUMENT;
     }
     while (sent < len) {
-        ssize_t n = send(sock, ptr + sent, len - sent, MSG_NOSIGNAL);
+        ssize_t n = send(sock, ptr + sent, len - sent, SECNET_SEND_FLAGS);
         if (n > 0) {
             sent += (size_t)n;
             continue;
@@ -286,7 +301,7 @@ secnet_status_t secnet_sock_send(secnet_socket_t sock, const void *data,
         return SECNET_ERR_INVALID_ARGUMENT;
     }
     while (sent < len) {
-        ssize_t n = send(sock, ptr + sent, len - sent, MSG_NOSIGNAL);
+        ssize_t n = send(sock, ptr + sent, len - sent, SECNET_SEND_FLAGS);
         if (n > 0) {
             sent += (size_t)n;
             continue;
