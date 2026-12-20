@@ -18,7 +18,7 @@ Independent C11 networking library (status: **0.2.10** — first release).
 - Relay readiness (`src/core/relay.c`): opaque room-pairing relay that forwards encrypted bytes only; TLS remains end-to-end. STUN/ICE/TURN deferred (see `.circular/DECISIONS.md` D-001).
 
 ## Documentation
-- `docs/PROTOCOL.md` (wire formats: file SHA-256 FIN, relay auth, transfer, discovery)
+- `docs/PROTOCOL.md` (wire formats), `docs/CLI_REFERENCE.md`, `docs/TROUBLESHOOTING.md`
 
 ## Command-line tool
 Building the project produces `secnet` (also installed to `bin/`):

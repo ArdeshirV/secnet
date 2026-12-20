@@ -215,3 +215,5 @@
 - CLI signal responsiveness: `secnet listen` accept loop now polls in 200 ms slices and exits cleanly (exit 0) on SIGINT/SIGTERM instead of blocking for the full --seconds timeout. Local monotonic clock helper (GetTickCount64 on Windows).
 
 - Concurrency guard: a session now allows only one active transfer or file transfer at a time (`secnet_session_is_busy`); creating a second active transfer returns SECNET_ERR_INVALID_STATE, preventing interleaved frames on one session. Completed/failed/cancelled transfers do not block new ones. Regression assert in transfer_tests.
+
+- Docs: added docs/CLI_REFERENCE.md (all commands, options, exit codes, secret hygiene, examples) and docs/TROUBLESHOOTING.md; README doc index updated.
