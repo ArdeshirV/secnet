@@ -241,3 +241,5 @@
 - Transfer lifecycle: secnet_transfer_send/recv now mark the transfer FAILED (and report progress) when the session/connection is no longer established, instead of returning INVALID_STATE while leaving the old state. Asserted in transfer_tests (connection closed with an unfinished receiver transfer -> FAILED).
 
 - File-transfer lifecycle: secnet_file_run now marks the descriptor failed when the session is not ESTABLISHED or the connection is unavailable (previously returned INVALID_STATE leaving terminal state unset). secnet_file_cancel rejects completed/failed descriptors (SECNET_ERR_INVALID_STATE) and is idempotent when already cancelled.
+
+- Added .circular/RELEASES.md (release ledger v0.1.0..v0.2.20) and .circular/context.json (machine-readable state for handoff).

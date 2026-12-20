@@ -1,0 +1,28 @@
+# Releases
+
+All releases published as source only (no platform binaries). Every tag annotated and pushed to `origin`.
+
+| Version | Tag | Highlights |
+|---|---|---|
+| 0.1.0 | v0.1.0 | First release: TCP, framing, async runtime, TLS 1.3, peer/session, transfer, file transfer, discovery, relay, CLI-less library |
+| 0.1.1 | v0.1.1 | SIGPIPE fix in TLS writes; atomic link()-based file publish; peer-destroy guard |
+| 0.2.0 | v0.2.0 | File SHA-256 integrity + pin; authenticated relay rooms (HMAC); secnet CLI; pure-C hash fallback; ABI 2 |
+| 0.2.1 | v0.2.1 | Messaging API (flag 0x10); CLI relay path; Circular inventory records |
+| 0.2.2 | v0.2.2 | Poll wait-set cap fix; corrupt .part cleanup; RFC2104 long-key HMAC; CLI --expect-message; resume/throughput validation |
+| 0.2.3 | v0.2.3 | Relay unpaired-half 30s expiry; install docs into share/doc |
+| 0.2.4 | v0.2.4 | Dynamic pollfd/WSAPOLLFD wait set (up to 4096) |
+| 0.2.5 | v0.2.5 | Strict CLI numeric validation; file read-error check |
+| 0.2.6 | v0.2.6 | POSIX file receive symlink/TOCTOU hardening (openat O_NOFOLLOW, fstatat, linkat) |
+| 0.2.7 | v0.2.7 | CLI --auth-env/--relay-auth-env secret hygiene |
+| 0.2.8 | v0.2.8 | Frame desync fail-closed (SECNET_CONN_FAILED); frame_errors_tests |
+| 0.2.9 | v0.2.9 | CLI listen SIGINT/SIGTERM responsiveness; portable clock |
+| 0.2.10 | v0.2.10 | One active transfer per session guard |
+| 0.2.11 | v0.2.11 | Connection close transitions sessions to CLOSED |
+| 0.2.12 | v0.2.12 | peer_set_connection context check + dead-connection replacement |
+| 0.2.13 | v0.2.13 | CLI discover prints each peer once |
+| 0.2.14 | v0.2.14 | Relay multi-pair isolation validation |
+| 0.2.15 | v0.2.15 | Discovery poll wait bounded by announce schedule |
+| 0.2.16 | v0.2.16 | Relay capacity (max_pairs) enforcement validation |
+| 0.2.18 | v0.2.18 | Relay backpressure + ordered drain validation |
+| 0.2.19 | v0.2.19 | Unfinished transfer -> FAILED on lost connection/session |
+| 0.2.20 | v0.2.20 | File-transfer terminal state hardening (failure marking, cancel semantics) |
