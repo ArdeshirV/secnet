@@ -187,3 +187,8 @@
 - Added public messaging API: secnet_connection_send_message/recv_message (flag 0x10), used by CLI and tests; docs updated (API_SPECIFICATION, PROTOCOL, README).
 
 - Release 0.2.1: version bump across header/CMake/pkg-config/docs; includes messaging API, CLI relay path, inventory records.
+
+- Defect fixes (permanent cycle):
+  - secnet_context_poll no longer caps wait set at 64 sockets; allocates up to ctx->config.max_connections (max 4096) so wakeups work when max_connections > 64.
+  - Receiver removes corrupt .part on SHA-256/pin integrity failure so a retry does not resume corrupted bytes (file_tests asserts no pin.bin/.part remains).
+  - Pure-C HMAC-SHA256 fallback now hashes keys longer than the 64-byte block per RFC 2104 (matches OpenSSL/hashlib vector 4444a626...).

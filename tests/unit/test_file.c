@@ -339,6 +339,15 @@ int main(int argc, char **argv) {
     snprintf(check_path, sizeof(check_path), "%s/resume.bin", recv_dir);
     verify_pattern_file(check_path, 1024);
 
+    {
+        char pp[768];
+        struct stat stbuf;
+        snprintf(pp, sizeof(pp), "%s/pin.bin.part", recv_dir);
+        assert(stat(pp, &stbuf) != 0);
+        snprintf(pp, sizeof(pp), "%s/pin.bin", recv_dir);
+        assert(stat(pp, &stbuf) != 0);
+    }
+
     assert(waitpid(pid, &status, 0) == pid);
     assert(WIFEXITED(status) && WEXITSTATUS(status) == 0);
 

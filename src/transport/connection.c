@@ -772,8 +772,9 @@ secnet_status_t secnet_context_poll(secnet_context_t *ctx, uint32_t timeout_ms) 
     }
     deadline = timeout_ms == 0 ? 0 : secnet_now_ms() + timeout_ms;
     for (;;) {
-        secnet_socket_t socks[64];
-        int want_write[64];
+        secnet_socket_t *socks = NULL;
+        int *want_write = NULL;
+        size_t cap;
         size_t count = 0;
         uint32_t wait_ms;
         int rc;
@@ -781,7 +782,18 @@ secnet_status_t secnet_context_poll(secnet_context_t *ctx, uint32_t timeout_ms) 
         if (poll_progress(ctx)) {
             return SECNET_OK;
         }
-        for (secnet_connection_t *conn = ctx->conns; conn != NULL && count < 64;
+        cap = ctx->config.max_connections;
+        if (cap == 0 || cap > 4096u) {
+            cap = 4096u;
+        }
+        socks = (secnet_socket_t *)calloc(cap, sizeof(*socks));
+        want_write = (int *)calloc(cap, sizeof(*want_write));
+        if (socks == NULL || want_write == NULL) {
+            free(socks);
+            free(want_write);
+            return SECNET_ERR_NOMEM;
+        }
+        for (secnet_connection_t *conn = ctx->conns; conn != NULL && count < cap;
              conn = conn->next) {
             if (conn->ops_head != NULL && conn->state == SECNET_CONN_OPEN) {
                 socks[count] = conn->sock;
@@ -790,16 +802,22 @@ secnet_status_t secnet_context_poll(secnet_context_t *ctx, uint32_t timeout_ms) 
             }
         }
         if (count == 0 || deadline == 0) {
+            free(socks);
+            free(want_write);
             return SECNET_OK;
         }
         {
             uint64_t now = secnet_now_ms();
             if (now >= deadline) {
+                free(socks);
+                free(want_write);
                 return SECNET_OK;
             }
             wait_ms = (uint32_t)(deadline - now);
         }
         rc = secnet_sock_wait_any(socks, want_write, count, wait_ms);
+        free(socks);
+        free(want_write);
         if (rc <= 0) {
             return SECNET_OK;
         }

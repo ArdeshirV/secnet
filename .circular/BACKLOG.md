@@ -20,3 +20,7 @@ Status: OPEN / INVESTIGATING / PLANNED / IMPLEMENTING / BLOCKED / FIXED / VERIFI
 | X-14 | No fuzzing / independent security audit | P2 | DEFERRED | Static analysis (GCC -fanalyzer, clang-tidy) and ASan/TSan clean; audit not performed |
 | X-15 | Discovery announcements unauthenticated | P2 | ACCEPTED/DOCUMENTED | By design; discovery is not authentication; TLS session still required |
 | X-16 | Slow-peer DoS bounded by timeouts | P3 | DOCUMENTED | Limits: connections/queue/frame/transfer/file/relay/discovery caps |
+
+| X-17 | poll wait set capped at 64 even when max_connections > 64 | P1 | VERIFIED | Fixed: dynamic wait set sized to max_connections (cap 4096) |
+| X-18 | Integrity failure left corrupt .part resumable | P1 | VERIFIED | Fixed: .part removed on integrity failure; asserted in file_tests |
+| X-19 | HMAC fallback rejected keys > 64 bytes (OpenSSL accepts) | P2 | VERIFIED | Fixed: RFC 2104 key hashing; vector verified |

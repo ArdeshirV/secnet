@@ -229,3 +229,8 @@ Windows/macOS/mobile; network operations (none implemented); threads/concurrency
 - Main 15/15 PASS; ASan/UBSan 15/15 PASS; TSan 15/15 PASS; TLS-off 6/6 PASS.
 - Install: bin/secnet 0.2.1, libsecnet.so.0.2.1, pkg-config 0.2.1; external consumer PASS.
 - MinGW Windows x86_64 (TLS off): BUILT; aarch64 Linux (TLS off): BUILT.
+
+## T0-38 Defect fixes: poll cap, corrupt part cleanup, long-key HMAC (2026-12-20)
+- Main 15/15 PASS; ASan/UBSan 15/15 PASS; TSan 15/15 PASS; TLS-off 6/6 PASS.
+- Long-key HMAC-SHA256 fallback matches Python hmac (b'A'*100, 'msg' -> 4444a6268d12b5d1...).
+- file_tests: pin mismatch leaves neither pin.bin nor pin.bin.part.

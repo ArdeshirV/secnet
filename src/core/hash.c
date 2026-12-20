@@ -201,11 +201,19 @@ secnet_status_t secnet_hmac_sha256(const void *key, size_t key_len,
     fallback_sha256_t s;
     size_t i;
 
-    if (key == NULL || data == NULL || out == NULL || key_len > 64) {
+    if (key == NULL || data == NULL || out == NULL) {
         return SECNET_ERR_INVALID_ARGUMENT;
     }
     memset(k, 0, sizeof(k));
-    memcpy(k, key, key_len);
+    if (key_len > 64) {
+        /* RFC 2104: hash keys longer than the block size first. */
+        fallback_sha256_t kh;
+        sha256_init(&kh);
+        sha256_update(&kh, key, key_len);
+        sha256_final(&kh, k);
+    } else {
+        memcpy(k, key, key_len);
+    }
     for (i = 0; i < 64; i++) {
         ipad[i] = (uint8_t)(k[i] ^ 0x36);
         opad[i] = (uint8_t)(k[i] ^ 0x5c);

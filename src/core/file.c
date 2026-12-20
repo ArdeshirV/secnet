@@ -620,6 +620,7 @@ static secnet_status_t receiver_run(secnet_file_transfer_t *ft) {
                  strcmp(fin_hex, ft->expected_sha256) != 0)) {
                 send_error(conn, SECNET_ERR_INTEGRITY, ft->timeout_ms);
                 fclose(fp);
+                (void)remove(temp); /* corrupt .part must not be resumed */
                 free(frame_buf);
                 free(dest);
                 free(temp);
