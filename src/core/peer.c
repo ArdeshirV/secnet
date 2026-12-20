@@ -141,7 +141,7 @@ secnet_status_t secnet_peer_create(secnet_context_t *ctx,
     }
     peer->magic = SECNET_PEER_MAGIC;
     peer->ctx = ctx;
-    strncpy(peer->peer_id, gen_peer_id(), sizeof(peer->peer_id) - 1);
+    snprintf(peer->peer_id, sizeof(peer->peer_id), "%s", gen_peer_id());
     peer->endpoint = *endpoint;
     peer->state = SECNET_PEER_DISCONNECTED;
     peer->authenticated = 0;
@@ -194,11 +194,13 @@ secnet_status_t secnet_peer_get_info(const secnet_peer_t *peer,
         out_info == NULL) {
         return SECNET_ERR_INVALID_ARGUMENT;
     }
-    strncpy(out_info->peer_id, peer->peer_id, sizeof(out_info->peer_id) - 1);
+    memset(out_info, 0, sizeof(*out_info));
+    snprintf(out_info->peer_id, sizeof(out_info->peer_id), "%s", peer->peer_id);
     out_info->endpoint = peer->endpoint;
     out_info->state = peer->state;
     out_info->authenticated = peer->authenticated;
-    strncpy(out_info->cert_fingerprint, peer->cert_fingerprint, sizeof(out_info->cert_fingerprint) - 1);
+    snprintf(out_info->cert_fingerprint, sizeof(out_info->cert_fingerprint), "%s",
+             peer->cert_fingerprint);
     return SECNET_OK;
 }
 

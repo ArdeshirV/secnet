@@ -139,3 +139,8 @@ Windows/macOS/mobile; network operations (none implemented); threads/concurrency
 - GCC -fanalyzer: clean on src/core/*.c, src/transport/{connection,frame,tls}.c (TLS on).
 - clang-tidy clang-analyzer/bugprone: no high-signal findings after fixes (style-only warnings remain: memcpy_s recommendations, signed bitwise on uint8_t, reserved _POSIX_C_SOURCE).
 - Main 12/12 PASS; ASan/UBSan 12/12 PASS; TLS-off 6/6 PASS.
+
+## T0-22 TSan + peer info truncation fix (post-Stage-10)
+- TSan build (-fsanitize=thread): PASS 12/12.
+- Main 12/12 PASS; ASan/UBSan 12/12 PASS; TLS-off 6/6 PASS.
+- Found and fixed strncpy non-termination in secnet_peer_get_info (cert_fingerprint 64 chars).

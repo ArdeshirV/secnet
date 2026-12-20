@@ -166,3 +166,7 @@
 - Ran GCC -fanalyzer across core+transport (clean) and clang-tidy clang-analyzer/bugprone; triaged findings.
 - Fixed integer widening in size math and short-read acceptance in file sender.
 - Verified 12/12 main, 12/12 ASan/UBSan, 6/6 TLS-off; clang-tidy re-run clean for high-signal checks.
+
+## 2026-12-19 — TSan verification and peer info null-termination fix
+- Ran tests under TSan: exposed strncpy missing NUL termination for 64-char cert_fingerprint in secnet_peer_get_info.
+- Fixed with memset+snprintf; all 12 tests pass under TSan, ASan/UBSan, main; TLS-off 6/6.

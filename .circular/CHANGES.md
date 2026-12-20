@@ -116,3 +116,6 @@
   - Fixed implicit unsigned-int multiplication widening in transfer/relay size computations.
   - File sender now rejects short reads (got != want) instead of silently shrinking the chunk; combined with controller checks this removes EOF/stream-state analyzer warnings.
   - No remaining high-signal analyzer findings (excluding style-only checks such as memcpy_s/signed-bitwise/reserved-identifier).
+
+- Fixed string truncation bug in secnet_peer_get_info: strncpy with size-1 left cert_fingerprint (64 hex chars + NUL needs 65) unterminated; now uses memset+snprintf. Also hardened peer_id generation/copy with snprintf.
+- Added TSan build verification: ctest under -fsanitize=thread passes 12/12 (fork-based tests; no multi-thread access tested).
