@@ -15,11 +15,12 @@
 - `const char *secnet_status_string(secnet_status_t)` — static description; unknown codes return "unknown error".
 - `void secnet_config_init(secnet_config_t *)` — fills defaults; NULL is a no-op.
 - `secnet_status_t secnet_create(const secnet_config_t *, secnet_context_t **)` — validates config (non-NULL, matching struct_size/abi, non-zero max_connections and max_message_size), allocates context.
-- `void secnet_destroy(secnet_context_t *)` — frees context; NULL is a no-op. Caller should stop first.
+- `void secnet_destroy(secnet_context_t *)` — frees context; NULL is a no-op. Tears down all still-registered relays, discoveries, file transfers, transfers, connections, sessions, peers and listeners in that order, completing pending operation callbacks with `SECNET_ERR_INVALID_STATE`; safe to call in any state (RUNNING or STOPPED).
 - `secnet_status_t secnet_start(secnet_context_t *)` — transitions STOPPED -> RUNNING, emits STARTED. INVALID_STATE if already running.
-- `secnet_status_t secnet_stop(secnet_context_t *)` — transitions RUNNING -> STOPPED, emits STOPPED. INVALID_STATE if not running.
+- `secnet_status_t secnet_stop(secnet_context_t *)` — transitions RUNNING -> STOPPED, emits STOPPED. INVALID_STATE if not running. Does not close existing connections or cancel pending operations; release them explicitly or via `secnet_destroy`.
 - `secnet_state_t secnet_get_state(const secnet_context_t *)` — returns current state; invalid handle returns STOPPED.
 - `secnet_status_t secnet_set_event_callback(secnet_context_t *, secnet_event_cb, void *)` — installs callback; NULL callback disables events.
+- `secnet_status_t secnet_context_poll(secnet_context_t *, uint32_t timeout_ms)` — drives pending async operations (TLS handshake/shutdown, async sends) on connections registered in the context, waiting up to `timeout_ms` for socket readiness. Operates on registered connections regardless of context STOPPED/RUNNING state (stop does not cancel operations). Cooperative, single-threaded: call from the context owner thread; callbacks run synchronously inside poll.
 
 ## Specified modules
 Transport, connection, async runtime, TLS 1.3 (including optional mTLS + fingerprint pinning), peer/session, transfer, file transfer, discovery, and relay APIs are declared in `include/secnet/secnet.h`. See `examples/README.md` for usage and `docs/THREADING.md` for the concurrency contract.
@@ -34,7 +35,8 @@ Transport, connection, async runtime, TLS 1.3 (including optional mTLS + fingerp
 - Once TLS is attached, `secnet_connection_send/recv`, `send_frame/recv_frame` and async send use the TLS layer. `send_async` copies the caller buffer before returning; callers may free it immediately.
 - Timeout behavior: handshake/read/write timeouts on TLS connections mark the connection `SECNET_CONN_FAILED` (except TLS shutdown, which preserves state); non-TLS async semantics unchanged (timeout completes the operation with `SECNET_ERR_TIMEOUT`).
 - Build: `SECNET_WITH_TLS=ON` (default) requires OpenSSL >= 3.0 (`find_package(OpenSSL 3.0 REQUIRED COMPONENTS SSL Crypto)`). With `OFF` TLS calls return `SECNET_ERR_UNSUPPORTED`.
-- Not implemented: mutual TLS (client certificates), custom trust callbacks, session resumption APIs, per-cipher policy selection.
+- Mutual TLS is optional: client mode may pass `cert_file`+`key_file` (presented as client certificate); server `require_client_cert=1` requires `ca_file`/`ca_path` and sets `SSL_VERIFY_PEER|SSL_VERIFY_FAIL_IF_NO_PEER_CERT`. `pinned_fingerprint` (64-char lowercase SHA-256 hex of peer leaf certificate) enforces pinning; mismatch -> `SECNET_ERR_AUTH`. `secnet_connection_tls_peer_fingerprint` extracts the peer certificate SHA-256.
+- Not implemented: custom trust callbacks, session resumption APIs, per-cipher policy selection.
 
 
 ## Transfer engine (0.1.1)
