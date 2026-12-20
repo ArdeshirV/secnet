@@ -327,3 +327,7 @@ Windows/macOS/mobile; network operations (none implemented); threads/concurrency
 ## T0-62 Relay poll timeout contract (2026-12-20)
 - relay_tests: 50 consecutive seqnet_relay_poll(relay, 0) calls with queued data return in <2 s and data still arrives.
 - Main 16/16; ASan/UBSan 16/16; TSan 16/16; TLS-off 7/7; MinGW PASS.
+
+## T0-63 Discovery malformed packet handling (2026-12-20)
+- discovery_tests: 7 malformed packets rejected (no peers registered); valid SNPD packet accepted (peer "ember", port 5031).
+- Main 16/16; ASan discovery_tests PASS; TLS-off 7/7; MinGW PASS.

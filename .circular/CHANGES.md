@@ -245,3 +245,5 @@
 - Added .circular/RELEASES.md (release ledger v0.1.0..v0.2.20) and .circular/context.json (machine-readable state for handoff).
 
 - Relay poll contract fix: secnet_relay_poll(relay, 0) is now truly non-blocking (one work pass) and bounded timeouts stop once the deadline elapses, even while traffic flows (previously the loop only exited when a pass had no work, so timeout 0 or bounded timeout could hang under continuous traffic). Regression test added.
+
+- Negative-input validation: discovery_tests now sends malformed SNPD packets (garbage, truncated header, wrong version, zero/oversize name length, embedded NUL, self id) and verifies none register a peer; a valid raw packet is still accepted.

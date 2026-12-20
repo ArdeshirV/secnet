@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.22 — 2026-12-20
+- Negative-input validation: malformed discovery packets (garbage, truncated, wrong version, bad lengths, embedded NUL, self id) rejected; valid packet accepted.
+
 ## 0.2.21 — 2026-12-20
 - Relay poll contract: secnet_relay_poll(relay, 0) is non-blocking (one work pass); bounded timeouts return at the deadline even while traffic flows (fixed potential hang under continuous traffic).
 
