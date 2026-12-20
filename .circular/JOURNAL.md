@@ -170,3 +170,7 @@
 ## 2026-12-19 — TSan verification and peer info null-termination fix
 - Ran tests under TSan: exposed strncpy missing NUL termination for 64-char cert_fingerprint in secnet_peer_get_info.
 - Fixed with memset+snprintf; all 12 tests pass under TSan, ASan/UBSan, main; TLS-off 6/6.
+
+## 2026-12-20 — Full clean verification and delivery
+- Re-ran every configuration from clean build directories: main (12/12), ASan/UBSan (12/12), TSan (12/12), TLS-off (6/6), install+consumer, MinGW and aarch64 cross-builds — all PASS.
+- No uncommitted changes, no side branches or worktrees; main already equals origin/main.

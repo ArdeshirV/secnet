@@ -144,3 +144,12 @@ Windows/macOS/mobile; network operations (none implemented); threads/concurrency
 - TSan build (-fsanitize=thread): PASS 12/12.
 - Main 12/12 PASS; ASan/UBSan 12/12 PASS; TLS-off 6/6 PASS.
 - Found and fixed strncpy non-termination in secnet_peer_get_info (cert_fingerprint 64 chars).
+
+## T0-23 Full clean verification (2026-12-20)
+- Clean main build: PASS; CTest 12/12 PASS.
+- Clean ASan/UBSan build: PASS; CTest 12/12 PASS.
+- Clean TSan build: PASS; CTest 12/12 PASS.
+- Clean TLS-off build: PASS; CTest 6/6 PASS.
+- Install + external consumer: PASS ("external consumer TLS transfer OK").
+- Cross-builds (TLS off, tests off): MinGW Windows x86_64 PASS; aarch64 Linux PASS.
+- Git: main clean, no other branches/worktrees; HEAD == origin/main == f326d81.
