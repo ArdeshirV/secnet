@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.7 — 2026-12-20
+- CLI: `--auth-env VAR` / `--relay-auth-env VAR` read relay shared secrets from the environment (keeps secrets out of process listings); missing variable exits 2.
+- Docs: relay/CLI examples use environment-supplied secrets.
+
 ## 0.2.6 — 2026-12-20
 - Security hardening (POSIX file receive): destination directory opened with O_DIRECTORY; destination checked with fstatat(AT_SYMLINK_NOFOLLOW); `<name>.part` opened via openat(O_NOFOLLOW) and must be a regular file (symlinked `.part` rejected as SECNET_ERR_IO); publish via linkat/unlinkat. Symlink attack test added.
 

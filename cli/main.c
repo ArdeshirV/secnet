@@ -53,20 +53,20 @@ static void usage(FILE *out) {
         "      List local IPv4/IPv6 interface addresses.\n"
         "  listen --port N --cert PEM --key PEM [--bind IP] [--ca PEM]\n"
         "         [--recv-dir DIR] [--message TEXT] [--seconds N]\n"
-        "         [--relay HOST --relay-port N --room R [--relay-auth SECRET]]\n"
+        "         [--relay HOST --relay-port N --room R [--relay-auth SECRET | --relay-auth-env VAR]]\n"
         "         [--expect-message]\n"
         "      Accept one TLS 1.3 connection, print peer fingerprint, optionally\n"
         "      print received frame text, receive a file into --recv-dir, send\n"
         "      --message, then exit.\n"
         "  connect --host IP --port N --ca PEM [--sni NAME] [--pin HEX]\n"
         "          [--message TEXT] [--send-file PATH] [--seconds N]\n"
-        "          [--relay HOST --relay-port N --room R [--relay-auth SECRET]]\n"
+        "          [--relay HOST --relay-port N --room R [--relay-auth SECRET | --relay-auth-env VAR]]\n"
         "          [--expect-message]\n"
         "      Connect with TLS 1.3, verify peer/pin, print fingerprint, send\n"
         "      --message and/or --send-file, then close.\n"
         "  discover --peer-id ID [--port N] [--service-port N] [--seconds N]\n"
         "      Advertise and list LAN peers via IPv4 UDP broadcast.\n"
-        "  relay --port N [--bind IP] [--auth SECRET] [--seconds N]\n"
+        "  relay --port N [--bind IP] [--auth SECRET | --auth-env VAR] [--seconds N]\n"
         "      Run an opaque pairing relay (TLS stays end-to-end).\n"
         "  help\n"
         "      Show this help.\n"
@@ -98,6 +98,15 @@ static int has_flag(int argc, char **argv, const char *name) {
         }
     }
     return 0;
+}
+
+static const char *secret_from_env(const char *var) {
+    const char *v;
+    if (var == NULL || var[0] == '\0') {
+        return NULL;
+    }
+    v = getenv(var);
+    return (v != NULL && v[0] != '\0') ? v : NULL;
 }
 
 static const char *arg_value(int argc, char **argv, const char *name) {
@@ -216,6 +225,7 @@ static int cmd_listen(int argc, char **argv) {
     const char *relay_port_s = arg_value(argc, argv, "--relay-port");
     const char *room = arg_value(argc, argv, "--room");
     const char *relay_auth = arg_value(argc, argv, "--relay-auth");
+    const char *relay_auth_env = arg_value(argc, argv, "--relay-auth-env");
     int expect_message = has_flag(argc, argv, "--expect-message");
     int seconds;
     uint32_t port_v = 0, sec_v = 0;
@@ -235,6 +245,13 @@ static int cmd_listen(int argc, char **argv) {
     if (cert == NULL || key == NULL) {
         fprintf(stderr, "secnet: listen requires --cert --key\n");
         return 2;
+    }
+    if (relay_auth == NULL && relay_auth_env != NULL) {
+        relay_auth = secret_from_env(relay_auth_env);
+        if (relay_auth == NULL) {
+            fprintf(stderr, "secnet: --relay-auth-env variable not set\n");
+            return 2;
+        }
     }
     if (relay_host != NULL) {
         if (relay_port_s == NULL || room == NULL) {
@@ -426,6 +443,7 @@ static int cmd_connect(int argc, char **argv) {
     const char *relay_port_s = arg_value(argc, argv, "--relay-port");
     const char *room = arg_value(argc, argv, "--room");
     const char *relay_auth = arg_value(argc, argv, "--relay-auth");
+    const char *relay_auth_env = arg_value(argc, argv, "--relay-auth-env");
     int expect_message = has_flag(argc, argv, "--expect-message");
     int seconds;
     uint32_t port_v = 0, sec_v = 0;
@@ -444,6 +462,13 @@ static int cmd_connect(int argc, char **argv) {
     if (ca == NULL) {
         fprintf(stderr, "secnet: connect requires --ca\n");
         return 2;
+    }
+    if (relay_auth == NULL && relay_auth_env != NULL) {
+        relay_auth = secret_from_env(relay_auth_env);
+        if (relay_auth == NULL) {
+            fprintf(stderr, "secnet: --relay-auth-env variable not set\n");
+            return 2;
+        }
     }
     if (relay_host != NULL) {
         if (relay_port_s == NULL || room == NULL) {
@@ -664,6 +689,7 @@ static int cmd_relay(int argc, char **argv) {
     const char *port_s = arg_value(argc, argv, "--port");
     const char *bind = arg_value(argc, argv, "--bind");
     const char *auth = arg_value(argc, argv, "--auth");
+    const char *auth_env = arg_value(argc, argv, "--auth-env");
     const char *sec_s = arg_value(argc, argv, "--seconds");
     uint32_t port_v = 47900;
     uint32_t sec_v = 60;
@@ -678,6 +704,13 @@ static int cmd_relay(int argc, char **argv) {
         (sec_s != NULL && parse_u32(sec_s, 1, 3600, &sec_v) != 0)) {
         fprintf(stderr, "secnet: invalid numeric option\n");
         return 2;
+    }
+    if (auth == NULL && auth_env != NULL) {
+        auth = secret_from_env(auth_env);
+        if (auth == NULL) {
+            fprintf(stderr, "secnet: --auth-env variable not set\n");
+            return 2;
+        }
     }
     port = (uint16_t)port_v;
     seconds = (int)sec_v;

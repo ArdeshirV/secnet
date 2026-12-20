@@ -263,3 +263,7 @@ Windows/macOS/mobile; network operations (none implemented); threads/concurrency
 ## T0-45 File symlink/TOCTOU hardening (2026-12-20)
 - file_tests scenario "link.bin": pre-created `.part` symlink to victim file; receiver rejects with SECNET_ERR_IO; victim content unchanged; no link.bin created.
 - Main 15/15 PASS; ASan/UBSan 15/15 PASS; TSan 15/15 PASS; TLS-off 6/6 PASS; MinGW and aarch64 cross-builds PASS.
+
+## T0-46 CLI env-based relay secrets (2026-12-20)
+- Relay + connect + listen using --auth-env/--relay-auth-env SECNET_ROOM_KEY: TLS session established via authenticated relay, message exchanged, exit 0; secret absent from all logs.
+- Main 15/15, ASan 15/15, TLS-off 6/6 PASS; MinGW cross-build PASS.

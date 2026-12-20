@@ -1,6 +1,6 @@
 # Threading and Callback Contract
 
-libsecnet 0.2.6 is single-threaded per `secnet_context_t`.
+libsecnet 0.2.7 is single-threaded per `secnet_context_t`.
 
 - A Context and all handles created from it (connections, listeners, peers,
   sessions, transfers, file transfers, discovery, relays) must be used from one

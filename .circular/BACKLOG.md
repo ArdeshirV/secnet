@@ -36,3 +36,5 @@ Status: OPEN / INVESTIGATING / PLANNED / IMPLEMENTING / BLOCKED / FIXED / VERIFI
 | X-25 | File hash pre-pass ignored read errors | P2 | VERIFIED | Fixed: ferror() -> SECNET_ERR_IO |
 
 | X-26 | File receive followed symlinked .part / TOCTOU on destination | P1 | VERIFIED | Fixed: openat(O_NOFOLLOW)/fstatat/linkat on POSIX; symlink attack test PASS |
+
+| X-27 | CLI relay secret cli argument visible in process list | P2 | VERIFIED | Fixed: --auth-env/--relay-auth-env environment options; verified no log leak |

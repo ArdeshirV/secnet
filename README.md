@@ -1,10 +1,10 @@
 # libsecnet — Cross-Platform Secure Networking Library
 
-Independent C11 networking library (status: **0.2.6** — first release).
+Independent C11 networking library (status: **0.2.7** — first release).
 
 ## Current scope (implemented)
 - Public messaging helpers: `secnet_connection_send_message` / `secnet_connection_recv_message` (flag 0x10 frames).
-- Released 0.2.6 features: file SHA-256 integrity and pin, authenticated relay rooms, `secnet` CLI executable, pure-C SHA-256/HMAC fallback.
+- Released 0.2.7 features: file SHA-256 integrity and pin, authenticated relay rooms, `secnet` CLI executable, pure-C SHA-256/HMAC fallback.
 - Public C ABI header: `include/secnet/secnet.h`; static and shared libraries; CMake package export (`find_package(secnet)` / `secnet::secnet`).
 - Context create/destroy/start/stop lifecycle, events, argument validation, error strings.
 - Non-blocking TCP transport (IPv4/IPv6) with partial I/O and timeouts; POSIX verified, Windows Winsock layer present (cross-built, not runtime-tested).
@@ -28,10 +28,11 @@ secnet interfaces
 secnet listen --port 47700 --cert server.pem --key server.key --recv-dir /tmp/recv --expect-message --message hi
 secnet connect --host 127.0.0.1 --port 47700 --ca ca.pem --sni localhost --message hello --send-file file.bin
 secnet discover --peer-id hostA --seconds 10
-secnet relay --port 47900 --auth shared-secret
+# secrets can stay out of process listings:
+SECNET_KEY=shared-secret secnet relay --port 47900 --auth-env SECNET_KEY
 # Relay path (TLS stays end-to-end) — two shells:
-secnet connect --relay 127.0.0.1 --relay-port 47900 --room r1 --relay-auth shared-secret --ca ca.pem --sni localhost --message hi
-secnet listen --relay 127.0.0.1 --relay-port 47900 --room r1 --relay-auth shared-secret --cert server.pem --key server.key
+SECNET_KEY=shared-secret secnet connect --relay 127.0.0.1 --relay-port 47900 --room r1 --relay-auth-env SECNET_KEY --ca ca.pem --sni localhost --message hi
+SECNET_KEY=shared-secret secnet listen --relay 127.0.0.1 --relay-port 47900 --room r1 --relay-auth-env SECNET_KEY --cert server.pem --key server.key --expect-message
 ```
 Coordinates TLS 1.3 sessions, fingerprint display/pinning, messages, file transfer with SHA-256 verification, LAN discovery and authenticated relay pairing. `--help` lists all options.
 
