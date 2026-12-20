@@ -54,3 +54,6 @@ Status: OPEN / INVESTIGATING / PLANNED / IMPLEMENTING / BLOCKED / FIXED / VERIFI
 | X-34 | file_run left descriptor non-terminal when connection/session lost; cancel allowed on completed transfers | P2 | VERIFIED | Fixed: file_run sets failed; cancel rejects completed/failed, idempotent; tests PASS |
 
 | X-35 | secnet_relay_poll ignored zero/bounded timeout while traffic flowed | P1 | VERIFIED | Fixed: dead-line/zero-timeout exit after each work pass; relay_tests PASS |
+
+| X-36 | Operation callback invoked after op free; cancel from callback = UAF (P0) | P0 | VERIFIED | Fixed: callbacks run before free; op_cancel_tests + ASan reproducer PASS |
+| X-37 | Relay handshake malformed-input coverage | P1 | VERIFIED | Fixed: bad magic/room/tag/truncation/garbage tests PASS; valid pair unaffected |

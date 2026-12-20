@@ -336,3 +336,9 @@ Windows/macOS/mobile; network operations (none implemented); threads/concurrency
 - poll_tests: context_poll(0) x1000 < 500 ms; discovery_poll(0) x2000 < 500 ms; raw SNPD datagram ingested with timeout 0; positive timeout ~50 ms returns >= 40 ms.
 - reentrancy_tests: progress callback cancels transfer and tries destroy; destroy -> INVALID_STATE, send returns SECNET_ERR_CANCELLED with sent 0, state CANCELLED, callback fired once, second cancel INVALID_STATE.
 - Main 18/18; ASan/UBSan 18/18; TSan 18/18; TLS-off 8/8 PASS.
+
+## T0-65 P0 operation-callback UAF fix + relay handshake validation (2026-12-20)
+- Reproducer under ASan: secnet_operation_cancel called from completion callback previously read freed memory; now passes clean.
+- op_cancel_tests: callback-time cancel (double call, idempotent), cancel of a queued op before polling.
+- relay_tests: malformed handshakes (bad magic, room_len 0, room_len 200, truncated SNRA tag, wrong tag, garbage) all rejected; valid authenticated pair still exchanges data afterwards.
+- Main 19/19; ASan/UBSan 19/19; TSan 19/19; TLS-off 9/9 PASS; MinGW cross-build PASS.

@@ -234,10 +234,11 @@ static void flush_ops(secnet_connection_t *conn, secnet_status_t terminal, int n
         void *ud = op->user_data;
         op->next = NULL;
         op->state = 3;
+        free(op->data);
+        op->data = NULL;
         if (notify && cb != NULL) {
             cb(ud, terminal, 0);
         }
-        free(op->data);
         free(op);
         op = next;
     }
@@ -635,10 +636,11 @@ void secnet_operation_cancel(secnet_operation_t *op) {
     }
     op->next = NULL;
     free(op->data);
-    free(op);
+    op->data = NULL;
     if (cb != NULL) {
         cb(ud, SECNET_ERR_CANCELLED, 0);
     }
+    free(op);
 }
 
 static void complete_op(secnet_connection_t *conn, secnet_status_t status,
@@ -661,11 +663,12 @@ static void complete_op(secnet_connection_t *conn, secnet_status_t status,
     op->next = NULL;
     if (op->data != NULL) {
         free(op->data);
+        op->data = NULL;
     }
-    free(op);
     if (cb != NULL) {
         cb(ud, status, transferred);
     }
+    free(op);
 }
 
 static int conn_op_want_write(secnet_connection_t *conn, secnet_operation_t *op) {
@@ -974,10 +977,11 @@ void secnet_connection_close(secnet_connection_t *conn) {
         ops->state = 3;
         ops->next = NULL;
         free(ops->data);
-        free(ops);
+        ops->data = NULL;
         if (cb != NULL) {
             cb(ud, SECNET_ERR_INVALID_STATE, 0);
         }
+        free(ops);
         ops = next;
     }
     free(conn);

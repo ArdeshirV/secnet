@@ -2,16 +2,16 @@
   "project": "libsecnet",
   "repository": "ArdeshirV/secnet",
   "branch": "main",
-  "version": "0.2.23",
+  "version": "0.2.24",
   "abi_version": 2,
-  "latest_tag": "v0.2.23",
+  "latest_tag": "v0.2.24",
   "last_commit": "see git log -1",
   "working_tree": "clean",
   "build_status": {
-    "linux_x86_64_main": "PASS (18/18)",
-    "linux_x86_64_asan_ubsan": "PASS (18/18)",
-    "linux_x86_64_tsan": "PASS (18/18)",
-    "linux_x86_64_tls_off": "PASS (8/8)",
+    "linux_x86_64_main": "PASS (19/19)",
+    "linux_x86_64_asan_ubsan": "PASS (19/19)",
+    "linux_x86_64_tsan": "PASS (19/19)",
+    "linux_x86_64_tls_off": "PASS (9/9)",
     "mingw_windows_x86_64_cross_tls_off": "BUILT (runtime NOT TESTED)",
     "linux_aarch64_cross_tls_off": "BUILT (runtime NOT TESTED)",
     "macos_android_ios": "NOT VERIFIED",
@@ -28,5 +28,5 @@
     "independent security audit",
     "extended fuzzing"
   ],
-  "next_action": "Stage D: relay handshake malformed-input negative tests (truncated/oversized SNRA tags, repeated handshake, unexpected frames) and callback reentrancy review for context_poll/connection callbacks."
+  "next_action": "Stage E/F: review remaining P2/P3 items (discovery poll positive-timeout semantics already tested; check file-transfer progress callback reentrancy, connection callback reentrancy in poll_progress, TLS handshake cancellation path) then documentation/release readiness."
 }

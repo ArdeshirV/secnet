@@ -5,6 +5,9 @@
 #include <stdio.h>
 #include <string.h>
 #include <time.h>
+#include <sys/socket.h>
+#include <arpa/inet.h>
+#include <unistd.h>
 
 static uint64_t now_ms(void) {
     struct timespec ts;
@@ -406,6 +409,91 @@ int main(void) {
         secnet_connection_close(w);
         secnet_connection_close(r);
         secnet_relay_stop(brelay);
+    }
+
+    /* Malformed handshakes: bad magic, short/overlong room, truncated SNRA, garbage. */
+    {
+        secnet_relay_t *hrelay = NULL;
+        secnet_relay_config_t hrc;
+        uint16_t hport = 0;
+        int k;
+
+        secnet_relay_config_init(&hrc);
+        hrc.bind_host = "127.0.0.1";
+        hrc.max_pairs = 4;
+        hrc.auth_secret = "relay-secret";
+        for (uint32_t p = 49010; p < 49100 && hrelay == NULL; p++) {
+            hrc.port = (uint16_t)p;
+            if (secnet_relay_start(ctx, &hrc, &hrelay) == SECNET_OK) {
+                hport = (uint16_t)p;
+            }
+        }
+        assert(hrelay != NULL);
+
+        for (k = 0; k < 6; k++) {
+            int fd = socket(AF_INET, SOCK_STREAM, 0);
+            struct sockaddr_in a;
+            uint8_t buf[80];
+            memset(&a, 0, sizeof(a));
+            a.sin_family = AF_INET;
+            a.sin_port = htons(hport);
+            assert(inet_pton(AF_INET, "127.0.0.1", &a.sin_addr) == 1);
+            assert(fd >= 0);
+            assert(connect(fd, (struct sockaddr *)&a, sizeof(a)) == 0);
+            memset(buf, 0, sizeof(buf));
+            if (k == 0) {
+                memcpy(buf, "XXXX", 4); buf[4] = 4; memcpy(buf + 5, "room", 4);
+                assert(send(fd, buf, 9, 0) == 9);
+            } else if (k == 1) {
+                memcpy(buf, "SNRA", 4); buf[4] = 0; /* zero room */
+                assert(send(fd, buf, 5, 0) == 5);
+            } else if (k == 2) {
+                memcpy(buf, "SNRA", 4); buf[4] = 200; /* over-long room */
+                assert(send(fd, buf, 5, 0) == 5);
+            } else if (k == 3) {
+                memcpy(buf, "SNRA", 4); buf[4] = 4; memcpy(buf + 5, "room", 4);
+                assert(send(fd, buf, 9, 0) == 9); /* truncated tag */
+            } else if (k == 4) {
+                memcpy(buf, "SNRA", 4); buf[4] = 4; memcpy(buf + 5, "room", 4);
+                memset(buf + 9, 0xAA, 32); /* wrong tag */
+                assert(send(fd, buf, 41, 0) == 41);
+            } else {
+                memset(buf, 0xff, 20); /* garbage */
+                assert(send(fd, buf, 20, 0) == 20);
+            }
+            for (int j = 0; j < 10; j++) {
+                secnet_relay_poll(hrelay, 2);
+            }
+            close(fd);
+        }
+        /* Relay still works for a valid authenticated pair afterwards. */
+        {
+            secnet_connection_t *v1 = NULL, *v2 = NULL;
+            char buf[32];
+            size_t got = 0;
+            int ok = 0;
+            ep.port = hport;
+            assert(secnet_connection_connect_relay_auth(ctx, &ep, "hroom", "relay-secret",
+                                                        2000, &v1) == SECNET_OK);
+            assert(secnet_connection_connect_relay_auth(ctx, &ep, "hroom", "relay-secret",
+                                                        2000, &v2) == SECNET_OK);
+            for (int j = 0; j < 40; j++) {
+                secnet_relay_poll(hrelay, 5);
+            }
+            assert(secnet_connection_send(v1, "ok", 2, 2000, &n) == SECNET_OK);
+            for (int j = 0; j < 300 && !ok; j++) {
+                secnet_relay_poll(hrelay, 5);
+                if (secnet_connection_recv(v2, buf, sizeof(buf), 2, &got) == SECNET_OK) {
+                    assert(got == 2 && memcmp(buf, "ok", 2) == 0);
+                    ok = 1;
+                }
+                sleep_ms(1);
+            }
+            assert(ok);
+            secnet_connection_close(v1);
+            secnet_connection_close(v2);
+        }
+        secnet_relay_stop(hrelay);
     }
 
     secnet_destroy(ctx);

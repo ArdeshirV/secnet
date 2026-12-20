@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.16)
-project(secnet VERSION 0.2.23 LANGUAGES C)
+project(secnet VERSION 0.2.24 LANGUAGES C)
 
 set(CMAKE_C_STANDARD 11)
 set(CMAKE_C_STANDARD_REQUIRED ON)
@@ -216,6 +216,15 @@ if(SECNET_BUILD_TESTS)
             target_link_options(secnet_poll_tests PRIVATE -fsanitize=address,undefined)
         endif()
         add_test(NAME poll_tests COMMAND secnet_poll_tests)
+
+        add_executable(secnet_op_cancel_tests tests/unit/test_op_cancel.c)
+        target_link_libraries(secnet_op_cancel_tests PRIVATE secnet)
+        target_compile_options(secnet_op_cancel_tests PRIVATE -Wall -Wextra -Wpedantic -Werror)
+        if(SECNET_ENABLE_SANITIZERS)
+            target_compile_options(secnet_op_cancel_tests PRIVATE -fsanitize=address,undefined -fno-omit-frame-pointer)
+            target_link_options(secnet_op_cancel_tests PRIVATE -fsanitize=address,undefined)
+        endif()
+        add_test(NAME op_cancel_tests COMMAND secnet_op_cancel_tests)
 
         add_executable(secnet_frame_errors_tests tests/unit/test_frame_errors.c)
         target_link_libraries(secnet_frame_errors_tests PRIVATE secnet)

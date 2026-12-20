@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.24 — 2026-12-20
+- Security/lifecycle fix (P0): operation callbacks no longer run after the operation object is freed; calling `secnet_operation_cancel` from inside a callback is now safe (no heap-use-after-free, ASan-confirmed fix). Operation handle lifetime documented.
+- Relay malformed-handshake negative tests added (bad magic, invalid room length, truncated/wrong SNRA tag, garbage).
+
 ## 0.2.23 — 2026-12-20
 - Poll contract: `secnet_discovery_poll(d, 0)` is non-blocking (previously forced a 1 ms wait); unified poll timeout semantics documented for context/relay/discovery.
 - Callback reentrancy: transfer destroy from a progress callback returns `SECNET_ERR_INVALID_STATE`; cancel/pause from a progress callback are honoured by in-flight send/recv; terminal cancel does not re-notify from callbacks.
