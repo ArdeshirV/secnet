@@ -100,3 +100,5 @@
   - Successful session establish now marks the peer authenticated (SECNET_PEER_AUTHENTICATED) only when a peer certificate fingerprint was captured from TLS; stores SHA-256 fingerprint in peer->cert_fingerprint.
   - If no peer certificate is presented (normal server-auth-only connection on server side), peer remains unauthenticated (authenticated=0) rather than being falsely marked authenticated.
   - Failed establish clears authenticated flag.
+
+- Frame size limit consistency: secnet_connection_send_frame now enforces payload+header <= max_message_size so send_frame succeeds whenever the underlying raw send capacity allows it (previously it accepted payload == max_message_size then failed LIMIT in secnet_connection_send).

@@ -407,7 +407,8 @@ secnet_status_t secnet_connection_send_frame(secnet_connection_t *conn,
         out_frame_len == NULL || (payload == NULL && payload_len > 0)) {
         return SECNET_ERR_INVALID_ARGUMENT;
     }
-    if (payload_len > conn->ctx->config.max_message_size) {
+    if (payload_len > conn->ctx->config.max_message_size ||
+        (size_t)payload_len + SECNET_FRAME_HEADER_SIZE > conn->ctx->config.max_message_size) {
         return SECNET_ERR_LIMIT;
     }
     fh.version = SECNET_FRAME_VERSION_DEFAULT;
@@ -418,7 +419,7 @@ secnet_status_t secnet_connection_send_frame(secnet_connection_t *conn,
         return st;
     }
     total = hdr_len + (size_t)payload_len;
-    if (total > conn->ctx->config.max_message_size + SECNET_FRAME_HEADER_SIZE) {
+    if (total > conn->ctx->config.max_message_size) {
         return SECNET_ERR_LIMIT;
     }
     buf = (uint8_t *)malloc(total);
