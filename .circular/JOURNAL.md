@@ -220,3 +220,8 @@
 ## 2026-12-20 — Release 0.2.1
 - Added public messaging API, CLI relay path, Circular inventory records; version 0.2.1.
 - Full verification green; tag v0.2.1 pushed; GitHub source release published.
+
+## 2026-12-20 — Release 0.2.2
+- Fixed poll wait-set cap, corrupt .part cleanup, RFC 2104 long-key HMAC fallback, CLI --expect-message.
+- Real-world validation: 8 MiB loopback TLS file transfer (~14.4 MiB/s); 200 MiB interrupted transfer resumed from .part with matching SHA-256.
+- Full matrix green; tag v0.2.2 pushed; GitHub release published.

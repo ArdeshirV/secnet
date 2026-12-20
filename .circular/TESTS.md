@@ -239,3 +239,11 @@ Windows/macOS/mobile; network operations (none implemented); threads/concurrency
 - `secnet listen --recv-dir ...` + `secnet connect --send-file big.bin` (8 MiB): PASS in 0.557s (14.4 MiB/s), matching SHA-256 936c8ce8...
 - Message reception is now `--expect-message` opt-in on both commands.
 - Main 15/15 PASS; TLS-off 6/6 PASS.
+
+## T0-40 Real interrupted transfer + resume validation (2026-12-20)
+- 200 MiB source; receiver killed with SIGKILL at 121,700,352 bytes (.part left); second run resumed and completed; final SHA-256 9c137dc4cdfbe1c573e60024f9e7534868c3b1809536de3cd9d84eafd69df07a matches source; .part removed.
+- 8 MiB TLS file transfer throughput ~14.4 MiB/s on loopback (64 KiB chunks).
+
+## T0-41 Release 0.2.2 verification (2026-12-20)
+- Main 15/15 PASS; ASan/UBSan 15/15 PASS; TSan 15/15 PASS; TLS-off 6/6 PASS.
+- Install: bin/secnet 0.2.2, libsecnet.so.0.2.2; external consumer PASS; MinGW/aarch64 cross-builds PASS.

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.2 — 2026-12-20
+- Fixes: poll wait-set no longer capped at 64 sockets (allocated up to max_connections, cap 4096); receiver removes corrupt `.part` after SHA-256/pin failure; pure-C HMAC-SHA256 fallback matches RFC 2104 for keys > 64 bytes; CLI `listen`/`connect` message reception is opt-in via `--expect-message` (file-only transfers now work).
+- Validation: 8 MiB TLS file transfer (~14.4 MiB/s loopback); 200 MiB interrupted transfer resumed from `.part` with matching SHA-256.
+
 ## 0.2.1 — 2026-12-20
 - Added public messaging API: `secnet_connection_send_message` / `secnet_connection_recv_message` (flag 0x10 frames), used by the CLI.
 - CLI: `listen`/`connect` gained `--relay HOST --relay-port N --room R [--relay-auth SECRET]` (TLS stays end-to-end; authenticated or legacy room).

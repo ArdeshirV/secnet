@@ -194,3 +194,5 @@
   - Pure-C HMAC-SHA256 fallback now hashes keys longer than the 64-byte block per RFC 2104 (matches OpenSSL/hashlib vector 4444a626...).
 
 - CLI fix: `listen` and `connect` no longer always consume a message frame; receiving is opt-in via `--expect-message` (previously a file-only transfer failed because listen swallowed the file META frame as an invalid message). Verified 8 MiB TLS file transfer at 14.4 MiB/s with matching SHA-256.
+
+- Real-world resume validation: 200 MiB file interrupted via receiver SIGKILL at 121 MB; restart resumed from `.part`, completed, final SHA-256 matched source, `.part` removed. Loopback throughput measured ~14.4 MiB/s (8 MiB, 64 KiB chunks).
