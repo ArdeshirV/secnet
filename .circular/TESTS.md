@@ -303,3 +303,8 @@ Windows/macOS/mobile; network operations (none implemented); threads/concurrency
 ## T0-56 File transfer run re-entry guard (2026-12-20)
 - file_tests failure scenarios: second secnet_file_run on failed descriptor returns SECNET_ERR_INVALID_STATE.
 - Main 16/16; ASan/UBSan 16/16; TSan 16/16; TLS-off 7/7; MinGW PASS.
+
+## T0-57 Failure-path and resume validation (2026-12-20)
+- Authenticated relay: wrong-secret client and legacy (no-secret) client against auth relay both fail cleanly (TLS/session establish failed, exit 1).
+- Sender killed with SIGKILL mid 200 MB transfer: receiver exits 1 with "file receive failed: io error", `.part` (54,525,952 bytes) preserved; restart resumed from `.part` and completed with matching SHA-256 e903c68f...
+- Small file (20 MB) may complete before kill (expected timing); use 200 MB for interruption test.

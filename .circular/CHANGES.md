@@ -233,3 +233,5 @@
 - Relay validation: capacity enforcement test (max_pairs=1; third client is closed by the relay; the established pair keeps working).
 
 - File transfer lifecycle: secnet_file_run now refuses re-entry after a failed or cancelled run (previously only completed was blocked), preventing further protocol reads/writes on a desynchronised session. Asserted for sender/receiver failure scenarios in file_tests.
+
+- Validation (no code change): relay auth rejects wrong-secret and legacy clients cleanly; sender SIGKILL mid 200 MB transfer leaves resumable `.part`, receiver exits with SECNET_ERR_IO error message, restart resumes and matches source SHA-256.
