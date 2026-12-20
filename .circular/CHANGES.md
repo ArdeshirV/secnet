@@ -185,3 +185,5 @@
 
 - Added permanent Circular inventory records: BACKLOG.md, RISKS.md, VERIFICATION.md, NEXT.md.
 - Added public messaging API: secnet_connection_send_message/recv_message (flag 0x10), used by CLI and tests; docs updated (API_SPECIFICATION, PROTOCOL, README).
+
+- Release 0.2.1: version bump across header/CMake/pkg-config/docs; includes messaging API, CLI relay path, inventory records.

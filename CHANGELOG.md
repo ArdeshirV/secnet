@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.1 — 2026-12-20
+- Added public messaging API: `secnet_connection_send_message` / `secnet_connection_recv_message` (flag 0x10 frames), used by the CLI.
+- CLI: `listen`/`connect` gained `--relay HOST --relay-port N --room R [--relay-auth SECRET]` (TLS stays end-to-end; authenticated or legacy room).
+- Added permanent Circular records: BACKLOG, RISKS, VERIFICATION, NEXT.
+- Docs updated for 0.2.x integrity, relay auth and messaging.
+
 ## 0.2.0 — 2026-12-20
 - Added final-file integrity verification: sender computes SHA-256 (OpenSSL EVP) of the complete file and sends it in the FIN frame (40 bytes: total u64 + 32-byte digest); receiver hashes the written content (resume-aware) and rejects mismatches with `SECNET_ERR_INTEGRITY`; optional `expected_sha256` pin in `secnet_file_config_t`; `secnet_file_info_t.sha256` exposes the digest. ABI version bumped to 2.
 - Added authenticated relay rooms: `auth_secret` in `secnet_relay_config_t` and `secnet_connection_connect_relay_auth`; `SNRA` handshake carries HMAC-SHA256 tag keyed by the secret over room length + room; wrong-secret/legacy clients are rejected when auth is enabled; legacy unauthenticated pairing retained when no secret is set.

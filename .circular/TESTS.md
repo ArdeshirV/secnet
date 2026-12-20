@@ -224,3 +224,8 @@ Windows/macOS/mobile; network operations (none implemented); threads/concurrency
 
 ## T0-36 CLI relay scenario (2026-12-20)
 - secnet relay --auth roomsecret; secnet connect + secnet listen with --relay/--room/--relay-auth: both exit 0; TLS 1.3 session established via relay; listen printed "message: via-relay"; client printed peer fingerprint.
+
+## T0-37 Release 0.2.1 verification (2026-12-20)
+- Main 15/15 PASS; ASan/UBSan 15/15 PASS; TSan 15/15 PASS; TLS-off 6/6 PASS.
+- Install: bin/secnet 0.2.1, libsecnet.so.0.2.1, pkg-config 0.2.1; external consumer PASS.
+- MinGW Windows x86_64 (TLS off): BUILT; aarch64 Linux (TLS off): BUILT.
