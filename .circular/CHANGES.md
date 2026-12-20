@@ -149,3 +149,5 @@
 - Fixed SIGPIPE crash (P1): OpenSSL socket BIO writes via plain send() without MSG_NOSIGNAL; when the peer disappeared mid-TLS/file transfer the client process was killed by SIGPIPE (exit 141). Added Linux per-thread SIGPIPE guard (sigprocmask block + sigtimedwait consume when not previously pending) around SSL_do_handshake/SSL_write/SSL_read/SSL_shutdown in src/transport/tls.c; macOS uses existing SO_NOSIGPIPE; Windows unaffected.
 - Verified interruption: killing server mid-file-transfer now yields client `file send failed: 8` (SECNET_ERR_IO), exit 1, no signal death.
 - Added `--slow-ms` option to tools/netcheck.c for reproducible interrupted-transfer testing.
+
+- Added tests/unit/test_sigpipe.c + CMake target sigpipe_tests: after abruptly destroying server-side connection, repeated TLS sends must return an error without terminating the process.

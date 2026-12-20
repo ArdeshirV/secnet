@@ -190,3 +190,6 @@ Windows/macOS/mobile; network operations (none implemented); threads/concurrency
 ## T0-29 SIGPIPE interruption validation (2026-12-20)
 - netcheck: server killed with SIGKILL after TRANSFER SENT during file transfer -> client exits 1 with "file send failed: 8" (SECNET_ERR_IO); previously exit 141 (SIGPIPE).
 - Main 12/12 PASS; ASan/UBSan 12/12 PASS; TSan 12/12 PASS; TLS-off 6/6 PASS.
+
+## T0-30 SIGPIPE regression test
+- sigpipe_tests: PASS; main 13/13 PASS; ASan/UBSan 13/13 PASS; TSan 13/13 PASS; TLS-off 6/6 PASS.
