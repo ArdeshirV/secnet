@@ -130,3 +130,10 @@
 - Stage C (release engineering):
   - Fixed Release-mode test build: tests use assert() with side effects; added -UNDEBUG (/UNDEBUG for MSVC) when SECNET_BUILD_TESTS=ON so assertions stay active under NDEBUG. Release CTest now passes 12/12.
   - Verified static-only build (-DSECNET_BUILD_SHARED=OFF), Debug and Release builds/tests, install layout (header, static lib, shared lib + version symlinks, CMake config/version/targets).
+
+- Stage D/F: real-world validation tooling + Securitor integration support:
+  - Added tools/netcheck.c (public API only; TCP/TLS/mTLS session, generic transfer 64 KiB/4 KiB chunks, file transfer, discovery CLI) built with -DSECNET_BUILD_TOOLS=ON.
+  - Verified single-host loopback and non-loopback interface (10.194.248.169) TLS/mTLS session+transfer+file, cert-verification negative rejection, and IPv4 broadcast discovery between two processes.
+  - Documented absence of a second physical device and provided reproducible two-device procedure in docs/REAL_WORLD_VALIDATION.md.
+  - Added docs/SECURITOR_INTEGRATION.md: requirement mapping, B-002 analysis (-Werror=stringop-truncation already fixed; neighbor-hang not reproducible; out-of-tree HEAD builds clean 12/12), read-only adapter compile/run verification (compiled=1 version=0.1.0), linkage guidance.
+  - Added relocatable pkg-config (cmake/secnet.pc.in) with Requires.private openssl and Libs.private -lssl -lcrypto; installed to lib/pkgconfig.

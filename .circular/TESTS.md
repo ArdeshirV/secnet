@@ -166,3 +166,14 @@ Windows/macOS/mobile; network operations (none implemented); threads/concurrency
 - Debug build: CTest 12/12 PASS.
 - Static-only build (-DSECNET_BUILD_SHARED=OFF): PASS.
 - Install layout: include/secnet/secnet.h, lib/libsecnet.a, lib/libsecnet.so -> .so.0 -> .so.0.1.0, lib/cmake/secnet/{secnetConfig,ConfigVersion,Targets}.cmake.
+
+## T0-26 Stage D/F real-world validation + Securitor integration (2026-12-20)
+- netcheck loopback TLS 1.3: PASS (session, 64 KiB transfer pattern-verified, 64 KiB file byte-equal).
+- netcheck over host Wi-Fi IP (SNI localhost): PASS; PEER authenticated=1 fingerprint 7b410ec9...
+- netcheck mTLS (server require_client_cert + client cert): PASS; authenticated=1.
+- cert verification negative (IP SNI 10.194.248.169 not in SAN): correctly rejected.
+- discovery CLI two processes port 47899: PASS (mutual PEER entries, service ports).
+- Out-of-tree `git archive HEAD` export: build PASS, CTest 12/12 PASS.
+- Securitor adapter compiled unmodified against our header/lib: PASS; status driver: compiled=1 version=0.1.0.
+- NOT TESTED: second physical device (unavailable), real LAN/WAN, other OS runtimes.
+- pkg-config: installed relocatable secnet.pc; --libs and --static --libs verified.

@@ -87,6 +87,18 @@ if(SECNET_BUILD_SHARED)
     endif()
 endif()
 
+option(SECNET_BUILD_TOOLS "Build netcheck validation tool" OFF)
+
+if(SECNET_BUILD_TOOLS)
+    add_executable(secnet_netcheck tools/netcheck.c)
+    target_link_libraries(secnet_netcheck PRIVATE secnet)
+    if(MSVC)
+        target_compile_options(secnet_netcheck PRIVATE /W4)
+    else()
+        target_compile_options(secnet_netcheck PRIVATE -Wall -Wextra -Wpedantic -Werror)
+    endif()
+endif()
+
 if(SECNET_BUILD_TESTS)
     enable_testing()
     # Tests use assert() with side effects; keep assertions enabled in Release.
@@ -253,4 +265,17 @@ install(FILES
     ${CMAKE_CURRENT_BINARY_DIR}/secnetConfig.cmake
     ${CMAKE_CURRENT_BINARY_DIR}/secnetConfigVersion.cmake
     DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/secnet
+)
+if(SECNET_WITH_TLS)
+    set(SECNET_PC_LIBS "-lssl -lcrypto")
+else()
+    set(SECNET_PC_LIBS "")
+endif()
+configure_file(
+    ${CMAKE_CURRENT_SOURCE_DIR}/cmake/secnet.pc.in
+    ${CMAKE_CURRENT_BINARY_DIR}/secnet.pc
+    @ONLY
+)
+install(FILES ${CMAKE_CURRENT_BINARY_DIR}/secnet.pc
+    DESTINATION ${CMAKE_INSTALL_LIBDIR}/pkgconfig
 )

@@ -183,3 +183,8 @@
 ## 2026-12-20 — Stage C release engineering
 - Found Release test-build breakage: NDEBUG stripped side-effecting asserts -> tests failed to compile under -Werror. Added -UNDEBUG for test builds; Release CTest 12/12 PASS.
 - Verified Debug 12/12, static-only build, install layout and CMake package files.
+
+## 2026-12-20 — Stage D/F: real-world validation and Securitor integration
+- Built netcheck tool (public API only) and validated TLS 1.3, mTLS, transfer, file transfer and discovery on loopback and host Wi-Fi interface.
+- No second device available; documented reproducible two-device procedure honestly as NOT TESTED.
+- Read-only inspected Securitor (adapter, BLOCKERS B-002, CMake linkage). Fixed upstream is already present (stringop-truncation). Verified adapter compile+run. Documented linkage options and added pkg-config generation.

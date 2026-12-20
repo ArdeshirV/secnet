@@ -1,0 +1,52 @@
+# Real-World Validation Report (0.1.0)
+
+## Test environment discovered
+- Host: single Linux x86_64 machine (`HP-ProDesk-600-G5-SFF`, kernel 7.0.0-48-generic, GCC 15.2.0, CMake 4.2.3, OpenSSL 3.5.5).
+- Interfaces: `lo` (127.0.0.1/8, ::1/128), Wi-Fi `wlxe84e06354bed` 10.194.248.169/24 (UP), `eno1` DOWN, `docker0` DOWN.
+- **Second independent physical device: NOT AVAILABLE.** No remote test host or credentials were provided.
+- Therefore all runtime results below are on the single host: loopback, and the host's own non-loopback interface IP (10.194.248.169). They exercise the full socket/TLS stacks but NOT a link between two distinct machines.
+
+## Tool
+`tools/netcheck.c` (built with `-DSECNET_BUILD_TOOLS=ON`) — uses only `<secnet/secnet.h>`:
+- `server --certdir DIR --outdir DIR [--bind IP] [--port N] [--mtls-ca CA]`
+- `client --host IP --certdir DIR [--port N] [--sni NAME] [--mtls-cert F --mtls-key F]`
+- `discover --peer-id ID [--port N] [--service-port N] [--seconds N]`
+
+It performs: TCP connect/accept → TLS 1.3 handshake via `secnet_session_establish` → generic transfer 64 KiB in 4 KiB chunks with per-byte pattern verification → 64 KiB file transfer → session close → teardown.
+
+## Results (2026-12-20, single host)
+| Scenario | Result | Evidence |
+|---|---|---|
+| TCP + TLS 1.3 server-auth, loopback 127.0.0.1 | PASS | `SESSION ESTABLISHED`, `TRANSFER OK (65536 bytes)`, `FILE OK (... 65536 bytes)`; received file byte-for-byte equals sender pattern (SHA-256 prefix 0a5c0063…) |
+| TCP + TLS 1.3 over Wi-Fi interface IP 10.194.248.169 with SNI `localhost` | PASS | same workflow; `PEER authenticated=1 fingerprint=7b410ec9…` |
+| mTLS (client cert + server `require_client_cert`), SNI `localhost` | PASS | `SESSION ESTABLISHED`, transfer + file OK, `PEER authenticated=1` |
+| Certificate verification negative: IP 10.194.248.169 with SNI = IP (not in cert SAN) | PASS (correctly rejected) | client `TLS/session establish failed` |
+| LAN discovery (two processes on same host, port 47899, broadcast) | PASS | alpha saw `PEER beta host=10.194.248.169 service_port=47781`; beta saw alpha 47780 |
+| Relay pairing/forwarding | PASS (loopback unit test `relay_tests`) | `ctest` 12/12; not re-run through netcheck CLI (no relay CLI subcommand) |
+| Interruption/recovery (peer disconnect, manual reconnect, cert reject) | PASS (loopback tests `session_close_tests`, `tls_integration`, `cleanup_tests`) | CTest 12/12 |
+| TLS-off build | PASS | CTest 6/6 |
+| ASan/UBSan, TSan | PASS | CTest 12/12 each |
+
+## NOT TESTED (documented, not claimed)
+- Two independent physical devices (no second device available).
+- Wi-Fi client isolation / VLAN / OS firewall blocking of broadcast or connections.
+- Real WAN/Internet links, NAT traversal (deferred).
+- Windows/macOS/Android/iOS runtime.
+- Disk-full and interrupted-transfer resume on real filesystem (resume logic covered by protocol checks, no dedicated test).
+
+## Reproducible two-device procedure
+On device A (server):
+```sh
+cmake -S . -B build -DSECNET_BUILD_TOOLS=ON && cmake --build build -j
+./build/secnet_netcheck server --certdir build/test-certs --outdir /tmp/recv --bind 0.0.0.0 --port 47600
+```
+On device B (client), copy the build tree and `build/test-certs` (test certs only):
+```sh
+./build/secnet_netcheck client --host <DEVICE_A_IP> --certdir build/test-certs --port 47600 --sni localhost
+```
+Expected: `SESSION ESTABLISHED`, `TRANSFER SENT`, `FILE SENT`, `CLIENT DONE` on B; `TRANSFER OK`, `FILE OK`, `SERVER DONE` on A. Compare `/tmp/recv/<name>` with the sender's source bytes (the sender deletes its temp source; verify using the pattern function or compare hashes by adapting the tool).
+Discovery (both devices, same L2 subnet, UDP 47820 open):
+```sh
+./build/secnet_netcheck discover --peer-id deviceA --port 47820 --service-port 47600 --seconds 10
+```
+Note: test certificates have SAN `DNS:localhost,IP:127.0.0.1`; a real two-device test must use a certificate whose SAN contains device A's IP or DNS name (do not disable verification).
