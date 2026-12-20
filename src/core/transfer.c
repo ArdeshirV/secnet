@@ -236,7 +236,8 @@ secnet_status_t secnet_transfer_send(secnet_transfer_t *transfer,
     }
     if (transfer->state == SECNET_XFER_COMPLETED ||
         transfer->state == SECNET_XFER_FAILED ||
-        transfer->state == SECNET_XFER_CANCELLED) {
+        transfer->state == SECNET_XFER_CANCELLED ||
+        transfer->paused) {
         return SECNET_ERR_INVALID_STATE;
     }
     if (transfer->session == NULL || transfer->session->peer == NULL ||
@@ -299,7 +300,8 @@ secnet_status_t secnet_transfer_recv(secnet_transfer_t *transfer,
     }
     if (transfer->state == SECNET_XFER_COMPLETED ||
         transfer->state == SECNET_XFER_FAILED ||
-        transfer->state == SECNET_XFER_CANCELLED) {
+        transfer->state == SECNET_XFER_CANCELLED ||
+        transfer->paused) {
         return SECNET_ERR_INVALID_STATE;
     }
     if (transfer->session == NULL || transfer->session->peer == NULL ||
@@ -317,6 +319,14 @@ secnet_status_t secnet_transfer_recv(secnet_transfer_t *transfer,
         notify_progress(transfer);
         *out_received = 0;
         return st;
+    }
+    if (seq < transfer->next_seq) {
+        /* Duplicate chunk: re-acknowledge and let the caller retry. */
+        st = send_ack(conn, seq, timeout_ms);
+        transfer->state = SECNET_XFER_IDLE;
+        notify_progress(transfer);
+        *out_received = 0;
+        return st == SECNET_OK ? SECNET_ERR_AGAIN : st;
     }
     if (seq != transfer->next_seq) {
         transfer->state = SECNET_XFER_FAILED;
@@ -369,6 +379,10 @@ secnet_status_t secnet_transfer_pause(secnet_transfer_t *transfer) {
         transfer->state != SECNET_XFER_RECEIVING) {
         return SECNET_ERR_INVALID_STATE;
     }
+    if (transfer->paused) {
+        return SECNET_OK;
+    }
+    transfer->paused = 1;
     transfer->state = SECNET_XFER_IDLE;
     notify_progress(transfer);
     return SECNET_OK;
@@ -381,6 +395,10 @@ secnet_status_t secnet_transfer_resume(secnet_transfer_t *transfer) {
     if (transfer->state != SECNET_XFER_IDLE) {
         return SECNET_ERR_INVALID_STATE;
     }
+    if (!transfer->paused) {
+        return SECNET_ERR_INVALID_STATE;
+    }
+    transfer->paused = 0;
     notify_progress(transfer);
     return SECNET_OK;
 }

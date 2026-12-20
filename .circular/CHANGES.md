@@ -102,3 +102,8 @@
   - Failed establish clears authenticated flag.
 
 - Frame size limit consistency: secnet_connection_send_frame now enforces payload+header <= max_message_size so send_frame succeeds whenever the underlying raw send capacity allows it (previously it accepted payload == max_message_size then failed LIMIT in secnet_connection_send).
+
+- Transfer engine completeness:
+  - Pause/resume now enforced: paused transfers reject send/recv with INVALID_STATE until resumed; pause is idempotent; resume requires paused state.
+  - Receiver now handles duplicate chunks (seq < next_seq): re-acks the duplicate and returns SECNET_ERR_AGAIN with transfer returning to IDLE instead of failing the transfer.
+  - secnet_transfer_destroy accepts any state (force cleanup safe for context teardown).

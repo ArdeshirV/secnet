@@ -146,3 +146,8 @@
 ## 2026-12-19 — Frame size limit consistency
 - send_frame previously allowed payload_len <= max_message_size and then added 8-byte header before calling secnet_connection_send which rejects total > max_message_size; fixed to enforce payload+header <= max_message_size up front.
 - Verified 12/12 main, 12/12 ASan/UBSan, 6/6 TLS-off.
+
+## 2026-12-19 — Transfer engine completeness: pause/resume, duplicate chunks
+- Implemented paused flag enforcement in send/recv; pause idempotent; resume validates paused.
+- Added duplicate chunk re-ACK returning SECNET_ERR_AGAIN (transfer remains usable).
+- Verified 12/12 main, 12/12 ASan/UBSan, 6/6 TLS-off.
