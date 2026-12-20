@@ -208,3 +208,6 @@
 
 ## 2026-12-20 — TLS-over-relay end-to-end validation
 - Added test proving TLS 1.3 and framed data work through the opaque pairing relay (relay forwards ciphertext only).
+
+## 2026-12-20 — Discovery TTL/dedupe and duplicate-chunk validation
+- Added discovery dedupe + TTL expiry assertions and a dedicated duplicate-chunk transfer test; all 15 tests pass across main/ASan/TSan; TLS-off 6/6.

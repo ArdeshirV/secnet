@@ -202,3 +202,8 @@ Windows/macOS/mobile; network operations (none implemented); threads/concurrency
 ## T0-32 TLS-through-relay validation (2026-12-20)
 - relay_tls_tests: two connections paired via relay "tlsroom"; TLS 1.3 session established on both sides; framed messages exchanged both directions; client peer authenticated=1 with 64-hex fingerprint.
 - Main 14/14 PASS; ASan/UBSan 14/14 PASS; TLS-off 6/6 PASS.
+
+## T0-33 Discovery TTL/dedupe + duplicate-chunk validation (2026-12-20)
+- discovery_tests: dedupe keeps 1 entry; TTL-expired peer removed from get_peers.
+- transfer_dup_tests: duplicate DATA re-ACKed (flags 0x02, seq 0), receiver returns SECNET_ERR_AGAIN, subsequent chunk completes transfer.
+- Main 15/15 PASS; ASan/UBSan 15/15 PASS; TSan 15/15 PASS; TLS-off 6/6 PASS.

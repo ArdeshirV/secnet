@@ -155,3 +155,7 @@
 - Release 0.1.1 (patch): version bumped consistently (header macros, CMake project, package config, pkg-config, docs); CHANGELOG entry; test_core version check uses SECNET_VERSION_STRING macro. Includes SIGPIPE fix (P1), atomic link-based file publish, peer-destroy transfer guard, 13 tests, pkg-config, netcheck, ABI/security/integration docs.
 
 - Added tests/unit/test_relay_tls.c: end-to-end TLS 1.3 handshake and framed data exchange through the opaque relay pairing (same room), verifying relay never terminates TLS and forwarding is bidirectional; client peer authentication fingerprint captured.
+
+- Additional validation coverage:
+  - discovery_tests: added duplicate-announcement suppression check and TTL expiry check (peer removed after peer_ttl_ms without announcements).
+  - Added tests/unit/test_transfer_dup.c: sender injects duplicate DATA frame; receiver re-ACKs and returns SECNET_ERR_AGAIN, transfer continues to completion with correct content.
