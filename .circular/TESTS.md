@@ -289,3 +289,7 @@ Windows/macOS/mobile; network operations (none implemented); threads/concurrency
 
 ## T0-52 CLI discover deduplicated output (2026-12-20)
 - Two discover processes: each peer printed exactly once (lines=1); main 16/16 PASS; MinGW cross-build PASS.
+
+## T0-53 Relay multi-pair isolation (2026-12-20)
+- relay_tests: 4 clients in room "mroom" form exactly two isolated pairs; pair-1 traffic not delivered to other clients; remaining two clients exchange data.
+- Main 16/16; ASan/UBSan 16/16; TSan 16/16; TLS-off 7/7 PASS.

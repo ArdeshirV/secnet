@@ -225,3 +225,5 @@
 - API robustness: secnet_peer_set_connection rejects a connection from a different Context (SECNET_ERR_INVALID_ARGUMENT) and allows replacing a pointer whose previous connection is already CLOSED/FAILED (SECNET_ERR_INVALID_STATE only while the existing connection is still live).
 
 - CLI discover: prints each newly discovered peer once via the discovery callback (previously repeated every 100 ms poll tick); dedupe/TTL still handled by the library registry.
+
+- Relay validation: multi-pair isolation test in relay_tests (4 clients in one room -> 2 isolated pairs; third client cannot receive pair-1 traffic; remaining two clients pair with each other).

@@ -5,8 +5,8 @@
 - **Location**: `/home/asohishn/Documents/Projects/C-C++/Plain C++/secnet`
 - **Primary Branch**: `main`
 - **Remote**: `origin` → `https://github.com/ArdeshirV/secnet.git`
-- **Current Version**: `0.2.13` (released, tag `v0.2.13`; ABI 2)
-- **Latest Verified Commit**: release 0.2.13 commit (see `git log -1`), tagged `v0.2.13`.
+- **Current Version**: `0.2.14` (released, tag `v0.2.14`; ABI 2)
+- **Latest Verified Commit**: release 0.2.14 commit (see `git log -1`), tagged `v0.2.14`.
 
 ## Milestone Status
 - **M0 Foundation**: COMPLETE

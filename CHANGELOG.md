@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.14 — 2026-12-20
+- Relay validation: added multi-pair isolation scenario (4 clients, one room, two isolated pairs).
+
 ## 0.2.13 — 2026-12-20
 - CLI discover prints each newly discovered peer once (callback-driven) instead of repeating every poll tick.
 

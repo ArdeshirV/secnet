@@ -161,6 +161,93 @@ int main(void) {
         secnet_relay_stop(arelay);
     }
 
+    /* Multiple pairs in one room: paired halves form isolated pairs. */
+    {
+        secnet_relay_t *mrelay = NULL;
+        secnet_relay_config_t mrc;
+        secnet_connection_t *c[4] = {NULL, NULL, NULL, NULL};
+        uint16_t mport = 0;
+        size_t i;
+        int recv_idx = -1;
+        char buf[32];
+        size_t got = 0;
+
+        secnet_relay_config_init(&mrc);
+        mrc.bind_host = "127.0.0.1";
+        mrc.max_pairs = 4;
+        for (uint32_t p = 48800; p < 48900 && mrelay == NULL; p++) {
+            mrc.port = (uint16_t)p;
+            if (secnet_relay_start(ctx, &mrc, &mrelay) == SECNET_OK) {
+                mport = (uint16_t)p;
+            }
+        }
+        assert(mrelay != NULL);
+        ep.port = mport;
+        for (i = 0; i < 4; i++) {
+            assert(secnet_connection_connect_relay(ctx, &ep, "mroom", 2000, &c[i]) == SECNET_OK);
+        }
+        for (int k = 0; k < 40; k++) {
+            secnet_relay_poll(mrelay, 5);
+        }
+        assert(secnet_connection_send(c[0], "one", 3, 2000, &n) == SECNET_OK);
+        for (int k = 0; k < 300 && recv_idx < 0; k++) {
+            secnet_relay_poll(mrelay, 5);
+            for (i = 1; i < 4; i++) {
+                if (secnet_connection_recv(c[i], buf, sizeof(buf), 2, &got) == SECNET_OK) {
+                    assert(got == 3 && memcmp(buf, "one", 3) == 0);
+                    assert(recv_idx < 0); /* exactly one partner */
+                    recv_idx = (int)i;
+                }
+            }
+            sleep_ms(1);
+        }
+        assert(recv_idx > 0);
+        assert(secnet_connection_send(c[recv_idx], "back", 4, 2000, &n) == SECNET_OK);
+        got = 0;
+        {
+            int ok = 0;
+            for (int k = 0; k < 300 && !ok; k++) {
+                secnet_relay_poll(mrelay, 5);
+                if (secnet_connection_recv(c[0], buf, sizeof(buf), 2, &got) == SECNET_OK) {
+                    assert(got == 4 && memcmp(buf, "back", 4) == 0);
+                    ok = 1;
+                }
+                sleep_ms(1);
+            }
+            assert(ok);
+        }
+        /* Remaining two clients must pair with each other, not with pair 1. */
+        {
+            size_t other = 0, left[2];
+            int left_idx = 0;
+            for (i = 1; i < 4; i++) {
+                if ((int)i != recv_idx) {
+                    left[left_idx++] = i;
+                }
+            }
+            assert(left_idx == 2);
+            assert(secnet_connection_send(c[left[0]], "left", 4, 2000, &n) == SECNET_OK);
+            {
+                int ok = 0;
+                for (int k = 0; k < 300 && !ok; k++) {
+                    secnet_relay_poll(mrelay, 5);
+                    if (secnet_connection_recv(c[left[1]], buf, sizeof(buf), 2, &got) == SECNET_OK) {
+                        assert(got == 4 && memcmp(buf, "left", 4) == 0);
+                        ok = 1;
+                    }
+                    assert(secnet_connection_recv(c[0], buf, sizeof(buf), 1, &got) != SECNET_OK);
+                    sleep_ms(1);
+                }
+                assert(ok);
+            }
+            (void)other;
+        }
+        for (i = 0; i < 4; i++) {
+            secnet_connection_close(c[i]);
+        }
+        secnet_relay_stop(mrelay);
+    }
+
     secnet_destroy(ctx);
     printf("Relay test OK\n");
     return 0;
