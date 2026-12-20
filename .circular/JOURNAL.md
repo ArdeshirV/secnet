@@ -211,3 +211,8 @@
 
 ## 2026-12-20 — Discovery TTL/dedupe and duplicate-chunk validation
 - Added discovery dedupe + TTL expiry assertions and a dedicated duplicate-chunk transfer test; all 15 tests pass across main/ASan/TSan; TLS-off 6/6.
+
+## 2026-12-20 — Permanent cycle: file integrity, relay auth, secnet CLI (0.2.0 released)
+- Added SHA-256 file integrity (FIN digest, pin, info.sha256), authenticated relay rooms (HMAC-SHA256 SNRA), pure-C hash fallback, and the secnet CLI (version/interfaces/listen/connect/discover/relay, relay path).
+- Verified main/ASan/TSan 15/15, TLS-off 6/6, install+consumer, MinGW/aarch64 cross-builds, CLI TLS/file/discovery/relay smoke tests.
+- Tagged and released v0.2.0 (ABI 2).

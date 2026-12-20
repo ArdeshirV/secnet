@@ -178,3 +178,5 @@
   libsecnet.so.0.2.0, pkg-config, CMake config), external consumer, MinGW, aarch64.
 
 - Release 0.2.0: annotated tag v0.2.0 pushed; GitHub source release published; 70 exported SECNET_API symbols.
+
+- CLI relay scenario: `secnet listen/connect --relay HOST --relay-port N --room R [--relay-auth SECRET]` connects through the pairing relay (authenticated or legacy); verified TLS 1.3 session + message exchange through relay CLI with room secret.

@@ -53,11 +53,13 @@ static void usage(FILE *out) {
         "      List local IPv4/IPv6 interface addresses.\n"
         "  listen --port N --cert PEM --key PEM [--bind IP] [--ca PEM]\n"
         "         [--recv-dir DIR] [--message TEXT] [--seconds N]\n"
+        "         [--relay HOST --relay-port N --room R [--relay-auth SECRET]]\n"
         "      Accept one TLS 1.3 connection, print peer fingerprint, optionally\n"
         "      print received frame text, receive a file into --recv-dir, send\n"
         "      --message, then exit.\n"
         "  connect --host IP --port N --ca PEM [--sni NAME] [--pin HEX]\n"
         "          [--message TEXT] [--send-file PATH] [--seconds N]\n"
+        "          [--relay HOST --relay-port N --room R [--relay-auth SECRET]]\n"
         "      Connect with TLS 1.3, verify peer/pin, print fingerprint, send\n"
         "      --message and/or --send-file, then close.\n"
         "  discover --peer-id ID [--port N] [--service-port N] [--seconds N]\n"
@@ -182,6 +184,10 @@ static int cmd_listen(int argc, char **argv) {
     const char *recv_dir = arg_value(argc, argv, "--recv-dir");
     const char *message = arg_value(argc, argv, "--message");
     const char *sec_s = arg_value(argc, argv, "--seconds");
+    const char *relay_host = arg_value(argc, argv, "--relay");
+    const char *relay_port_s = arg_value(argc, argv, "--relay-port");
+    const char *room = arg_value(argc, argv, "--room");
+    const char *relay_auth = arg_value(argc, argv, "--relay-auth");
     int seconds = sec_s ? atoi(sec_s) : 30;
     uint16_t port;
     secnet_config_t cfg;
@@ -196,13 +202,25 @@ static int cmd_listen(int argc, char **argv) {
     int calls = 0;
     secnet_status_t st;
 
-    if (port_s == NULL || cert == NULL || key == NULL) {
-        fprintf(stderr, "secnet: listen requires --port --cert --key\n");
+    if (cert == NULL || key == NULL) {
+        fprintf(stderr, "secnet: listen requires --cert --key\n");
         return 2;
     }
-    port = (uint16_t)atoi(port_s);
+    if (relay_host != NULL) {
+        if (relay_port_s == NULL || room == NULL) {
+            fprintf(stderr, "secnet: --relay requires --relay-port and --room\n");
+            return 2;
+        }
+        port = (uint16_t)atoi(relay_port_s);
+    } else {
+        if (port_s == NULL) {
+            fprintf(stderr, "secnet: listen requires --port --cert --key\n");
+            return 2;
+        }
+        port = (uint16_t)atoi(port_s);
+    }
     if (port == 0) {
-        fprintf(stderr, "secnet: invalid --port\n");
+        fprintf(stderr, "secnet: invalid port\n");
         return 2;
     }
     sctx = make_tls(SECNET_TLS_SERVER, NULL, cert, key, NULL, ca);
@@ -219,23 +237,46 @@ static int cmd_listen(int argc, char **argv) {
     memset(&ep, 0, sizeof(ep));
     snprintf(ep.host, sizeof(ep.host), "%s", bind != NULL ? bind : "0.0.0.0");
     ep.port = port;
-    st = secnet_listen(ctx, &ep, 8, &listener);
-    if (st != SECNET_OK) {
-        fprintf(stderr, "secnet: listen failed: %s\n", secnet_status_string(st));
-        secnet_tls_context_destroy(sctx);
-        secnet_destroy(ctx);
-        return 1;
-    }
-    printf("listening on %s:%u (TLS 1.3)\n", ep.host, (unsigned)port);
-    fflush(stdout);
+    if (relay_host != NULL) {
+        secnet_endpoint_t rep;
+        memset(&rep, 0, sizeof(rep));
+        snprintf(rep.host, sizeof(rep.host), "%s", relay_host);
+        rep.port = port;
+        printf("connecting to relay %s:%u room %s\n", relay_host,
+               (unsigned)port, room);
+        fflush(stdout);
+        if (relay_auth != NULL) {
+            st = secnet_connection_connect_relay_auth(ctx, &rep, room, relay_auth,
+                                                      (uint32_t)seconds * 1000u, &conn);
+        } else {
+            st = secnet_connection_connect_relay(ctx, &rep, room,
+                                                 (uint32_t)seconds * 1000u, &conn);
+        }
+        if (st != SECNET_OK) {
+            fprintf(stderr, "secnet: relay connect failed: %s\n", secnet_status_string(st));
+            secnet_tls_context_destroy(sctx);
+            secnet_destroy(ctx);
+            return 1;
+        }
+    } else {
+        st = secnet_listen(ctx, &ep, 8, &listener);
+        if (st != SECNET_OK) {
+            fprintf(stderr, "secnet: listen failed: %s\n", secnet_status_string(st));
+            secnet_tls_context_destroy(sctx);
+            secnet_destroy(ctx);
+            return 1;
+        }
+        printf("listening on %s:%u (TLS 1.3)\n", ep.host, (unsigned)port);
+        fflush(stdout);
 
-    st = secnet_listener_accept(listener, (uint32_t)seconds * 1000u, &conn);
-    if (st != SECNET_OK) {
-        fprintf(stderr, "secnet: accept failed: %s\n", secnet_status_string(st));
-        secnet_listener_close(listener);
-        secnet_tls_context_destroy(sctx);
-        secnet_destroy(ctx);
-        return 1;
+        st = secnet_listener_accept(listener, (uint32_t)seconds * 1000u, &conn);
+        if (st != SECNET_OK) {
+            fprintf(stderr, "secnet: accept failed: %s\n", secnet_status_string(st));
+            secnet_listener_close(listener);
+            secnet_tls_context_destroy(sctx);
+            secnet_destroy(ctx);
+            return 1;
+        }
     }
     memset(&ep, 0, sizeof(ep));
     snprintf(ep.host, sizeof(ep.host), "%s", bind != NULL ? bind : "127.0.0.1");
@@ -248,7 +289,7 @@ static int cmd_listen(int argc, char **argv) {
         wait_established(ctx, session, seconds) != 0) {
         fprintf(stderr, "secnet: TLS/session establish failed\n");
         secnet_connection_close(conn);
-        secnet_listener_close(listener);
+        if (listener != NULL) secnet_listener_close(listener);
         secnet_tls_context_destroy(sctx);
         secnet_destroy(ctx);
         return 1;
@@ -330,7 +371,9 @@ static int cmd_listen(int argc, char **argv) {
     secnet_connection_close(conn);
     secnet_peer_destroy(peer);
     secnet_tls_context_destroy(sctx);
-    secnet_listener_close(listener);
+    if (listener != NULL) {
+        secnet_listener_close(listener);
+    }
     secnet_destroy(ctx);
     return 0;
 }
@@ -344,6 +387,10 @@ static int cmd_connect(int argc, char **argv) {
     const char *message = arg_value(argc, argv, "--message");
     const char *send_file = arg_value(argc, argv, "--send-file");
     const char *sec_s = arg_value(argc, argv, "--seconds");
+    const char *relay_host = arg_value(argc, argv, "--relay");
+    const char *relay_port_s = arg_value(argc, argv, "--relay-port");
+    const char *room = arg_value(argc, argv, "--room");
+    const char *relay_auth = arg_value(argc, argv, "--relay-auth");
     int seconds = sec_s ? atoi(sec_s) : 15;
     uint16_t port;
     secnet_config_t cfg;
@@ -357,13 +404,25 @@ static int cmd_connect(int argc, char **argv) {
     int calls = 0;
     secnet_status_t st;
 
-    if (host == NULL || port_s == NULL || ca == NULL) {
-        fprintf(stderr, "secnet: connect requires --host --port --ca\n");
+    if (ca == NULL) {
+        fprintf(stderr, "secnet: connect requires --ca\n");
         return 2;
     }
-    port = (uint16_t)atoi(port_s);
+    if (relay_host != NULL) {
+        if (relay_port_s == NULL || room == NULL) {
+            fprintf(stderr, "secnet: --relay requires --relay-port and --room\n");
+            return 2;
+        }
+        port = (uint16_t)atoi(relay_port_s);
+    } else {
+        if (host == NULL || port_s == NULL) {
+            fprintf(stderr, "secnet: connect requires --host --port --ca\n");
+            return 2;
+        }
+        port = (uint16_t)atoi(port_s);
+    }
     if (port == 0) {
-        fprintf(stderr, "secnet: invalid --port\n");
+        fprintf(stderr, "secnet: invalid port\n");
         return 2;
     }
     cctx = make_tls(SECNET_TLS_CLIENT, ca, NULL, NULL, pin, NULL);
@@ -378,9 +437,24 @@ static int cmd_connect(int argc, char **argv) {
         return 1;
     }
     memset(&ep, 0, sizeof(ep));
-    snprintf(ep.host, sizeof(ep.host), "%s", sni != NULL ? sni : host);
+    snprintf(ep.host, sizeof(ep.host), "%s", sni != NULL ? sni : (host != NULL ? host : relay_host));
     ep.port = port;
-    {
+    if (relay_host != NULL) {
+        secnet_endpoint_t rep;
+        memset(&rep, 0, sizeof(rep));
+        snprintf(rep.host, sizeof(rep.host), "%s", relay_host);
+        rep.port = port;
+        printf("connecting via relay %s:%u room %s\n", relay_host,
+               (unsigned)port, room);
+        fflush(stdout);
+        if (relay_auth != NULL) {
+            st = secnet_connection_connect_relay_auth(ctx, &rep, room, relay_auth,
+                                                      (uint32_t)seconds * 1000u, &conn);
+        } else {
+            st = secnet_connection_connect_relay(ctx, &rep, room,
+                                                 (uint32_t)seconds * 1000u, &conn);
+        }
+    } else {
         secnet_endpoint_t cep = ep;
         snprintf(cep.host, sizeof(cep.host), "%s", host);
         st = secnet_connect(ctx, &cep, (uint32_t)seconds * 1000u, &conn);

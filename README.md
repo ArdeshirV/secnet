@@ -27,6 +27,9 @@ secnet listen --port 47700 --cert server.pem --key server.key --recv-dir /tmp/re
 secnet connect --host 127.0.0.1 --port 47700 --ca ca.pem --sni localhost --message hello --send-file file.bin
 secnet discover --peer-id hostA --seconds 10
 secnet relay --port 47900 --auth shared-secret
+# Relay path (TLS stays end-to-end) — two shells:
+secnet connect --relay 127.0.0.1 --relay-port 47900 --room r1 --relay-auth shared-secret --ca ca.pem --sni localhost --message hi
+secnet listen --relay 127.0.0.1 --relay-port 47900 --room r1 --relay-auth shared-secret --cert server.pem --key server.key
 ```
 Coordinates TLS 1.3 sessions, fingerprint display/pinning, messages, file transfer with SHA-256 verification, LAN discovery and authenticated relay pairing. `--help` lists all options.
 

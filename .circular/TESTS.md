@@ -221,3 +221,6 @@ Windows/macOS/mobile; network operations (none implemented); threads/concurrency
 - aarch64 Linux (TLS off): libsecnet.a + secnet built.
 - Install: bin/secnet, lib/libsecnet.so.0.2.0 (+ symlinks), include/secnet/secnet.h,
   cmake/secnet/{Config,ConfigVersion,Targets}, pkgconfig/secnet.pc; installed CLI runs.
+
+## T0-36 CLI relay scenario (2026-12-20)
+- secnet relay --auth roomsecret; secnet connect + secnet listen with --relay/--room/--relay-auth: both exit 0; TLS 1.3 session established via relay; listen printed "message: via-relay"; client printed peer fingerprint.
