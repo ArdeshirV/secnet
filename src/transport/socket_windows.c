@@ -3,6 +3,7 @@
 #ifdef _WIN32
 
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 static int g_wsa_started = 0;
@@ -183,30 +184,39 @@ secnet_status_t secnet_sock_wait(secnet_socket_t sock, int want_write, uint32_t 
 
 int secnet_sock_wait_any(const secnet_socket_t *socks, const int *want_write,
                          size_t count, uint32_t timeout_ms) {
-    WSAPOLLFD pfds[64];
+    WSAPOLLFD *pfds;
     size_t i;
     int rc;
 
-    if (count > 64) {
-        count = 64;
-    }
-    if (count == 0) {
+    if (count == 0 || socks == NULL || want_write == NULL) {
         return 0;
+    }
+    if (count > 4096) {
+        count = 4096;
+    }
+    pfds = (WSAPOLLFD *)calloc(count, sizeof(*pfds));
+    if (pfds == NULL) {
+        return -1;
     }
     for (i = 0; i < count; i++) {
         pfds[i].fd = socks[i];
         pfds[i].events = want_write[i] ? POLLWRNORM : POLLRDNORM;
         pfds[i].revents = 0;
     }
-    rc = WSAPoll(pfds, (ULONG)count, timeout_ms > 0x7fffffffu ? 0x7fffffff : (int)timeout_ms);
+    do {
+        rc = WSAPoll(pfds, (ULONG)count, timeout_ms > 0x7fffffffu ? 0x7fffffff : (int)timeout_ms);
+    } while (rc < 0 && WSAGetLastError() == WSAEINTR);
     if (rc <= 0) {
+        free(pfds);
         return rc;
     }
     for (i = 0; i < count; i++) {
         if (pfds[i].revents != 0) {
+            free(pfds);
             return (int)i + 1;
         }
     }
+    free(pfds);
     return 0;
 }
 

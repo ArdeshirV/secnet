@@ -29,3 +29,5 @@ Status: OPEN / INVESTIGATING / PLANNED / IMPLEMENTING / BLOCKED / FIXED / VERIFI
 
 | X-21 | Idle unpaired relay halves could exhaust max_pairs | P2 | VERIFIED | Fixed: 30 s expiry for unpaired halves; relay tests pass |
 | X-22 | Documentation not installed | P3 | VERIFIED | Fixed: docs installed into share/doc/secnet |
+
+| X-23 | wait_any pollfd capped at 64 sockets | P1 | VERIFIED | Fixed: dynamic pollfd/WSAPOLLFD array up to 4096 |

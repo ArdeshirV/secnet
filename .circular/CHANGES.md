@@ -199,3 +199,5 @@
 
 - Relay resource bound: unpaired handshake/waiting halves now expire after 30 s (created_ms tracked per half), preventing idle slots from exhausting max_pairs.
 - Install rules now install README, CHANGELOG, SECURITY, LICENSE and docs/ into share/doc/secnet.
+
+- Socket wait-set cap removed: secnet_sock_wait_any now uses a dynamically allocated pollfd/WSAPOLLFD array (up to 4096), so contexts with max_connections > 64 get full readiness coverage.

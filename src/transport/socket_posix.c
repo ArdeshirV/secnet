@@ -9,6 +9,7 @@
 #include <arpa/inet.h>
 #include <netdb.h>
 #include <poll.h>
+#include <stdlib.h>
 #include <string.h>
 #include <sys/socket.h>
 #include <sys/types.h>
@@ -209,15 +210,19 @@ secnet_status_t secnet_sock_wait(secnet_socket_t sock, int want_write, uint32_t 
 
 int secnet_sock_wait_any(const secnet_socket_t *socks, const int *want_write,
                          size_t count, uint32_t timeout_ms) {
-    struct pollfd pfds[64];
+    struct pollfd *pfds;
     size_t i;
     int rc;
 
-    if (count > 64) {
-        count = 64;
-    }
-    if (count == 0) {
+    if (count == 0 || socks == NULL || want_write == NULL) {
         return 0;
+    }
+    if (count > 4096) {
+        count = 4096;
+    }
+    pfds = (struct pollfd *)calloc(count, sizeof(*pfds));
+    if (pfds == NULL) {
+        return -1;
     }
     for (i = 0; i < count; i++) {
         pfds[i].fd = socks[i];
@@ -228,13 +233,16 @@ int secnet_sock_wait_any(const secnet_socket_t *socks, const int *want_write,
         rc = poll(pfds, (nfds_t)count, timeout_ms > 0x7fffffffu ? 0x7fffffff : (int)timeout_ms);
     } while (rc < 0 && errno == EINTR);
     if (rc <= 0) {
+        free(pfds);
         return rc;
     }
     for (i = 0; i < count; i++) {
         if (pfds[i].revents != 0) {
+            free(pfds);
             return (int)i + 1;
         }
     }
+    free(pfds);
     return 0;
 }
 

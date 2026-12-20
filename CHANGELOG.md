@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.4 — 2026-12-20
+- Socket readiness wait set is dynamically allocated (up to 4096 fds) instead of a fixed 64-entry array, matching max_connections > 64 support in context_poll.
+
 ## 0.2.3 — 2026-12-20
 - Relay: unpaired handshake/waiting halves expire after 30 s, bounding idle resource use under max_pairs.
 - Install rules include README, CHANGELOG, SECURITY, LICENSE and docs/ under share/doc/secnet.
