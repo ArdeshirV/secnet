@@ -316,3 +316,6 @@ Windows/macOS/mobile; network operations (none implemented); threads/concurrency
 ## T0-59 Transfer failure on lost connection (2026-12-20)
 - transfer_tests: unfinished receiver transfer after connection close returns SECNET_ERR_INVALID_STATE and reports state FAILED; session/connection teardown succeeds.
 - Main 16/16; ASan/UBSan 16/16; TSan 16/16; TLS-off 7/7; MinGW PASS.
+
+## T0-60 Release pages published (2026-12-20)
+- GitHub releases v0.2.11 through v0.2.19 created successfully after API recovery.
