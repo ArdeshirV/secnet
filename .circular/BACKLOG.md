@@ -50,3 +50,5 @@ Status: OPEN / INVESTIGATING / PLANNED / IMPLEMENTING / BLOCKED / FIXED / VERIFI
 | X-32 | Failed/cancelled file transfer could be re-run on an indeterminate session | P2 | VERIFIED | Fixed: secnet_file_run rejects completed/failed/cancelled; tests PASS |
 
 | X-33 | Transfer stayed IDLE/SENDING after connection/session loss | P2 | VERIFIED | Fixed: send/recv mark FAILED when session not ESTABLISHED; test PASS |
+
+| X-34 | file_run left descriptor non-terminal when connection/session lost; cancel allowed on completed transfers | P2 | VERIFIED | Fixed: file_run sets failed; cancel rejects completed/failed, idempotent; tests PASS |

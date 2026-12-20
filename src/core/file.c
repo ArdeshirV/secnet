@@ -990,7 +990,9 @@ secnet_status_t secnet_file_run(secnet_file_transfer_t *ft) {
         return SECNET_ERR_INVALID_STATE;
     }
     conn = file_conn(ft);
-    if (conn == NULL || conn->magic != SECNET_CONN_MAGIC) {
+    if (conn == NULL || conn->magic != SECNET_CONN_MAGIC ||
+        ft->session->state != SECNET_SESSION_ESTABLISHED) {
+        ft->failed = 1;
         return SECNET_ERR_INVALID_STATE;
     }
     if (ft->role == SECNET_FILE_SENDER) {
@@ -1011,6 +1013,12 @@ secnet_status_t secnet_file_run(secnet_file_transfer_t *ft) {
 secnet_status_t secnet_file_cancel(secnet_file_transfer_t *ft) {
     if (ft == NULL || ft->magic != SECNET_FILE_MAGIC) {
         return SECNET_ERR_INVALID_ARGUMENT;
+    }
+    if (ft->completed || ft->failed) {
+        return SECNET_ERR_INVALID_STATE;
+    }
+    if (ft->cancelled) {
+        return SECNET_OK;
     }
     ft->cancelled = 1;
     return SECNET_OK;

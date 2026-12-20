@@ -319,3 +319,7 @@ Windows/macOS/mobile; network operations (none implemented); threads/concurrency
 
 ## T0-60 Release pages published (2026-12-20)
 - GitHub releases v0.2.11 through v0.2.19 created successfully after API recovery.
+
+## T0-61 File-transfer terminal state hardening (2026-12-20)
+- file_tests: completed receiver descriptor rejects cancel (INVALID_STATE); failure scenarios already assert failed-run reject.
+- Main 16/16; ASan/UBSan 16/16; TSan 16/16; TLS-off 7/7; MinGW/aarch64 cross-builds PASS.

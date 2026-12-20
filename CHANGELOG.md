@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.20 — 2026-12-20
+- File-transfer terminal-state hardening: secnet_file_run marks descriptor failed when session/connection unavailable; secnet_file_cancel rejects completed/failed descriptors and is idempotent when already cancelled.
+
 ## 0.2.19 — 2026-12-20
 - Transfer lifecycle: an unfinished transfer now transitions to FAILED when its session/connection is no longer established, instead of returning INVALID_STATE while keeping stale state.
 
