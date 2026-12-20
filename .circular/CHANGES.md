@@ -221,3 +221,5 @@
 - Lifecycle fix: closing a connection now transitions sessions referencing its peer from ESTABLISHED to CLOSED, so callers and `secnet_session_establish` never observe a session claiming ESTABLISHED with no connection. Regression asserted in session_close_tests (close without prior session_close).
 
 - Tag v0.2.11 pushed (commit 449345c); GitHub release notes publish blocked by repeated API connection resets (see BLOCKERS.md).
+
+- API robustness: secnet_peer_set_connection rejects a connection from a different Context (SECNET_ERR_INVALID_ARGUMENT) and allows replacing a pointer whose previous connection is already CLOSED/FAILED (SECNET_ERR_INVALID_STATE only while the existing connection is still live).

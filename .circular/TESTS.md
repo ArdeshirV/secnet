@@ -283,3 +283,6 @@ Windows/macOS/mobile; network operations (none implemented); threads/concurrency
 ## T0-50 Session closed on connection close (2026-12-20)
 - session_close_tests: after reconnect + establish, closing both connections makes both sessions SECNET_SESSION_CLOSED without explicit session_close; destroy succeeds after.
 - Main 16/16; ASan/UBSan 16/16; TSan 16/16; TLS-off 7/7; MinGW/aarch64 cross-builds PASS.
+
+## T0-51 Peer connection setter robustness (2026-12-20)
+- Main 16/16; ASan/UBSan 16/16; TSan 16/16; TLS-off 7/7; MinGW/aarch64 cross-builds PASS.

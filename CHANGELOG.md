@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.12 — 2026-12-20
+- secnet_peer_set_connection: rejects connections from another Context; permits replacing a previous connection that is already CLOSED/FAILED.
+
 ## 0.2.11 — 2026-12-20
 - Lifecycle: closing a connection transitions established sessions on that connection to CLOSED (previously they stayed ESTABLISHED with a NULL peer connection).
 

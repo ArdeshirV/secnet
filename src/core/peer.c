@@ -244,7 +244,12 @@ secnet_status_t secnet_peer_set_connection(secnet_peer_t *peer,
     if (conn != NULL && conn->magic != SECNET_CONN_MAGIC) {
         return SECNET_ERR_INVALID_ARGUMENT;
     }
-    if (peer->conn != NULL && conn != NULL) {
+    if (conn != NULL && conn->ctx != peer->ctx) {
+        return SECNET_ERR_INVALID_ARGUMENT;
+    }
+    if (peer->conn != NULL && conn != NULL &&
+        peer->conn->state != SECNET_CONN_CLOSED &&
+        peer->conn->state != SECNET_CONN_FAILED) {
         return SECNET_ERR_INVALID_STATE;
     }
     peer->conn = conn;
