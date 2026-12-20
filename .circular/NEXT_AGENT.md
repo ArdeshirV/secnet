@@ -54,8 +54,8 @@ None — roadmap stages 1-10 complete for initial scope. Deferred/verification i
 - **GCC**: 15.2.0
 
 ## Last Successful Build / Test
-- **Main Build**: PASS; CTest 12/12 PASS (adds session_close_tests)
-- **ASan/UBSan**: PASS 12/12, no leaks
+- **Main Build**: PASS; CTest 14/14 PASS (adds session_close_tests, sigpipe_tests, relay_tls_tests)
+- **ASan/UBSan**: PASS 14/14, no leaks
 - **TLS-off Build**: PASS 6/6
 - **Install + external consumer**: PASS (consumer runs TLS transfer)
 - **Cross-builds**: MinGW Windows x86_64 (TLS off) PASS; aarch64 Linux (TLS off) PASS
