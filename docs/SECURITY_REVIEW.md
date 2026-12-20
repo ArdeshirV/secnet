@@ -1,6 +1,6 @@
-# Security Review — 0.2.24 (internal, not a third-party audit)
+# Security Review — 0.2.25 (internal, not a third-party audit)
 
-Scope: review of libsecnet 0.2.24 sources with sanitizers (ASan/UBSan, TSan),
+Scope: review of libsecnet 0.2.25 sources with sanitizers (ASan/UBSan, TSan),
 GCC `-fanalyzer`, clang-tidy (`clang-analyzer-*`, `bugprone-*`), and manual code
 reading. Not a substitute for an independent security audit or certification.
 
@@ -19,8 +19,8 @@ reading. Not a substitute for an independent security audit or certification.
 | Low | Integer math | Implicit signing/widening warnings in size arithmetic | Fixed with explicit size_t casts |
 | Low | Symbol surface | 43 internal symbols exported from shared libs | Fixed: hidden visibility + `SECNET_API` default visibility; 69 public symbols |
 | Info | Discovery | Announcements unauthenticated (by design); spoofing possible | Documented; discovery is not authentication |
-| Info | Relay | Legacy room pairing unauthenticated unless `auth_secret` is set (HMAC-SHA256 `SNRA`) | Documented; auth implemented in 0.2.24 |
-| Info | File transfer | SHA-256 integrity verification added in 0.2.24 (FIN digest, optional pin) | Implemented; hash is not sender authentication |
+| Info | Relay | Legacy room pairing unauthenticated unless `auth_secret` is set (HMAC-SHA256 `SNRA`) | Documented; auth implemented in 0.2.25 |
+| Info | File transfer | SHA-256 integrity verification added in 0.2.25 (FIN digest, optional pin) | Implemented; hash is not sender authentication |
 | Info | Resource limits | `max_connections`, `max_queued_bytes`, `max_message_size` (64 MiB hard frame cap), relay 16 pairs / 64 KiB buffers, discovery 64 peers, transfer <=1 MiB chunk / <=64 GiB total, file <=1 GiB default | Enforced; configurable limits validated |
 | Info | Threading | Single-threaded per Context; no internal locks | Documented (THREADING.md) |
 | Deferred | NAT | STUN/ICE/TURN not implemented; relay is not a NAT traversal solution | Deferred per DECISIONS D-001 |
@@ -28,7 +28,7 @@ reading. Not a substitute for an independent security audit or certification.
 ## Post-0.1.0 findings
 | Severity | Area | Finding | Status |
 |---|---|---|---|
-| High | Async operation lifetime | Completion callbacks ran after the operation object was freed, so the documented callback-time `secnet_operation_cancel` caused a heap-use-after-free (ASan-confirmed) | Fixed 0.2.24: callbacks run while the op is valid, freed afterwards; documented lifetime contract |
+| High | Async operation lifetime | Completion callbacks ran after the operation object was freed, so the documented callback-time `secnet_operation_cancel` caused a heap-use-after-free (ASan-confirmed) | Fixed 0.2.25: callbacks run while the op is valid, freed afterwards; documented lifetime contract |
 
 ## Verified controls
 - TLS 1.3 only (OpenSSL 3.x); certificate verification cannot be disabled; hostname/IP/SAN checked; SNI; optional mTLS with `SSL_VERIFY_FAIL_IF_NO_PEER_CERT`; optional SHA-256 pinning; pin mismatch -> `SECNET_ERR_AUTH`.

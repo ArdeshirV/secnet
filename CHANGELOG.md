@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.25 — 2026-12-20
+- File-transfer callback reentrancy: file progress callback depth tracked; `secnet_file_destroy` from inside a callback returns `SECNET_ERR_INVALID_STATE`; cancel from a callback is honoured at the chunk boundary.
+- Relay handshake robustness: malformed and 60 deterministic pseudo-random handshake buffers rejected; valid authenticated pairing unaffected.
+
 ## 0.2.24 — 2026-12-20
 - Security/lifecycle fix (P0): operation callbacks no longer run after the operation object is freed; calling `secnet_operation_cancel` from inside a callback is now safe (no heap-use-after-free, ASan-confirmed fix). Operation handle lifetime documented.
 - Relay malformed-handshake negative tests added (bad magic, invalid room length, truncated/wrong SNRA tag, garbage).

@@ -56,6 +56,23 @@ static void cancel_cb(void *ud, const secnet_transfer_info_t *info) {
     }
 }
 
+typedef struct file_cb_state {
+    int calls;
+    secnet_file_transfer_t *ft;
+    int destroy_rc;
+    int cancel_rc;
+} file_cb_state_t;
+
+static void file_cancel_cb(void *ud, uint64_t transferred, uint64_t total) {
+    file_cb_state_t *s = (file_cb_state_t *)ud;
+    (void)transferred; (void)total;
+    s->calls++;
+    if (s->calls == 1) {
+        s->destroy_rc = (int)secnet_file_destroy(s->ft);
+        s->cancel_rc = (int)secnet_file_cancel(s->ft);
+    }
+}
+
 static void sender_proc(const char *cert_dir, uint16_t port) {
     secnet_config_t cfg;
     secnet_context_t *ctx = NULL;
@@ -109,6 +126,45 @@ static void sender_proc(const char *cert_dir, uint16_t port) {
     assert(secnet_transfer_cancel(tx) == SECNET_ERR_INVALID_STATE);
     assert(st_cb.calls == 1);
     assert(secnet_transfer_destroy(tx) == SECNET_OK);
+
+    /* File-transfer progress callback: destroy rejected, cancel honoured. */
+    {
+        secnet_file_config_t fc;
+        secnet_file_transfer_t *ft = NULL;
+        secnet_file_info_t finfo;
+        file_cb_state_t fcb;
+        const char *path = "/tmp/secnet_reentrancy_file.bin";
+        FILE *fp = fopen(path, "wb");
+        unsigned char block[4096];
+        secnet_status_t fst;
+
+        memset(&fcb, 0, sizeof(fcb));
+        memset(block, 'b', sizeof(block));
+        assert(fp != NULL);
+        for (int i = 0; i < 64; i++) {
+            assert(fwrite(block, 1, sizeof(block), fp) == sizeof(block));
+        }
+        fclose(fp);
+
+        secnet_file_config_init(&fc);
+        fc.role = SECNET_FILE_SENDER;
+        fc.path = path;
+        fc.chunk_size = 1024;
+        fc.timeout_ms = 5000;
+        fc.progress_cb = file_cancel_cb;
+        fc.user_data = &fcb;
+        assert(secnet_file_create(ctx, session, &fc, &ft) == SECNET_OK);
+        fcb.ft = ft;
+        fst = secnet_file_run(ft);
+        assert(fst == SECNET_ERR_CANCELLED);
+        assert(fcb.calls >= 1);
+        assert(fcb.cancel_rc == SECNET_OK);
+        assert(fcb.destroy_rc == SECNET_ERR_INVALID_STATE);
+        assert(secnet_file_get_info(ft, &finfo) == SECNET_OK);
+        assert(finfo.cancelled == 1);
+        assert(secnet_file_destroy(ft) == SECNET_OK);
+        remove(path);
+    }
 
     secnet_connection_close(conn);
     secnet_session_destroy(session);
@@ -165,6 +221,20 @@ int main(int argc, char **argv) {
             sleep_ms(1);
         }
         assert(secnet_session_get_state(ssess) == (secnet_status_t)SECNET_SESSION_ESTABLISHED);
+        /* Read the sender's META frame, then acknowledge with RESUME offset 0 so
+         * the sender reaches its progress callback (which cancels the transfer). */
+        {
+            uint8_t meta[300];
+            uint8_t resume[8] = {0};
+            secnet_frame_header_t hdr;
+            uint32_t plen = 0;
+            size_t flen = 0;
+            assert(secnet_connection_recv_frame(server, meta, sizeof(meta), 3000,
+                                                &hdr, &plen) == SECNET_OK);
+            assert(hdr.flags == 0x03);
+            assert(secnet_connection_send_frame(server, 0x04, resume, sizeof(resume),
+                                                3000, &flen) == SECNET_OK);
+        }
         for (int i = 0; i < 2000; i++) {
             sleep_ms(2);
             if (waitpid(pid, &status, WNOHANG) == pid) {

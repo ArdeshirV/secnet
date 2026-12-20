@@ -57,3 +57,6 @@ Status: OPEN / INVESTIGATING / PLANNED / IMPLEMENTING / BLOCKED / FIXED / VERIFI
 
 | X-36 | Operation callback invoked after op free; cancel from callback = UAF (P0) | P0 | VERIFIED | Fixed: callbacks run before free; op_cancel_tests + ASan reproducer PASS |
 | X-37 | Relay handshake malformed-input coverage | P1 | VERIFIED | Fixed: bad magic/room/tag/truncation/garbage tests PASS; valid pair unaffected |
+
+| X-38 | File progress callback destroy could UAF (transfer had guard, file didn't) | P1 | VERIFIED | Fixed: in_callback guard; reentrancy_tests PASS |
+| X-39 | Relay handshake fuzz-style coverage | P2 | VERIFIED | Fixed: 60 deterministic pseudo-random handshakes+malformed cases PASS |

@@ -242,7 +242,9 @@ static char *join_path(const char *dir, const char *name) {
 
 static void report_progress(secnet_file_transfer_t *ft) {
     if (ft->progress_cb != NULL) {
+        ft->in_callback++;
         ft->progress_cb(ft->user_data, ft->transferred, ft->total_size);
+        ft->in_callback--;
     }
 }
 
@@ -1043,6 +1045,9 @@ secnet_status_t secnet_file_get_info(const secnet_file_transfer_t *ft,
 secnet_status_t secnet_file_destroy(secnet_file_transfer_t *ft) {
     if (ft == NULL || ft->magic != SECNET_FILE_MAGIC) {
         return SECNET_ERR_INVALID_ARGUMENT;
+    }
+    if (ft->in_callback > 0) {
+        return SECNET_ERR_INVALID_STATE;
     }
     secnet_file_unregister(ft);
     ft->magic = 0;

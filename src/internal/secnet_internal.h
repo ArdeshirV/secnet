@@ -162,6 +162,7 @@ struct secnet_file_transfer {
     int completed;
     int cancelled;
     int failed;
+    int in_callback;
     char expected_sha256[65];
     char sha256[65];
     secnet_file_progress_cb progress_cb;

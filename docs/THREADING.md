@@ -1,6 +1,6 @@
 # Threading and Callback Contract
 
-libsecnet 0.2.24 is single-threaded per `secnet_context_t`.
+libsecnet 0.2.25 is single-threaded per `secnet_context_t`.
 
 - A Context and all handles created from it (connections, listeners, peers,
   sessions, transfers, file transfers, discovery, relays) must be used from one
@@ -17,6 +17,7 @@ libsecnet 0.2.24 is single-threaded per `secnet_context_t`.
   safe (the operation is already terminal; the call is a no-op). Once the
   callback returns, the operation is freed by the library and the pointer must
   not be used again. Calling cancel on a stale pointer is a caller error.
+- File-transfer callback reentrancy: `secnet_file_destroy` from inside a file progress callback returns `SECNET_ERR_INVALID_STATE`; `secnet_file_cancel` from a callback is honoured between chunks (transfer ends with `SECNET_ERR_CANCELLED` and `.part` cleanup as normal).
 - Reentrancy: callbacks may call `secnet_operation_cancel` (on the operation
   that fired, or other live operations), close the connection, cancel/pause
   transfers, or create/destroy unrelated handles; they must not assume

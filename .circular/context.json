@@ -2,9 +2,9 @@
   "project": "libsecnet",
   "repository": "ArdeshirV/secnet",
   "branch": "main",
-  "version": "0.2.24",
+  "version": "0.2.25",
   "abi_version": 2,
-  "latest_tag": "v0.2.24",
+  "latest_tag": "v0.2.25",
   "last_commit": "see git log -1",
   "working_tree": "clean",
   "build_status": {
@@ -28,5 +28,5 @@
     "independent security audit",
     "extended fuzzing"
   ],
-  "next_action": "Stage E/F: review remaining P2/P3 items (discovery poll positive-timeout semantics already tested; check file-transfer progress callback reentrancy, connection callback reentrancy in poll_progress, TLS handshake cancellation path) then documentation/release readiness."
+  "next_action": "Stage E/F: review discovery/relay/transfer parser boundaries under ASan with broader pseudo-random packets; verify installed consumer; final documentation/release readiness review. Native Windows/macOS/mobile and two-device validation remain external blockers."
 }

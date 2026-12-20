@@ -466,6 +466,43 @@ int main(void) {
             }
             close(fd);
         }
+        /* Deterministic pseudo-random malformed handshakes (bounded fuzz-style). */
+        {
+            uint32_t state = 0x12345678u;
+            for (int iter = 0; iter < 60; iter++) {
+                int fd = socket(AF_INET, SOCK_STREAM, 0);
+                struct sockaddr_in a;
+                uint8_t buf[96];
+                size_t len;
+                state ^= state << 13;
+                state ^= state >> 17;
+                state ^= state << 5;
+                len = (size_t)(state % (sizeof(buf) + 1));
+                memset(&a, 0, sizeof(a));
+                a.sin_family = AF_INET;
+                a.sin_port = htons(hport);
+                assert(inet_pton(AF_INET, "127.0.0.1", &a.sin_addr) == 1);
+                assert(fd >= 0);
+                assert(connect(fd, (struct sockaddr *)&a, sizeof(a)) == 0);
+                for (size_t j = 0; j < len; j++) {
+                    state ^= state << 13;
+                    state ^= state >> 17;
+                    state ^= state << 5;
+                    buf[j] = (uint8_t)(state & 0xffu);
+                }
+                if (len > 0 && (state & 1u)) {
+                    /* Bias some inputs toward valid-looking headers. */
+                    if (len >= 1) memcpy(buf, "SNRA", len < 4 ? len : 4);
+                }
+                if (len > 0) {
+                    (void)send(fd, buf, len, 0);
+                }
+                for (int j = 0; j < 3; j++) {
+                    secnet_relay_poll(hrelay, 1);
+                }
+                close(fd);
+            }
+        }
         /* Relay still works for a valid authenticated pair afterwards. */
         {
             secnet_connection_t *v1 = NULL, *v2 = NULL;

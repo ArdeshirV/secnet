@@ -253,3 +253,6 @@
 
 - P0 fix: operation callbacks were invoked after the operation object was freed (complete_op/cancel/flush_ops/connection close), so calling the documented `secnet_operation_cancel` from a callback was a heap-use-after-free (confirmed under ASan). Callbacks now run while the operation object is still valid and the object is freed afterwards; cancel during the callback is a no-op (state already terminal). New `op_cancel_tests` regression; lifetime contract documented in THREADING.md and API_SPECIFICATION.
 - Relay malformed-handshake validation: relay_tests now send bad magic, empty/overlong room, truncated tag (authentication), wrong tag, and garbage handshakes; all rejected and a valid authenticated pair still works afterwards.
+
+- File-transfer callback reentrancy: file progress callbacks now track callback depth; secnet_file_destroy from inside a progress callback returns SECNET_ERR_INVALID_STATE (prevents UAF). _file_cancel from a progress callback is already honoured by the sender/receiver chunk loop (verified in reentrancy_tests).
+- Relay protocol robustness: relay_tests send malformed handshakes (bad magic, zero/overlong room, truncated and wrong SNRA tag, garbage) plus 60 deterministic pseudo-random handshake buffers; all rejected, and a valid authenticated pair still works afterwards.

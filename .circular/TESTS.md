@@ -342,3 +342,8 @@ Windows/macOS/mobile; network operations (none implemented); threads/concurrency
 - op_cancel_tests: callback-time cancel (double call, idempotent), cancel of a queued op before polling.
 - relay_tests: malformed handshakes (bad magic, room_len 0, room_len 200, truncated SNRA tag, wrong tag, garbage) all rejected; valid authenticated pair still exchanges data afterwards.
 - Main 19/19; ASan/UBSan 19/19; TSan 19/19; TLS-off 9/9 PASS; MinGW cross-build PASS.
+
+## T0-66 File callback reentrancy + relay fuzz-style handshakes (2026-12-20)
+- reentrancy_tests: file progress callback tries destroy (INVALID_STATE) and cancel (OK); sender returns SECNET_ERR_CANCELLED, info.cancelled=1.
+- relay_tests: 60 random/biased handshake buffers rejected; valid pair unaffected.
+- Main 19/19; ASan/UBSan 19/19; TSan 19/19; TLS-off 9/9; MinGW/aarch64 PASS.
