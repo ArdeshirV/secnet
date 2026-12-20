@@ -238,6 +238,34 @@ int main(void) {
         assert(count == 1);
         assert(strcmp(peers[0].peer_id, "ember") == 0);
         assert(peers[0].endpoint.port == 5031);
+
+        /* Bounded pseudo-random packet sweep: malformed traffic must never crash
+         * or register false peers (all random packets carry a bad version). */
+        {
+            uint32_t state = 0xCAFEBABEu;
+            for (int iter = 0; iter < 200; iter++) {
+                size_t len;
+                state ^= state << 13; state ^= state >> 17; state ^= state << 5;
+                len = (size_t)(state % 65u);
+                for (size_t j = 0; j < len; j++) {
+                    state ^= state << 13; state ^= state >> 17; state ^= state << 5;
+                    pkt[j] = (uint8_t)(state & 0xffu);
+                }
+                if (len >= 5) {
+                    memcpy(pkt, "SNPD", 4);
+                    pkt[4] = 9; /* invalid version */
+                }
+                if (len > 0) {
+                    assert(sendto(fd, pkt, len, 0, (struct sockaddr *)&to, sizeof(to)) == (ssize_t)len);
+                }
+                assert(secnet_discovery_poll(dr, 2) == SECNET_OK);
+                assert(secnet_discovery_get_peers(dr, peers, 4, &count) == SECNET_OK);
+                assert(count <= 1);
+                if (count == 1) {
+                    assert(strcmp(peers[0].peer_id, "ember") == 0);
+                }
+            }
+        }
         close(fd);
         secnet_discovery_stop(dr);
     }

@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.26 — 2026-12-20
+- Bounded deterministic fuzz-style sweeps: 200 random discovery datagrams and 40 random frame inputs handled without crash or false peer registration (ASan/UBSan/TSan clean).
+
 ## 0.2.25 — 2026-12-20
 - File-transfer callback reentrancy: file progress callback depth tracked; `secnet_file_destroy` from inside a callback returns `SECNET_ERR_INVALID_STATE`; cancel from a callback is honoured at the chunk boundary.
 - Relay handshake robustness: malformed and 60 deterministic pseudo-random handshake buffers rejected; valid authenticated pairing unaffected.

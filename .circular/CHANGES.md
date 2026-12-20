@@ -256,3 +256,5 @@
 
 - File-transfer callback reentrancy: file progress callbacks now track callback depth; secnet_file_destroy from inside a progress callback returns SECNET_ERR_INVALID_STATE (prevents UAF). _file_cancel from a progress callback is already honoured by the sender/receiver chunk loop (verified in reentrancy_tests).
 - Relay protocol robustness: relay_tests send malformed handshakes (bad magic, zero/overlong room, truncated and wrong SNRA tag, garbage) plus 60 deterministic pseudo-random handshake buffers; all rejected, and a valid authenticated pair still works afterwards.
+
+- Fuzz-style parser sweeps (deterministic, bounded): discovery_tests sends 200 pseudo-random datagrams (invalid version) and verifies no crash/false peers; frame_errors_tests sends 40 pseudo-random valid-version frame headers/payloads and verifies protocol errors are handled without crash. Both run under ASan/UBSan/TSan cleanly.

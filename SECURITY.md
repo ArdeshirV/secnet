@@ -1,6 +1,6 @@
 # Security
 
-## Current scope (0.2.25, unreleased)
+## Current scope (0.2.26, unreleased)
 Implemented transport and security features, verified on Linux loopback only:
 - TLS 1.3 via OpenSSL 3.x, TLS1.3 min/max, verification enabled by default (chain, hostname, IP SAN, SNI). Verification is never disabled.
 - Optional mutual TLS: client certificate/key; server `require_client_cert` with explicit CA trust (SSL_VERIFY_PEER|SSL_VERIFY_FAIL_IF_NO_PEER_CERT).

@@ -60,3 +60,5 @@ Status: OPEN / INVESTIGATING / PLANNED / IMPLEMENTING / BLOCKED / FIXED / VERIFI
 
 | X-38 | File progress callback destroy could UAF (transfer had guard, file didn't) | P1 | VERIFIED | Fixed: in_callback guard; reentrancy_tests PASS |
 | X-39 | Relay handshake fuzz-style coverage | P2 | VERIFIED | Fixed: 60 deterministic pseudo-random handshakes+malformed cases PASS |
+
+| X-40 | Fuzz-style parser coverage for discovery/frame input | P2 | VERIFIED | Fixed: 200 random discovery datagrams + 40 random frames under ASan clean |

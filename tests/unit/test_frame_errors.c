@@ -118,6 +118,71 @@ int main(void) {
         secnet_connection_close(server);
     }
 
+    /* Bounded pseudo-random frame sweep: valid-version headers with arbitrary
+     * flags/lengths must never crash; errors fail the connection cleanly. */
+    {
+        uint32_t state = 0xDEADBEEFu;
+        for (int iter = 0; iter < 40; iter++) {
+            secnet_config_t ccfg;
+            secnet_context_t *cctx = NULL;
+            secnet_connection_t *cc = NULL, *sc = NULL;
+            secnet_endpoint_t cep;
+            uint8_t frame[80];
+            size_t flen;
+            pid_t cpid;
+            int cstatus = 0;
+
+            state ^= state << 13; state ^= state >> 17; state ^= state << 5;
+            flen = (size_t)(state % 80u);
+            for (size_t j = 0; j < flen; j++) {
+                state ^= state << 13; state ^= state >> 17; state ^= state << 5;
+                frame[j] = (uint8_t)(state & 0xffu);
+            }
+            if (flen >= 8) {
+                frame[0] = 1; /* valid frame version */
+                /* payload length must not exceed actual bytes sent */
+                uint32_t plen = (uint32_t)(flen - 8);
+                frame[4] = (uint8_t)(plen >> 24);
+                frame[5] = (uint8_t)(plen >> 16);
+                frame[6] = (uint8_t)(plen >> 8);
+                frame[7] = (uint8_t)plen;
+            }
+            cpid = fork();
+            assert(cpid >= 0);
+            if (cpid == 0) {
+                secnet_config_init(&ccfg);
+                if (secnet_create(&ccfg, &cctx) != SECNET_OK ||
+                    secnet_start(cctx) != SECNET_OK) _exit(2);
+                memset(&cep, 0, sizeof(cep));
+                strcpy(cep.host, "127.0.0.1");
+                cep.port = port;
+                if (secnet_connect(cctx, &cep, 2000, &cc) != SECNET_OK) _exit(3);
+                {
+                    size_t sent = 0;
+                    if (flen > 0 &&
+                        secnet_connection_send(cc, frame, flen, 2000, &sent) != SECNET_OK) _exit(4);
+                }
+                sleep_ms(20);
+                secnet_connection_close(cc);
+                secnet_destroy(cctx);
+                _exit(0);
+            }
+            assert(secnet_listener_accept(listener, 3000, &sc) == SECNET_OK);
+            {
+                uint8_t out[128];
+                secnet_frame_header_t hdr;
+                uint32_t plen = 0;
+                secnet_status_t st = secnet_connection_recv_frame(sc, out, sizeof(out),
+                                                                 500, &hdr, &plen);
+                assert(st == SECNET_OK || st == SECNET_ERR_TIMEOUT ||
+                       st == SECNET_ERR_UNSUPPORTED || st == SECNET_ERR_LIMIT ||
+                       st == SECNET_ERR_INVALID_STATE || st == SECNET_ERR_IO);
+            }
+            assert(waitpid(cpid, &cstatus, 0) == cpid);
+            secnet_connection_close(sc);
+        }
+    }
+
     secnet_listener_close(listener);
     secnet_destroy(ctx);
     printf("Frame error handling OK\n");

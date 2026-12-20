@@ -347,3 +347,8 @@ Windows/macOS/mobile; network operations (none implemented); threads/concurrency
 - reentrancy_tests: file progress callback tries destroy (INVALID_STATE) and cancel (OK); sender returns SECNET_ERR_CANCELLED, info.cancelled=1.
 - relay_tests: 60 random/biased handshake buffers rejected; valid pair unaffected.
 - Main 19/19; ASan/UBSan 19/19; TSan 19/19; TLS-off 9/9; MinGW/aarch64 PASS.
+
+## T0-67 Pseudo-random parser sweeps (2026-12-20)
+- discovery_tests: 200 deterministic random datagrams rejected, no crash, only prior valid peer remains.
+- frame_errors_tests: 40 deterministic random frames with valid version; errors mapped to documented codes; no crash under ASan/UBSan/TSan.
+- Main 19/19; ASan/UBSan 19/19; TSan 19/19; TLS-off 9/9 PASS.
