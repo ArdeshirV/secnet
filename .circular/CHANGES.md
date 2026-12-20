@@ -176,3 +176,5 @@
 - Added docs/PROTOCOL.md; API spec updated for integrity and relay auth.
 - Verification: main 15/15, ASan 15/15, TSan 15/15, TLS-off 6/6, install (bin/secnet,
   libsecnet.so.0.2.0, pkg-config, CMake config), external consumer, MinGW, aarch64.
+
+- Release 0.2.0: annotated tag v0.2.0 pushed; GitHub source release published; 70 exported SECNET_API symbols.
