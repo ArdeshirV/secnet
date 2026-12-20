@@ -227,3 +227,5 @@
 - CLI discover: prints each newly discovered peer once via the discovery callback (previously repeated every 100 ms poll tick); dedupe/TTL still handled by the library registry.
 
 - Relay validation: multi-pair isolation test in relay_tests (4 clients in one room -> 2 isolated pairs; third client cannot receive pair-1 traffic; remaining two clients pair with each other).
+
+- Discovery poll: wait timeout now bounded by the next scheduled announcement, so periodic announcements remain on schedule even with long poll timeouts. README status wording corrected.

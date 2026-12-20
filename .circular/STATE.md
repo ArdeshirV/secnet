@@ -1,5 +1,5 @@
 # State
-- Version: 0.2.14 (released 2026-12-20, annotated tag v0.2.14)
+- Version: 0.2.15 (released 2026-12-20, annotated tag v0.2.15)
 - Stage: Stages 1-10 COMPLETE (all roadmap stages through CI/packaging/docs); M1/M2/M3/T-007 VERIFIED.
 - Implemented: core API, POSIX + Windows socket layers, framing codec, async poll/send/cancel/backpressure/deadlines/registry limits, TLS 1.3 via OpenSSL 3.x, Peer/Session lifecycle with registry, proper resource cleanup, generic framed transfer engine (DATA/ACK, chunking, progress, cancel/pause/resume).
 - Verified (2026-12-20): Linux GCC -Werror CTest 15/15 PASS; ASan/UBSan 15/15 PASS; TSan 15/15 PASS; TLS-off 6/6 PASS. 0.2.0 adds file SHA-256 integrity, authenticated relay, secnet CLI (smoke verified).

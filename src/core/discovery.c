@@ -171,6 +171,14 @@ secnet_status_t secnet_discovery_poll(secnet_discovery_t *d, uint32_t timeout_ms
     now = secnet_now_ms();
     if (now >= d->next_announce_ms) {
         (void)secnet_discovery_announce(d);
+    } else {
+        uint64_t due = d->next_announce_ms - now;
+        if (due < timeout_ms) {
+            timeout_ms = (uint32_t)due;
+        }
+        if (timeout_ms == 0) {
+            timeout_ms = 1;
+        }
     }
     st = secnet_sock_udp_recv(d->sock, buf, sizeof(buf), timeout_ms,
                               from_ip, sizeof(from_ip), &from_port, &len);

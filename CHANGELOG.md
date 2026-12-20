@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.15 — 2026-12-20
+- Discovery: poll wait bounded by next scheduled announcement (keeps periodic announcements on time under long poll timeouts).
+- README version wording fixed.
+
 ## 0.2.14 — 2026-12-20
 - Relay validation: added multi-pair isolation scenario (4 clients, one room, two isolated pairs).
 
