@@ -93,6 +93,13 @@ static void run_sender(const char *cert_dir, uint16_t port) {
     }
     assert(secnet_session_get_state(session) == (secnet_status_t)SECNET_SESSION_ESTABLISHED);
 
+    {
+        const char *hello = "pre-transfer-message";
+        char msg[64];
+        size_t mlen = 0;
+        assert(secnet_connection_send_message(conn, hello, strlen(hello), 2000) == SECNET_OK);
+        (void)msg; (void)mlen;
+    }
     assert(secnet_transfer_create(ctx, session, SECNET_XFER_SENDER,
                                   sizeof(payload), 256, progress_cb, NULL,
                                   &tx) == SECNET_OK);
@@ -180,6 +187,15 @@ int main(int argc, char **argv) {
     assert(secnet_transfer_create(ctx, server_session, SECNET_XFER_RECEIVER,
                                   sizeof(payload), 256, progress_cb, NULL,
                                   &rx) == SECNET_OK);
+
+    {
+        char msg[64];
+        size_t mlen = 0;
+        assert(secnet_connection_recv_message(server, msg, sizeof(msg), 2000,
+                                              &mlen) == SECNET_OK);
+        assert(mlen == strlen("pre-transfer-message"));
+        assert(memcmp(msg, "pre-transfer-message", mlen) == 0);
+    }
 
     /* Peer destroy must be rejected while a transfer references its session. */
     assert(secnet_peer_destroy(server_peer) == SECNET_ERR_INVALID_STATE);

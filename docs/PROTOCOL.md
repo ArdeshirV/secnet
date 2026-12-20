@@ -27,6 +27,10 @@ Frames over `secnet_connection_send_frame`/`recv_frame`:
 - SHA-256 uses OpenSSL EVP when available, otherwise the bundled FIPS 180-4
   implementation (`src/core/hash.c`); verified against standard vectors.
 
+## Messaging
+Flag `0x10`: payload is the UTF-8/binary message bytes (opaque). Convenience API:
+`secnet_connection_send_message` / `secnet_connection_recv_message`.
+
 ## Generic transfer
 DATA flag `0x01`: seq(u32) + data; ACK flag `0x02`: seq(u32). Sender waits for
 matching ACK per chunk; duplicate seq at receiver is re-ACKed and reported as

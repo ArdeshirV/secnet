@@ -39,6 +39,11 @@ Transport, connection, async runtime, TLS 1.3 (including optional mTLS + fingerp
 - Not implemented: custom trust callbacks, session resumption APIs, per-cipher policy selection.
 
 
+## Messaging (0.2.0)
+- `secnet_connection_send_message(conn, data, len, timeout_ms)` sends one frame with flag `SECNET_MESSAGE_FLAG` (0x10) over TCP or TLS.
+- `secnet_connection_recv_message(conn, buf, cap, timeout_ms, out_len)` receives one frame, requires flag 0x10, returns payload length; other flags return `SECNET_ERR_INVALID_STATE`.
+- Messages are reliable and ordered per connection while the connection stays open (TCP/TLS guarantees); no persistence or application-level delivery acknowledgement.
+
 ## Transfer engine (0.2.0)
 Frames over `secnet_connection_send_frame`/`recv_frame`:
 - DATA flag `0x01`: payload `[seq:u32be][data]`; ACK flag `0x02`: payload `[seq:u32be]`.

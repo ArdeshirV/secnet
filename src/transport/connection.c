@@ -503,6 +503,43 @@ secnet_status_t secnet_connection_recv_frame(secnet_connection_t *conn,
     return SECNET_OK;
 }
 
+secnet_status_t secnet_connection_send_message(secnet_connection_t *conn,
+                                                 const void *data, size_t len,
+                                                 uint32_t timeout_ms) {
+    size_t sent = 0;
+
+    if (data == NULL || len == 0 || len > 0xffffffffu) {
+        return SECNET_ERR_INVALID_ARGUMENT;
+    }
+    return secnet_connection_send_frame(conn, SECNET_MESSAGE_FLAG, data,
+                                        (uint32_t)len, timeout_ms, &sent);
+}
+
+secnet_status_t secnet_connection_recv_message(secnet_connection_t *conn,
+                                                void *buf, size_t cap,
+                                                uint32_t timeout_ms,
+                                                size_t *out_len) {
+    secnet_frame_header_t hdr;
+    uint32_t plen = 0;
+    secnet_status_t st;
+
+    if (buf == NULL || out_len == NULL || cap == 0 || cap > 0xffffffffu) {
+        return SECNET_ERR_INVALID_ARGUMENT;
+    }
+    st = secnet_connection_recv_frame(conn, buf, (uint32_t)cap, timeout_ms,
+                                      &hdr, &plen);
+    if (st != SECNET_OK) {
+        *out_len = 0;
+        return st;
+    }
+    if (hdr.flags != SECNET_MESSAGE_FLAG) {
+        *out_len = 0;
+        return SECNET_ERR_INVALID_STATE;
+    }
+    *out_len = plen;
+    return SECNET_OK;
+}
+
 secnet_status_t secnet_connection_send_async(secnet_connection_t *conn,
                                              const void *data,
                                              size_t len,

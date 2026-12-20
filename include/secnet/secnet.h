@@ -169,6 +169,16 @@ SECNET_API secnet_status_t secnet_connection_send_async(secnet_connection_t *con
                                                          secnet_io_cb callback,
                                                          void *user_data,
                                                          secnet_operation_t **out_op);
+#define SECNET_MESSAGE_FLAG 0x10u
+SECNET_API secnet_status_t secnet_connection_send_message(secnet_connection_t *conn,
+                                                           const void *data,
+                                                           size_t len,
+                                                           uint32_t timeout_ms);
+SECNET_API secnet_status_t secnet_connection_recv_message(secnet_connection_t *conn,
+                                                           void *buf,
+                                                           size_t cap,
+                                                           uint32_t timeout_ms,
+                                                           size_t *out_len);
 SECNET_API void secnet_operation_cancel(secnet_operation_t *op);
 SECNET_API secnet_status_t secnet_context_poll(secnet_context_t *ctx,
                                                uint32_t timeout_ms);

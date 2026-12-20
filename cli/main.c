@@ -308,14 +308,13 @@ static int cmd_listen(int argc, char **argv) {
     }
 
     {
-        uint8_t hdr_buf[4096];
-        secnet_frame_header_t hdr;
-        uint32_t plen = 0;
-        st = secnet_connection_recv_frame(conn, hdr_buf, sizeof(hdr_buf) - 1,
-                                          (uint32_t)seconds * 1000u, &hdr, &plen);
-        if (st == SECNET_OK && hdr.flags == 0x10 && plen > 0) {
-            hdr_buf[plen] = '\0';
-            printf("message: %s\n", (char *)hdr_buf);
+        char msg_buf[4096];
+        size_t mlen = 0;
+        st = secnet_connection_recv_message(conn, msg_buf, sizeof(msg_buf) - 1,
+                                            (uint32_t)seconds * 1000u, &mlen);
+        if (st == SECNET_OK && mlen > 0) {
+            msg_buf[mlen] = '\0';
+            printf("message: %s\n", msg_buf);
         } else if (st != SECNET_OK && st != SECNET_ERR_TIMEOUT) {
             fprintf(stderr, "secnet: message receive failed: %s\n", secnet_status_string(st));
         }
@@ -347,10 +346,8 @@ static int cmd_listen(int argc, char **argv) {
     }
 
     if (message != NULL) {
-        size_t sent = 0;
-        st = secnet_connection_send_frame(conn, 0x10, message,
-                                          (uint32_t)strlen(message),
-                                          (uint32_t)seconds * 1000u, &sent);
+        st = secnet_connection_send_message(conn, message, strlen(message),
+                                           (uint32_t)seconds * 1000u);
         if (st != SECNET_OK) {
             fprintf(stderr, "secnet: send message failed: %s\n", secnet_status_string(st));
         } else {
@@ -487,10 +484,8 @@ static int cmd_connect(int argc, char **argv) {
     }
 
     if (message != NULL) {
-        size_t sent = 0;
-        st = secnet_connection_send_frame(conn, 0x10, message,
-                                          (uint32_t)strlen(message),
-                                          (uint32_t)seconds * 1000u, &sent);
+        st = secnet_connection_send_message(conn, message, strlen(message),
+                                           (uint32_t)seconds * 1000u);
         if (st != SECNET_OK) {
             fprintf(stderr, "secnet: send message failed: %s\n", secnet_status_string(st));
             return 1;
