@@ -95,3 +95,8 @@
   - secnet_operation_cancel: NULL-guard callback; cancelling a TLS handshake now frees the attached TLS object (previously left conn->tls set, blocking future TLS/session use).
   - Relay poll now waits for write-readiness when a paired peer's buffer is full (previously only read-ready fds were watched, stalling forwarding on backpressure); also waits on listener when no clients are connected instead of spinning to timeout.
   - Discovery announce respects enable_broadcast (does not broadcast when disabled).
+
+- Peer authentication state binding on session establish:
+  - Successful session establish now marks the peer authenticated (SECNET_PEER_AUTHENTICATED) only when a peer certificate fingerprint was captured from TLS; stores SHA-256 fingerprint in peer->cert_fingerprint.
+  - If no peer certificate is presented (normal server-auth-only connection on server side), peer remains unauthenticated (authenticated=0) rather than being falsely marked authenticated.
+  - Failed establish clears authenticated flag.

@@ -106,6 +106,15 @@ int main(int argc, char **argv) {
     assert(scb.calls == 1 && scb.status == SECNET_OK);
     assert(secnet_session_get_state(csess) == (secnet_status_t)SECNET_SESSION_ESTABLISHED);
     assert(secnet_session_get_state(ssess) == (secnet_status_t)SECNET_SESSION_ESTABLISHED);
+    {
+        secnet_peer_info_t pinfo;
+        assert(secnet_peer_get_info(cpeer, &pinfo) == SECNET_OK);
+        assert(pinfo.authenticated == 1);
+        assert(pinfo.state == SECNET_PEER_AUTHENTICATED);
+        assert(strlen(pinfo.cert_fingerprint) == 64);
+        assert(secnet_peer_get_info(speer, &pinfo) == SECNET_OK);
+        assert(pinfo.authenticated == 0);
+    }
 
     /* Peer destroy must be rejected while its session is active. */
     {

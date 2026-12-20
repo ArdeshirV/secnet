@@ -137,3 +137,8 @@
 - Fixed relay poll to watch POLLOUT for backpressured peers and wait on listener when idle.
 - Discovery announce now no-ops when enable_broadcast is unset.
 - Verified 12/12 main, 12/12 ASan/UBSan, 6/6 TLS-off.
+
+## 2026-12-19 — Peer authentication binding on establish
+- Session establish callback now binds verified peer certificate fingerprint to Peer and sets AUTHENTICATED only when a fingerprint exists.
+- Server side of server-auth-only TLS has no client cert, so it correctly stays authenticated=0; this is documented as expected.
+- Verified 12/12 main, 12/12 ASan/UBSan, 6/6 TLS-off.

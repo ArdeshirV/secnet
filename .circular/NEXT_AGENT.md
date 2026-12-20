@@ -84,6 +84,7 @@ Version 0.1.0 remains UNRELEASED; a release requires addressing the above and re
 10. Peer destroy force-cleans connection reference
 11. Transfer protocol: existing frame header; DATA flag 0x01 payload `[seq:u32be][data]`, ACK flag 0x02 payload `[seq:u32be]`; sender waits for ACK per chunk; max chunk 1 MiB; max total 64 GiB
 12. `secnet_session_destroy` allowed in any state except ESTABLISHING
+14. Peer authentication: peer->authenticated is set to 1 (state SECNET_PEER_AUTHENTICATED) only when a peer certificate fingerprint was captured during TLS handshake and stored in peer->cert_fingerprint; server side without client cert remains authenticated=0.
 13. File protocol flags META 0x03, RESUME 0x04, DATA 0x05, FIN 0x06, ERR 0x07; relative offsets are absolute file offsets; receiver writes `<dest>.part` then renames; never overwrites; filename must have no path separators
 14. Discovery uses IPv4 UDP broadcast on configurable port, message "SNPD" ver+flags+service_port+name; discovery is NOT authentication
 15. Relay forwards opaque bytes between two halves paired by room id after "SNRL"+len+room handshake; TLS stays end-to-end; no plaintext access

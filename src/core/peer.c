@@ -328,8 +328,25 @@ static void session_establish_cb(void *user_data, secnet_status_t status,
     }
     if (status == SECNET_OK) {
         session->state = SECNET_SESSION_ESTABLISHED;
+        if (session->peer != NULL && session->peer->magic == SECNET_PEER_MAGIC) {
+            secnet_connection_t *conn = session->peer->conn;
+            session->peer->cert_fingerprint[0] = '\0';
+            if (conn != NULL &&
+                secnet_connection_tls_peer_fingerprint(conn,
+                                                       session->peer->cert_fingerprint,
+                                                       sizeof(session->peer->cert_fingerprint)) == SECNET_OK &&
+                session->peer->cert_fingerprint[0] != '\0') {
+                session->peer->authenticated = 1;
+                session->peer->state = SECNET_PEER_AUTHENTICATED;
+            } else {
+                session->peer->authenticated = 0;
+            }
+        }
     } else {
         session->state = SECNET_SESSION_CLOSED;
+        if (session->peer != NULL && session->peer->magic == SECNET_PEER_MAGIC) {
+            session->peer->authenticated = 0;
+        }
     }
     cb = session->establish_cb;
     ud = session->establish_user_data;

@@ -5,4 +5,4 @@
 - Verified: Linux GCC -Werror; CTest 12/12 PASS; ASan/UBSan 12/12 PASS; TLS-off build 6/6 PASS.
 - Platform: Linux x86_64 FUNCTIONALLY VERIFIED; Linux aarch64 and Windows x86_64 MinGW BUILT (TLS off, cross, not runtime-tested); macOS/Android/iOS NOT VERIFIED. See docs/PLATFORM_SUPPORT.md.
 - NOT_TESTED: multi-threaded access/TSan; cross-platform TLS; real network TLS (loopback only); transfer loss/resume recovery.
-- Next: Review/deferred items only; 0.1.0 remains UNRELEASED. Post-Stage-10 session/peer lifecycle fixes applied and verified.
+- Next: Review/deferred items only; 0.1.0 remains UNRELEASED. Post-Stage-10 lifecycle, reference-safety, cancel/relay/discovery and peer-authentication fixes applied and verified.
