@@ -161,3 +161,8 @@
 
 ## 2026-12-19 — Reconnect verification
 - Extended session_close_tests: after close, peer state is DISCONNECTED and unauthenticated with conn NULL; reconnect with new connections and fresh sessions on the same peers succeeds.
+
+## 2026-12-19 — Static analysis pass
+- Ran GCC -fanalyzer across core+transport (clean) and clang-tidy clang-analyzer/bugprone; triaged findings.
+- Fixed integer widening in size math and short-read acceptance in file sender.
+- Verified 12/12 main, 12/12 ASan/UBSan, 6/6 TLS-off; clang-tidy re-run clean for high-signal checks.

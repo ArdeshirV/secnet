@@ -191,7 +191,7 @@ static int half_read(struct secnet_relay_half *h) {
     }
     half_compact(h);
     st = secnet_sock_recv_try(h->sock, h->inbuf + h->in_len,
-                              SECNET_RELAY_BUF_SIZE - h->in_len, &got);
+                              (size_t)SECNET_RELAY_BUF_SIZE - h->in_len, &got);
     if (st == SECNET_ERR_AGAIN) {
         return 0;
     }

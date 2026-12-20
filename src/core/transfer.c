@@ -48,7 +48,7 @@ static secnet_status_t send_chunk(secnet_connection_t *conn, uint32_t seq,
     if (len > SECNET_XFER_MAX_CHUNK) {
         return SECNET_ERR_LIMIT;
     }
-    payload = (uint8_t *)malloc(len + 4);
+    payload = (uint8_t *)malloc((size_t)len + 4);
     if (payload == NULL) {
         return SECNET_ERR_NOMEM;
     }
@@ -86,7 +86,7 @@ static secnet_status_t recv_chunk(secnet_connection_t *conn,
     if (cap > SECNET_XFER_MAX_CHUNK) {
         return SECNET_ERR_LIMIT;
     }
-    payload = (uint8_t *)malloc(cap + 4);
+    payload = (uint8_t *)malloc((size_t)cap + 4);
     if (payload == NULL) {
         return SECNET_ERR_NOMEM;
     }

@@ -256,7 +256,7 @@ static secnet_status_t sender_run(secnet_file_transfer_t *ft) {
             return SECNET_ERR_CANCELLED;
         }
         got = fread(ctrl + 8, 1, want, fp);
-        if (got == 0) {
+        if (got == 0 || got != want) {
             free(ctrl);
             fclose(fp);
             return SECNET_ERR_IO;

@@ -111,3 +111,8 @@
 - Documentation accuracy: rewrote SECURITY.md (no longer claims "no network I/O exists"); updated docs/ROADMAP.md milestone statuses to match implementation and verification.
 
 - Documentation accuracy: rewrote docs/ARCHITECTURE.md and docs/REQUIREMENTS.md to match implemented modules and honest PARTIAL/DEFERRED/NOT VERIFIED statuses.
+
+- Static-analysis pass (GCC -fanalyzer + clang-tidy clang-analyzer/bugprone):
+  - Fixed implicit unsigned-int multiplication widening in transfer/relay size computations.
+  - File sender now rejects short reads (got != want) instead of silently shrinking the chunk; combined with controller checks this removes EOF/stream-state analyzer warnings.
+  - No remaining high-signal analyzer findings (excluding style-only checks such as memcpy_s/signed-bitwise/reserved-identifier).

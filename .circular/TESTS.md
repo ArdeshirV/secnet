@@ -134,3 +134,8 @@ Windows/macOS/mobile; network operations (none implemented); threads/concurrency
 - Main 12/12 PASS; ASan/UBSan 12/12 PASS; TLS-off 6/6 PASS.
 - session_close_tests now also verifies peer disconnect state after connection close and reconnect with a fresh session on the same peers.
 - SECURITY.md, ROADMAP.md, ARCHITECTURE.md, REQUIREMENTS.md rewritten to reflect actual implementation.
+
+## T0-21 Static analysis (post-Stage-10)
+- GCC -fanalyzer: clean on src/core/*.c, src/transport/{connection,frame,tls}.c (TLS on).
+- clang-tidy clang-analyzer/bugprone: no high-signal findings after fixes (style-only warnings remain: memcpy_s recommendations, signed bitwise on uint8_t, reserved _POSIX_C_SOURCE).
+- Main 12/12 PASS; ASan/UBSan 12/12 PASS; TLS-off 6/6 PASS.
