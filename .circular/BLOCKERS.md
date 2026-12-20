@@ -8,4 +8,4 @@ External validation not available:
 - No threading contract exists, so TSan/thread-safety verification deliberately not claimed.
 
 ## Transient (2026-12-20)
-- GitHub API (`api.github.com/graphql`) returned "connection reset by peer" repeatedly when publishing release notes for v0.2.11. Commit and annotated tag v0.2.11 (449345c -> 12e16ab) were pushed and verified with `git ls-remote`. Re-run: `gh release create v0.2.11 --title "libsecnet 0.2.11" --notes "..."` when connectivity is stable.
+- GitHub API (`api.github.com/graphql`) returned "connection reset by peer" repeatedly when publishing release notes for v0.2.11. Commits and annotated tags v0.2.11, v0.2.12, v0.2.13 were pushed and verified with `git ls-remote`; only the release-notes web pages remain unpublished. Re-run: `gh release create v0.2.11 --title "libsecnet 0.2.11" --notes "..."` when connectivity is stable.
