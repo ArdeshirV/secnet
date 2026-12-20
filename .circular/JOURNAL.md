@@ -174,3 +174,8 @@
 ## 2026-12-20 — Full clean verification and delivery
 - Re-ran every configuration from clean build directories: main (12/12), ASan/UBSan (12/12), TSan (12/12), TLS-off (6/6), install+consumer, MinGW and aarch64 cross-builds — all PASS.
 - No uncommitted changes, no side branches or worktrees; main already equals origin/main.
+
+## 2026-12-20 — Stage A/B baseline and API/ABI stabilization
+- Stage A baseline: HEAD 559dd0c, clean, origin/main in sync, 12/12 CTest PASS.
+- Stage B: audited header (69 APIs, opaque handles, C/C++ compatible), symbol tables; fixed internal symbol leakage from shared libs via hidden visibility + default VISIBILITY on SECNET_API. Documented ABI policy and API semantics.
+- Verified main 12/12, install+consumer PASS, MinGW cross-build PASS.

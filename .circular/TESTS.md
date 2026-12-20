@@ -153,3 +153,10 @@ Windows/macOS/mobile; network operations (none implemented); threads/concurrency
 - Install + external consumer: PASS ("external consumer TLS transfer OK").
 - Cross-builds (TLS off, tests off): MinGW Windows x86_64 PASS; aarch64 Linux PASS.
 - Git: main clean, no other branches/worktrees; HEAD == origin/main == f326d81.
+
+## T0-24 Stage B API/ABI audit (2026-12-20)
+- Declared public API: 69 functions; implemented in libsecnet.a: all 69 present.
+- Shared symbol export after fix: exactly 69 (nm -D --defined-only build/libsecnet.so).
+- C++17 header compile (-Wall -Wextra -Werror): PASS.
+- Main CTest 12/12 PASS; install + consumer PASS after visibility change.
+- MinGW cross-build re-verified (DLL exports restricted to SECNET_API).

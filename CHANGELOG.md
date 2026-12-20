@@ -15,3 +15,5 @@
 - Cross-platform portability: Windows ws2_32 link fix, macOS SIGPIPE safety, MinGW/aarch64 cross-builds (TLS off).
 - Public API integration: CMake package export, examples/consumer external consumer, threading contract.
 - CI workflow (Linux build/tests/sanitizers/TLS-off/consumer; MinGW cross build).
+- Shared-library symbol visibility hardened: POSIX builds use `-fvisibility=hidden` with `SECNET_API` default visibility; shared libraries export exactly the 69 declared public functions. Windows DLL exports restricted to `SECNET_API` functions.
+- Added `docs/ABI_POLICY.md` and expanded `docs/API_SPECIFICATION.md` with transfer, file, discovery, relay and lifecycle/callback semantics.

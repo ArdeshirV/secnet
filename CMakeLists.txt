@@ -35,6 +35,9 @@ target_include_directories(secnet_objects PUBLIC
     $<INSTALL_INTERFACE:include>
 )
 target_compile_definitions(secnet_objects PRIVATE SECNET_BUILDING)
+if(NOT MSVC AND NOT WIN32)
+    target_compile_options(secnet_objects PRIVATE -fvisibility=hidden)
+endif()
 if(SECNET_WITH_TLS)
     find_package(OpenSSL 3.0 REQUIRED COMPONENTS SSL Crypto)
     target_compile_definitions(secnet_objects PRIVATE SECNET_WITH_TLS)

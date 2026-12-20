@@ -119,3 +119,10 @@
 
 - Fixed string truncation bug in secnet_peer_get_info: strncpy with size-1 left cert_fingerprint (64 hex chars + NUL needs 65) unterminated; now uses memset+snprintf. Also hardened peer_id generation/copy with snprintf.
 - Added TSan build verification: ctest under -fsanitize=thread passes 12/12 (fork-based tests; no multi-thread access tested).
+
+- Stage B (API/ABI audit):
+  - Verified 69/69 declared SECNET_API functions implemented in static/shared libs; C++ header compile check PASS.
+  - Found 43 internal symbols exported from shared libraries; added -fvisibility=hidden (non-MSVC/non-WIN32) + SECNET_API visibility("default") on POSIX; shared lib now exports exactly 69 public symbols (Linux nm -D verified; MinGW build re-verified).
+  - Added docs/ABI_POLICY.md (0.1.x compatibility rules, struct_size/abi_version extension pattern, enum stability, ABI bump checklist).
+  - Expanded docs/API_SPECIFICATION.md with transfer/file/discovery/relay protocol details and lifecycle/callback semantics.
+  - Consumer CMake uses find_package(secnet CONFIG REQUIRED); install+consumer re-verified PASS.

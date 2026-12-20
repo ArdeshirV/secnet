@@ -35,3 +35,61 @@ Transport, connection, async runtime, TLS 1.3 (including optional mTLS + fingerp
 - Timeout behavior: handshake/read/write timeouts on TLS connections mark the connection `SECNET_CONN_FAILED` (except TLS shutdown, which preserves state); non-TLS async semantics unchanged (timeout completes the operation with `SECNET_ERR_TIMEOUT`).
 - Build: `SECNET_WITH_TLS=ON` (default) requires OpenSSL >= 3.0 (`find_package(OpenSSL 3.0 REQUIRED COMPONENTS SSL Crypto)`). With `OFF` TLS calls return `SECNET_ERR_UNSUPPORTED`.
 - Not implemented: mutual TLS (client certificates), custom trust callbacks, session resumption APIs, per-cipher policy selection.
+
+
+## Transfer engine (0.1.0)
+Frames over `secnet_connection_send_frame`/`recv_frame`:
+- DATA flag `0x01`: payload `[seq:u32be][data]`; ACK flag `0x02`: payload `[seq:u32be]`.
+- `secnet_transfer_create` requires an ESTABLISHED session; roles SENDER/RECEIVER;
+  `chunk_size` 1..1 MiB; `total_size` 1..64 GiB.
+- `secnet_transfer_send` sends one chunk and waits for the matching ACK (receiver
+  must run concurrently, e.g. separate process/thread with its own Context).
+- `secnet_transfer_recv` validates sequence, ACKs, and on duplicate (seq < next)
+  re-ACKs and returns `SECNET_ERR_AGAIN`; out-of-order fails the transfer.
+- Pause/resume: paused transfers reject send/recv with `SECNET_ERR_INVALID_STATE`;
+  pause is idempotent; resume requires paused state.
+- Progress callback is invoked on state change and after each chunk.
+- `secnet_transfer_destroy` accepts any state (force cleanup; safe in context teardown).
+
+## File transfer (0.1.0)
+- Config: `role`, `path` (sender = source file path; receiver = existing destination
+  directory), `max_size` (default 1 GiB), `chunk_size` (default 64 KiB, max 1 MiB),
+  `timeout_ms`, optional progress callback.
+- Protocol frames: META `0x03` `[name_len:u16][total:u64][name]`,
+  RESUME `0x04` `[offset:u64]`, DATA `0x05` `[offset:u64][bytes]`,
+  FIN `0x06` `[total:u64]`, ERR `0x07` `[code:u32]`.
+- Receiver requires an existing directory, validates filename (no `/`, `\`,
+  control chars, `.` or `..`), refuses to overwrite an existing destination
+  (`SECNET_ERR_EXISTS`), writes `<dest>.part` and atomically renames on success,
+  resumes from an existing `.part` whose size <= total.
+- `secnet_file_run` is blocking; `secnet_file_cancel` is checked between chunks.
+- No content integrity hash is provided; applications needing integrity must
+  hash independently. TLS provides transport confidentiality/integrity only.
+
+## Discovery (0.1.0)
+- IPv4 UDP broadcast announcement `SNPD` + version(1) + flags(1) + service_port(u16) +
+  name_len(1) + peer_id; configurable `discovery_port`, `service_port`, `peer_id`,
+  `announce_interval_ms`, `peer_ttl_ms`, `enable_broadcast`.
+- `secnet_discovery_poll` sends a periodic announcement when due, receives/validates
+  announcements, ignores self, dedupes by peer_id, expires stale peers (TTL),
+  cap 64 peers, callback with `is_new`.
+- Discovery is NOT authentication. Discovered endpoints must go through normal
+  connect + TLS session establishment.
+
+## Relay (0.1.0)
+- `secnet_relay_start` listens on `bind_host:port`, accepts up to `max_pairs*2`
+  connections; clients call `secnet_connection_connect_relay(..., room, ...)` which
+  sends `SNRL` + room_len(1) + room (room length 1..32).
+- Two halves with the same room are paired; bytes are forwarded opaquely in both
+  directions with 64 KiB buffers. TLS remains end-to-end.
+- Room pairing is unauthenticated (trusted-network boundary; see DECISIONS.md).
+
+## Lifecycle/callback notes
+- Connection close detaches peers referencing it and invalidates handle before callbacks.
+- Session establish marks peer authenticated only when a verified peer certificate
+  fingerprint was captured; session close transitions CLOSING -> CLOSED.
+- `secnet_peer_destroy` rejects while a referencing session is ESTABLISHING/CLOSING;
+  `secnet_session_destroy` rejects while ESTABLISHING/CLOSING or referenced by
+  transfers/file transfers.
+- External consumer: `examples/consumer` uses only installed header and
+  `find_package(secnet CONFIG REQUIRED)` + `secnet::secnet`.

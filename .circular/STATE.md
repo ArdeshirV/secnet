@@ -5,4 +5,4 @@
 - Verified (clean rebuild 2026-12-20): Linux GCC -Werror CTest 12/12 PASS; ASan/UBSan 12/12 PASS; TSan 12/12 PASS; TLS-off 6/6 PASS; install+consumer PASS; MinGW/aarch64 cross-builds PASS.
 - Platform: Linux x86_64 FUNCTIONALLY VERIFIED; Linux aarch64 and Windows x86_64 MinGW BUILT (TLS off, cross, not runtime-tested); macOS/Android/iOS NOT VERIFIED. See docs/PLATFORM_SUPPORT.md.
 - NOT_TESTED: multi-threaded access (TSan build passes but tests use processes); cross-platform TLS; real network TLS (loopback only); transfer loss/resume recovery.
-- Next: Review/deferred items only; 0.1.0 remains UNRELEASED. Post-Stage-10 lifecycle, reference-safety, cancel/relay/discovery and peer-authentication fixes applied and verified.
+- Next: Stage C release engineering (version consistency, packaging, release checklist); then Stage D real-device validation (hardware availability check), Stage F Securitor integration mapping, Stage H security review, Stage I release decision. 0.1.0 still UNRELEASED. Stage B API/ABI audit complete (69/69 exported, hidden internals, docs/ABI_POLICY.md).

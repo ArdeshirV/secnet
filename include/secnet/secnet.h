@@ -14,6 +14,8 @@ extern "C" {
 #  else
 #    define SECNET_API __declspec(dllimport)
 #  endif
+#elif defined(SECNET_BUILDING) && (defined(__GNUC__) || defined(__clang__))
+#  define SECNET_API __attribute__((visibility("default")))
 #else
 #  define SECNET_API
 #endif
