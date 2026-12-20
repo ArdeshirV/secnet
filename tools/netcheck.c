@@ -21,6 +21,15 @@ static void on_io(void *ud, secnet_status_t st, size_t n) {
     (*calls)++;
 }
 
+static int g_slow_ms = 0;
+
+static void slow_progress_cb(void *ud, uint64_t transferred, uint64_t total) {
+    (void)ud; (void)transferred; (void)total;
+    if (g_slow_ms > 0) {
+        sleep_ms((unsigned)g_slow_ms);
+    }
+}
+
 static const char *arg_value(int argc, char **argv, const char *name) {
     for (int i = 1; i + 1 < argc; i++) {
         if (strcmp(argv[i], name) == 0) {
@@ -271,6 +280,7 @@ static int run_client(int argc, char **argv) {
     const char *sni = arg_value(argc, argv, "--sni");
     const char *mtls_cert = arg_value(argc, argv, "--mtls-cert");
     const char *mtls_key = arg_value(argc, argv, "--mtls-key");
+    const char *slow_arg = arg_value(argc, argv, "--slow-ms");
     uint16_t port = port_arg != NULL ? (uint16_t)atoi(port_arg) : 47600;
     secnet_config_t cfg;
     secnet_context_t *ctx = NULL;
@@ -286,8 +296,11 @@ static int run_client(int argc, char **argv) {
     FILE *fp;
 
     if (host == NULL || certdir == NULL) {
-        fprintf(stderr, "usage: netcheck client --host IP --certdir DIR [--port N] [--sni NAME] [--mtls-cert F --mtls-key F]\n");
+        fprintf(stderr, "usage: netcheck client --host IP --certdir DIR [--port N] [--sni NAME] [--mtls-cert F --mtls-key F] [--slow-ms N]\n");
         return 2;
+    }
+    if (slow_arg != NULL) {
+        g_slow_ms = atoi(slow_arg);
     }
     cctx = make_tls(certdir, SECNET_TLS_CLIENT, mtls_cert, mtls_key, "ca.pem",
                     NULL, 0);
@@ -373,6 +386,7 @@ static int run_client(int argc, char **argv) {
         fc.path = path;
         fc.chunk_size = XFER_CHUNK;
         fc.timeout_ms = 15000;
+        fc.progress_cb = slow_progress_cb;
         st = secnet_file_create(ctx, session, &fc, &ft);
         if (st != SECNET_OK) {
             fprintf(stderr, "file create failed: %d\n", (int)st);

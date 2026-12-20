@@ -145,3 +145,7 @@
   - Updated README/CHANGELOG/ROADMAP to 0.1.0 release status. Annotated tag v0.1.0 created and pushed; GitHub source release published.
 
 - Extended file-transfer validation (Stage D coverage): tests/unit/test_file.c now covers empty file, 300 KB file (64 KiB chunks), UTF-8 filename, duplicate destination rejection, resume from pre-seeded `.part`, non-directory destination rejection, missing source propagation, invalid sender filename rejection at create, and progress callbacks.
+
+- Fixed SIGPIPE crash (P1): OpenSSL socket BIO writes via plain send() without MSG_NOSIGNAL; when the peer disappeared mid-TLS/file transfer the client process was killed by SIGPIPE (exit 141). Added Linux per-thread SIGPIPE guard (sigprocmask block + sigtimedwait consume when not previously pending) around SSL_do_handshake/SSL_write/SSL_read/SSL_shutdown in src/transport/tls.c; macOS uses existing SO_NOSIGPIPE; Windows unaffected.
+- Verified interruption: killing server mid-file-transfer now yields client `file send failed: 8` (SECNET_ERR_IO), exit 1, no signal death.
+- Added `--slow-ms` option to tools/netcheck.c for reproducible interrupted-transfer testing.

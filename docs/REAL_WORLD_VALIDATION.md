@@ -23,7 +23,7 @@ It performs: TCP connect/accept → TLS 1.3 handshake via `secnet_session_establ
 | Certificate verification negative: IP 10.194.248.169 with SNI = IP (not in cert SAN) | PASS (correctly rejected) | client `TLS/session establish failed` |
 | LAN discovery (two processes on same host, port 47899, broadcast) | PASS | alpha saw `PEER beta host=10.194.248.169 service_port=47781`; beta saw alpha 47780 |
 | Relay pairing/forwarding | PASS (loopback unit test `relay_tests`) | `ctest` 12/12; not re-run through netcheck CLI (no relay CLI subcommand) |
-| Interruption/recovery (peer disconnect, manual reconnect, cert reject) | PASS (loopback tests `session_close_tests`, `tls_integration`, `cleanup_tests`) | CTest 12/12 |
+| Interruption/recovery | PASS | `netcheck` server SIGKILLed mid file transfer: client exits cleanly (SECNET_ERR_IO, exit 1) instead of dying on SIGPIPE (fixed); abort/connect failures/reconnect covered by CTest 12/12 |
 | TLS-off build | PASS | CTest 6/6 |
 | ASan/UBSan, TSan | PASS | CTest 12/12 each |
 

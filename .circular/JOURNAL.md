@@ -196,3 +196,7 @@
 
 ## 2026-12-20 — File transfer edge-case validation
 - Extended test_file.c with real-world scenarios (empty, large, UTF-8 name, resume, invalid paths, missing source, progress); all pass; verified main/ASan/TLS-off suites.
+
+## 2026-12-20 — SIGPIPE defect found via interruption test
+- Real-world interruption test (kill peer mid file transfer) exposed SIGPIPE death (exit 141) through OpenSSL socket BIO.
+- Added per-thread SIGPIPE guard around SSL calls on Linux; retest yields clean SECNET_ERR_IO exit.

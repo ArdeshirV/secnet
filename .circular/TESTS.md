@@ -186,3 +186,7 @@ Windows/macOS/mobile; network operations (none implemented); threads/concurrency
 ## T0-28 File-transfer edge-case coverage (2026-12-20)
 - file_tests extended: 8 scenarios all PASS (normal, exists, empty, UTF-8 name, 300 KB/64 KiB chunks, resume from .part, non-directory receiver path, missing source; plus invalid sender filename at create).
 - Main 12/12 PASS; ASan/UBSan 12/12 PASS; TLS-off 6/6 PASS.
+
+## T0-29 SIGPIPE interruption validation (2026-12-20)
+- netcheck: server killed with SIGKILL after TRANSFER SENT during file transfer -> client exits 1 with "file send failed: 8" (SECNET_ERR_IO); previously exit 141 (SIGPIPE).
+- Main 12/12 PASS; ASan/UBSan 12/12 PASS; TSan 12/12 PASS; TLS-off 6/6 PASS.
