@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.18 — 2026-12-20
+- Relay validation: backpressure (bounded buffering blocks a writer when the reader stalls) and ordered lossless drain scenario added to relay_tests.
+
 ## 0.2.17 — 2026-12-20
 - File transfer lifecycle: secnet_file_run refuses completed, failed, or cancelled descriptors (returns SECNET_ERR_INVALID_STATE) so a desynchronised session is not reused; create a new descriptor to retry.
 

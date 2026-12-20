@@ -308,3 +308,7 @@ Windows/macOS/mobile; network operations (none implemented); threads/concurrency
 - Authenticated relay: wrong-secret client and legacy (no-secret) client against auth relay both fail cleanly (TLS/session establish failed, exit 1).
 - Sender killed with SIGKILL mid 200 MB transfer: receiver exits 1 with "file receive failed: io error", `.part` (54,525,952 bytes) preserved; restart resumed from `.part` and completed with matching SHA-256 e903c68f...
 - Small file (20 MB) may complete before kill (expected timing); use 200 MB for interruption test.
+
+## T0-58 Relay backpressure + ordered drain (2026-12-20)
+- relay_tests backpressure scenario: sender blocks after bounded buffering (total_sent > 0), drain via relay returns every byte in order (total_recv == total_sent).
+- Main 16/16; ASan/UBSan 16/16; TSan 16/16; TLS-off 7/7 PASS.

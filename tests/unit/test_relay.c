@@ -311,6 +311,72 @@ int main(void) {
         secnet_relay_stop(crelay);
     }
 
+    /* Backpressure: slow reader bounds sender progress; no bytes lost/reordered on drain. */
+    {
+        secnet_relay_t *brelay = NULL;
+        secnet_relay_config_t brc;
+        secnet_connection_t *w = NULL, *r = NULL;
+        uint16_t bport = 0;
+        uint8_t chunk[8192];
+        uint8_t expect[8192];
+        uint8_t rbuf[8192];
+        size_t total_sent = 0, total_recv = 0;
+        int blocked = 0;
+
+        secnet_relay_config_init(&brc);
+        brc.bind_host = "127.0.0.1";
+        brc.max_pairs = 1;
+        for (uint32_t p = 48950; p < 49000 && brelay == NULL; p++) {
+            brc.port = (uint16_t)p;
+            if (secnet_relay_start(ctx, &brc, &brelay) == SECNET_OK) {
+                bport = (uint16_t)p;
+            }
+        }
+        assert(brelay != NULL);
+        ep.port = bport;
+        assert(secnet_connection_connect_relay(ctx, &ep, "bp", 2000, &w) == SECNET_OK);
+        assert(secnet_connection_connect_relay(ctx, &ep, "bp", 2000, &r) == SECNET_OK);
+        for (int k = 0; k < 30; k++) {
+            secnet_relay_poll(brelay, 5);
+        }
+        /* Write without reading the receiver; bounded relay/kernel buffers must make send fail. */
+        for (int i = 0; i < 4096; i++) {
+            size_t sent = 0;
+            secnet_status_t st;
+            for (size_t j = 0; j < sizeof(chunk); j++) {
+                chunk[j] = (uint8_t)((total_sent + j) * 13u + 7u);
+            }
+            st = secnet_connection_send(w, chunk, sizeof(chunk), 20, &sent);
+            if (st != SECNET_OK) {
+                blocked = 1;
+                break;
+            }
+            total_sent += sent;
+            secnet_relay_poll(brelay, 1);
+        }
+        assert(blocked == 1);
+        assert(total_sent > 0);
+        /* Drain: keep polling relay and reading until stable. */
+        for (int idle = 0; idle < 50 && total_recv < total_sent; ) {
+            size_t got = 0;
+            secnet_relay_poll(brelay, 5);
+            if (secnet_connection_recv(r, rbuf, sizeof(rbuf), 5, &got) == SECNET_OK) {
+                for (size_t j = 0; j < got; j++) {
+                    expect[j] = (uint8_t)((total_recv + j) * 13u + 7u);
+                }
+                assert(memcmp(rbuf, expect, got) == 0);
+                total_recv += got;
+                idle = 0;
+            } else {
+                idle++;
+            }
+        }
+        assert(total_recv == total_sent);
+        secnet_connection_close(w);
+        secnet_connection_close(r);
+        secnet_relay_stop(brelay);
+    }
+
     secnet_destroy(ctx);
     printf("Relay test OK\n");
     return 0;
