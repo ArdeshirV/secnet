@@ -323,3 +323,7 @@ Windows/macOS/mobile; network operations (none implemented); threads/concurrency
 ## T0-61 File-transfer terminal state hardening (2026-12-20)
 - file_tests: completed receiver descriptor rejects cancel (INVALID_STATE); failure scenarios already assert failed-run reject.
 - Main 16/16; ASan/UBSan 16/16; TSan 16/16; TLS-off 7/7; MinGW/aarch64 cross-builds PASS.
+
+## T0-62 Relay poll timeout contract (2026-12-20)
+- relay_tests: 50 consecutive seqnet_relay_poll(relay, 0) calls with queued data return in <2 s and data still arrives.
+- Main 16/16; ASan/UBSan 16/16; TSan 16/16; TLS-off 7/7; MinGW PASS.

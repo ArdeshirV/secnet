@@ -399,7 +399,15 @@ secnet_status_t secnet_relay_poll(secnet_relay_t *r, uint32_t timeout_ms) {
                 }
             }
         }
-        if (!did_work && active == 0) {
+        if (did_work) {
+            /* timeout_ms == 0 is non-blocking: one work pass only.
+             * Otherwise stop once the caller's deadline has elapsed. */
+            if (deadline == 0 || secnet_now_ms() >= deadline) {
+                break;
+            }
+            continue;
+        }
+        if (active == 0) {
             uint64_t now = secnet_now_ms();
             if (deadline == 0 || now >= deadline) {
                 break;

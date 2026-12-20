@@ -6,6 +6,12 @@
 #include <string.h>
 #include <time.h>
 
+static uint64_t now_ms(void) {
+    struct timespec ts;
+    clock_gettime(CLOCK_MONOTONIC, &ts);
+    return (uint64_t)ts.tv_sec * 1000ULL + (uint64_t)(ts.tv_nsec / 1000000L);
+}
+
 static void sleep_ms(unsigned ms) {
     struct timespec ts;
     ts.tv_sec = (time_t)(ms / 1000u);
@@ -91,6 +97,31 @@ int main(void) {
             if (secnet_connection_recv(c1, buf, sizeof(buf), 5, &got) == SECNET_OK) {
                 assert(got == 4);
                 assert(memcmp(buf, "back", 4) == 0);
+                ok = 1;
+                break;
+            }
+            sleep_ms(1);
+        }
+        assert(ok);
+    }
+
+    /* Non-blocking poll (timeout 0) must return promptly even with work queued. */
+    assert(secnet_connection_send(c1, "nonblock", 8, 2000, &n) == SECNET_OK);
+    {
+        uint64_t t0 = now_ms();
+        for (int i = 0; i < 50; i++) {
+            assert(secnet_relay_poll(relay, 0) == SECNET_OK);
+        }
+        assert(now_ms() - t0 < 2000);
+    }
+    {
+        char buf[32];
+        size_t got = 0;
+        int ok = 0;
+        for (int i = 0; i < 200; i++) {
+            secnet_relay_poll(relay, 0);
+            if (secnet_connection_recv(c2, buf, sizeof(buf), 5, &got) == SECNET_OK) {
+                assert(got == 8 && memcmp(buf, "nonblock", 8) == 0);
                 ok = 1;
                 break;
             }

@@ -26,3 +26,4 @@ All releases published as source only (no platform binaries). Every tag annotate
 | 0.2.18 | v0.2.18 | Relay backpressure + ordered drain validation |
 | 0.2.19 | v0.2.19 | Unfinished transfer -> FAILED on lost connection/session |
 | 0.2.20 | v0.2.20 | File-transfer terminal state hardening (failure marking, cancel semantics) |
+| 0.2.21 | v0.2.21 | Relay poll honors zero/bounded timeout under traffic |

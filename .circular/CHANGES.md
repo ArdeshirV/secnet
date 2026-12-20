@@ -243,3 +243,5 @@
 - File-transfer lifecycle: secnet_file_run now marks the descriptor failed when the session is not ESTABLISHED or the connection is unavailable (previously returned INVALID_STATE leaving terminal state unset). secnet_file_cancel rejects completed/failed descriptors (SECNET_ERR_INVALID_STATE) and is idempotent when already cancelled.
 
 - Added .circular/RELEASES.md (release ledger v0.1.0..v0.2.20) and .circular/context.json (machine-readable state for handoff).
+
+- Relay poll contract fix: secnet_relay_poll(relay, 0) is now truly non-blocking (one work pass) and bounded timeouts stop once the deadline elapses, even while traffic flows (previously the loop only exited when a pass had no work, so timeout 0 or bounded timeout could hang under continuous traffic). Regression test added.

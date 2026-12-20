@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.21 — 2026-12-20
+- Relay poll contract: secnet_relay_poll(relay, 0) is non-blocking (one work pass); bounded timeouts return at the deadline even while traffic flows (fixed potential hang under continuous traffic).
+
 ## 0.2.20 — 2026-12-20
 - File-transfer terminal-state hardening: secnet_file_run marks descriptor failed when session/connection unavailable; secnet_file_cancel rejects completed/failed descriptors and is idempotent when already cancelled.
 
