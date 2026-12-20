@@ -129,3 +129,8 @@ Windows/macOS/mobile; network operations (none implemented); threads/concurrency
 
 ## T0-19 Defect review fixes (post-Stage-10)
 - Main 12/12 PASS; ASan/UBSan 12/12 PASS; TLS-off 6/6 PASS.
+
+## T0-20 Lifecycle/reconnect + docs accuracy (post-Stage-10)
+- Main 12/12 PASS; ASan/UBSan 12/12 PASS; TLS-off 6/6 PASS.
+- session_close_tests now also verifies peer disconnect state after connection close and reconnect with a fresh session on the same peers.
+- SECURITY.md, ROADMAP.md, ARCHITECTURE.md, REQUIREMENTS.md rewritten to reflect actual implementation.

@@ -137,6 +137,38 @@ int main(int argc, char **argv) {
     assert(secnet_session_destroy(ssess) == SECNET_OK);
     secnet_connection_close(client);
     secnet_connection_close(server);
+    {
+        secnet_peer_info_t pinfo;
+        assert(secnet_peer_get_info(cpeer, &pinfo) == SECNET_OK);
+        assert(pinfo.state == SECNET_PEER_DISCONNECTED);
+        assert(pinfo.authenticated == 0);
+        assert(secnet_peer_get_connection(cpeer) == NULL);
+    }
+
+    /* Reconnect: new connection pair, same peers get fresh sessions. */
+    assert(secnet_connect(ctx, &ep, 2000, &client) == SECNET_OK);
+    assert(secnet_listener_accept(listener, 2000, &server) == SECNET_OK);
+    assert(secnet_peer_set_connection(cpeer, client) == SECNET_OK);
+    assert(secnet_peer_set_connection(speer, server) == SECNET_OK);
+    assert(secnet_session_create(ctx, cpeer, &csess) == SECNET_OK);
+    assert(secnet_session_create(ctx, speer, &ssess) == SECNET_OK);
+    {
+        cbres_t c2 = {0}, s2 = {0};
+        assert(secnet_session_establish(csess, 2000, on_io, &c2, &op) == SECNET_OK);
+        assert(secnet_session_establish(ssess, 2000, on_io, &s2, &op) == SECNET_OK);
+        for (int i = 0; i < 500 && (c2.calls == 0 || s2.calls == 0); i++) {
+            secnet_context_poll(ctx, 10);
+            sleep_ms(1);
+        }
+        assert(c2.calls == 1 && c2.status == SECNET_OK);
+        assert(s2.calls == 1 && s2.status == SECNET_OK);
+        assert(secnet_session_get_state(csess) == (secnet_status_t)SECNET_SESSION_ESTABLISHED);
+        assert(secnet_session_get_state(ssess) == (secnet_status_t)SECNET_SESSION_ESTABLISHED);
+    }
+    assert(secnet_session_destroy(csess) == SECNET_OK);
+    assert(secnet_session_destroy(ssess) == SECNET_OK);
+    secnet_connection_close(client);
+    secnet_connection_close(server);
     assert(secnet_peer_destroy(cpeer) == SECNET_OK);
     assert(secnet_peer_destroy(speer) == SECNET_OK);
     secnet_tls_context_destroy(cctx);

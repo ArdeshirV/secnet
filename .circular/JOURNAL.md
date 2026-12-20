@@ -158,3 +158,6 @@
 
 ## 2026-12-19 — Documentation accuracy: ARCHITECTURE.md and REQUIREMENTS.md
 - Rewrote architecture to list actual modules/protocols and updated requirements statuses (PARTIAL/DEFERRED/NOT VERIFIED) with evidence pointers.
+
+## 2026-12-19 — Reconnect verification
+- Extended session_close_tests: after close, peer state is DISCONNECTED and unauthenticated with conn NULL; reconnect with new connections and fresh sessions on the same peers succeeds.
