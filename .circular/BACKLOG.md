@@ -1,0 +1,22 @@
+# Backlog (permanent problem inventory)
+
+Status: OPEN / INVESTIGATING / PLANNED / IMPLEMENTING / BLOCKED / FIXED / VERIFIED / DEFERRED
+
+| ID | Title | Sev | Status | Evidence/Notes |
+|---|---|---|---|---|
+| X-01 | SIGPIPE kills process when peer disappears during TLS write | P0 | VERIFIED | Fixed in 0.1.1 (per-thread SIGPIPE guard); sigpipe_tests + netcheck interruption |
+| X-02 | File publish check-then-rename race | P1 | VERIFIED | Fixed 0.1.1: POSIX link()+unlink (EEXIST -> SECNET_ERR_EXISTS) |
+| X-03 | peer_destroy frees session referenced by transfer | P1 | VERIFIED | Fixed 0.1.1 + regression assert in transfer_tests |
+| X-04 | No final-file integrity verification | P1 | VERIFIED | Fixed 0.2.0: SHA-256 in FIN, pin, info.sha256; pin-mismatch test |
+| X-05 | Relay room pairing unauthenticated | P1 | VERIFIED | Fixed 0.2.0: auth_secret + SNRA HMAC-SHA256; wrong-secret test |
+| X-06 | No reference executable application | P1 | VERIFIED | Fixed 0.2.0: `secnet` CLI (version/interfaces/listen/connect/discover/relay), installed |
+| X-07 | No public messaging API | P2 | VERIFIED | Fixed 0.2.0: send/recv_message (flag 0x10) + tests |
+| X-08 | SHA-256 unavailable without OpenSSL (MinGW/TLS-off) | P2 | VERIFIED | Fixed 0.2.0: pure-C FIPS 180-4 fallback, vectors verified; cross-builds PASS |
+| X-09 | Two independent physical devices not validated | P2 | BLOCKED | No second host available; procedure in docs/REAL_WORLD_VALIDATION.md |
+| X-10 | Windows/macOS/Android/iOS runtime not validated | P2 | BLOCKED | Cross-built MinGW/aarch64 TLS-off; no runtime hosts |
+| X-11 | STUN/ICE/TURN not implemented | P2 | DEFERRED | Needs external mature library/infrastructure; DECISIONS D-001 |
+| X-12 | Async file transfer API missing (blocking only) | P3 | DEFERRED | Re-open when UI responsiveness/large transfer cancellation requires; trigger in RELEASE_CHECKLIST |
+| X-13 | IPv6 discovery not implemented | P3 | DEFERRED | IPv4 broadcast only; document if needed |
+| X-14 | No fuzzing / independent security audit | P2 | DEFERRED | Static analysis (GCC -fanalyzer, clang-tidy) and ASan/TSan clean; audit not performed |
+| X-15 | Discovery announcements unauthenticated | P2 | ACCEPTED/DOCUMENTED | By design; discovery is not authentication; TLS session still required |
+| X-16 | Slow-peer DoS bounded by timeouts | P3 | DOCUMENTED | Limits: connections/queue/frame/transfer/file/relay/discovery caps |

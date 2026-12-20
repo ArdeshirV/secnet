@@ -182,3 +182,6 @@
 - CLI relay scenario: `secnet listen/connect --relay HOST --relay-port N --room R [--relay-auth SECRET]` connects through the pairing relay (authenticated or legacy); verified TLS 1.3 session + message exchange through relay CLI with room secret.
 
 - Docs updated for 0.2.0: SECURITY, API_SPECIFICATION, SECURITY_REVIEW, SECURITOR_INTEGRATION, DECISIONS now describe SHA-256 file integrity and optional authenticated relay rooms instead of the old unauthenticated/no-hash limitations.
+
+- Added permanent Circular inventory records: BACKLOG.md, RISKS.md, VERIFICATION.md, NEXT.md.
+- Added public messaging API: secnet_connection_send_message/recv_message (flag 0x10), used by CLI and tests; docs updated (API_SPECIFICATION, PROTOCOL, README).
