@@ -126,3 +126,7 @@
   - Added docs/ABI_POLICY.md (0.1.x compatibility rules, struct_size/abi_version extension pattern, enum stability, ABI bump checklist).
   - Expanded docs/API_SPECIFICATION.md with transfer/file/discovery/relay protocol details and lifecycle/callback semantics.
   - Consumer CMake uses find_package(secnet CONFIG REQUIRED); install+consumer re-verified PASS.
+
+- Stage C (release engineering):
+  - Fixed Release-mode test build: tests use assert() with side effects; added -UNDEBUG (/UNDEBUG for MSVC) when SECNET_BUILD_TESTS=ON so assertions stay active under NDEBUG. Release CTest now passes 12/12.
+  - Verified static-only build (-DSECNET_BUILD_SHARED=OFF), Debug and Release builds/tests, install layout (header, static lib, shared lib + version symlinks, CMake config/version/targets).

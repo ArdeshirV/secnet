@@ -179,3 +179,7 @@
 - Stage A baseline: HEAD 559dd0c, clean, origin/main in sync, 12/12 CTest PASS.
 - Stage B: audited header (69 APIs, opaque handles, C/C++ compatible), symbol tables; fixed internal symbol leakage from shared libs via hidden visibility + default VISIBILITY on SECNET_API. Documented ABI policy and API semantics.
 - Verified main 12/12, install+consumer PASS, MinGW cross-build PASS.
+
+## 2026-12-20 — Stage C release engineering
+- Found Release test-build breakage: NDEBUG stripped side-effecting asserts -> tests failed to compile under -Werror. Added -UNDEBUG for test builds; Release CTest 12/12 PASS.
+- Verified Debug 12/12, static-only build, install layout and CMake package files.

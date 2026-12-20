@@ -160,3 +160,9 @@ Windows/macOS/mobile; network operations (none implemented); threads/concurrency
 - C++17 header compile (-Wall -Wextra -Werror): PASS.
 - Main CTest 12/12 PASS; install + consumer PASS after visibility change.
 - MinGW cross-build re-verified (DLL exports restricted to SECNET_API).
+
+## T0-25 Stage C release engineering (2026-12-20)
+- Release build (-DCMAKE_BUILD_TYPE=Release): CTest 12/12 PASS (after -UNDEBUG test fix).
+- Debug build: CTest 12/12 PASS.
+- Static-only build (-DSECNET_BUILD_SHARED=OFF): PASS.
+- Install layout: include/secnet/secnet.h, lib/libsecnet.a, lib/libsecnet.so -> .so.0 -> .so.0.1.0, lib/cmake/secnet/{secnetConfig,ConfigVersion,Targets}.cmake.

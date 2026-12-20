@@ -89,6 +89,12 @@ endif()
 
 if(SECNET_BUILD_TESTS)
     enable_testing()
+    # Tests use assert() with side effects; keep assertions enabled in Release.
+    if(MSVC)
+        add_compile_options(/UNDEBUG)
+    else()
+        add_compile_options(-UNDEBUG)
+    endif()
     add_executable(secnet_unit_tests tests/unit/test_core.c)
     target_link_libraries(secnet_unit_tests PRIVATE secnet)
     if(MSVC)
