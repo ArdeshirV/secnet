@@ -1,0 +1,37 @@
+# Security Review — 0.1.0 (internal, not a third-party audit)
+
+Scope: review of libsecnet 0.1.0 sources with sanitizers (ASan/UBSan, TSan),
+GCC `-fanalyzer`, clang-tidy (`clang-analyzer-*`, `bugprone-*`), and manual code
+reading. Not a substitute for an independent security audit or certification.
+
+## Findings and status
+| Severity | Area | Finding | Status |
+|---|---|---|---|
+| Medium | File transfer | Check-then-rename race allowed overwriting/racing a destination created between check and rename | Fixed: POSIX publishes `<name>.part` with `link()` (fails `EEXIST`); Windows retains check-then-rename (documented `ponytail` note) |
+| Medium | Peer/Session lifetime | `secnet_peer_destroy` freed an ESTABLISHED session even when a transfer/file transfer referenced it, leaving dangling `session` pointers | Fixed: destroy now rejects when any transfer/file transfer references a session of that peer; regression assert in `transfer_tests` |
+| Medium | Cancel/TLS | Cancelling a TLS handshake left TLS attached to the connection, blocking future TLS/session use | Fixed: cancel frees TLS object; callback NULL-guarded |
+| Medium | String handling | `secnet_peer_get_info` used `strncpy` without NUL termination for 64-char SHA-256 fingerprint | Fixed (`memset`+`snprintf`); detected under TSan build |
+| Low | Frame send limit | Framed send accepted payload == max_message_size then failed in raw send | Fixed: payload+header <= max_message_size |
+| Low | Relay | Poll watched only read readiness; stalled on backpressure; busy-spun when idle | Fixed: POLLOUT for backpressured halves; waits on listener when idle |
+| Low | Discovery | `enable_broadcast=0` still broadcast | Fixed |
+| Low | File sender | Short read silently shortened a chunk | Fixed: rejects `got != want` |
+| Low | Integer math | Implicit signing/widening warnings in size arithmetic | Fixed with explicit size_t casts |
+| Low | Symbol surface | 43 internal symbols exported from shared libs | Fixed: hidden visibility + `SECNET_API` default visibility; 69 public symbols |
+| Info | Discovery | Announcements unauthenticated (by design); spoofing possible | Documented; discovery is not authentication |
+| Info | Relay | Room pairing unauthenticated; trusted-network boundary | Documented (DECISIONS D-001) |
+| Info | File transfer | No content hash; TLS gives channel integrity only | Documented; application must hash independently |
+| Info | Resource limits | `max_connections`, `max_queued_bytes`, `max_message_size` (64 MiB hard frame cap), relay 16 pairs / 64 KiB buffers, discovery 64 peers, transfer <=1 MiB chunk / <=64 GiB total, file <=1 GiB default | Enforced; configurable limits validated |
+| Info | Threading | Single-threaded per Context; no internal locks | Documented (THREADING.md) |
+| Deferred | NAT | STUN/ICE/TURN not implemented; relay is not a NAT traversal solution | Deferred per DECISIONS D-001 |
+
+## Verified controls
+- TLS 1.3 only (OpenSSL 3.x); certificate verification cannot be disabled; hostname/IP/SAN checked; SNI; optional mTLS with `SSL_VERIFY_FAIL_IF_NO_PEER_CERT`; optional SHA-256 pinning; pin mismatch -> `SECNET_ERR_AUTH`.
+- Filename validation rejects path separators, control chars, `.`/`..`; destination directory must exist; existing destination rejected (`SECNET_ERR_EXISTS`).
+- All parser paths check frame lengths and enums before use; bounded allocations everywhere.
+- No custom cryptographic primitives; content encryption remains the application's responsibility (BENC).
+
+## Residual risks (documented)
+- No independent audit or fuzzing campaign.
+- Windows runtime behavior untested (including the check-then-rename window).
+- No rate limiting beyond connection/queue/peer caps; a trusted-peer DoS (slow receiver) can hold a blocked synchronous call until timeout.
+- Relay and discovery are unauthenticated network services; deploy only on trusted networks or wrap with application-level authentication.

@@ -5,8 +5,8 @@
 - **Location**: `/home/asohishn/Documents/Projects/C-C++/Plain C++/secnet`
 - **Primary Branch**: `main`
 - **Remote**: `origin` → `https://github.com/ArdeshirV/secnet.git`
-- **Current Version**: `0.1.0` (UNRELEASED)
-- **Latest Verified Commit**: Stage 10 commit (see `git log -1`; parent was `ee69a53`).
+- **Current Version**: `0.1.0` (released, tag `v0.1.0`)
+- **Latest Verified Commit**: release commit (see `git log -1`), tagged `v0.1.0`.
 
 ## Milestone Status
 - **M0 Foundation**: COMPLETE
@@ -26,7 +26,7 @@
 - **Stage 10 Build/CI/Packaging/Docs**: COMPLETE (CI workflow, Persian README, changelog, final verification)
 
 ## Current Stage
-**All roadmap stages complete.** Remaining work is deferred/verification items only (see Known Failures/Limitations).
+**0.1.0 released.** Remaining work is deferred/verification items only (see Known Failures/Limitations and RELEASE_CHECKLIST.md).
 
 ## Active Implementation Task
 None — roadmap stages 1-10 complete for initial scope. Deferred/verification items:
@@ -35,7 +35,7 @@ None — roadmap stages 1-10 complete for initial scope. Deferred/verification i
 - Thread safety/TSan (single-threaded per Context documented in docs/THREADING.md).
 - Performance/resource benchmarks.
 - Optional: file integrity hash, async file/discovery APIs.
-Version 0.1.0 remains UNRELEASED; a release requires addressing the above and re-running full verification.
+0.1.0 is released; two-device validation and non-Linux runtime remain NOT TESTED (documented in docs/REAL_WORLD_VALIDATION.md).
 
 ## Files Modified in Stage 10 (committed)
 - `.github/workflows/ci.yml` — CI (new)
@@ -98,7 +98,7 @@ Version 0.1.0 remains UNRELEASED; a release requires addressing the above and re
 5. Async vs blocking file/discovery APIs
 
 ## Next Exact Implementation Action
-No mandatory implementation remaining. If continuing: pick a deferred item (e.g., TSan/threading contract or Windows runtime verification), keep 0.1.0 unreleased until criteria met.
+No mandatory implementation remaining. If continuing: run the documented two-device validation (docs/REAL_WORLD_VALIDATION.md) when a second host is available, or verify Windows/macOS runtime; STUN/ICE/TURN deferred (DECISIONS D-001).
 
 ## Next Exact Verification Command
 ```bash
@@ -111,4 +111,4 @@ cmake --build build-notls && ctest --test-dir build-notls --output-on-failure
 If resuming: `git fetch origin && git status`, verify `git log origin/main -1`, run `cmake --build build && ctest --test-dir build --output-on-failure`.
 
 ## Unfinished/Uncommitted Changes
-None after Stage 10 commit (working tree clean). Check `git status` first if resuming.
+None after release commit (working tree clean). Check `git status` first if resuming.

@@ -163,6 +163,20 @@ secnet_status_t secnet_peer_destroy(secnet_peer_t *peer) {
              s->state == SECNET_SESSION_CLOSING)) {
             return SECNET_ERR_INVALID_STATE;
         }
+        if (s->peer == peer && peer->ctx != NULL) {
+            secnet_transfer_t *t;
+            secnet_file_transfer_t *f;
+            for (t = peer->ctx->transfers; t != NULL; t = t->next) {
+                if (t->session == s) {
+                    return SECNET_ERR_INVALID_STATE;
+                }
+            }
+            for (f = peer->ctx->file_transfers; f != NULL; f = f->next) {
+                if (f->session == s) {
+                    return SECNET_ERR_INVALID_STATE;
+                }
+            }
+        }
         s = s->next;
     }
     s = peer->ctx != NULL ? peer->ctx->sessions : NULL;

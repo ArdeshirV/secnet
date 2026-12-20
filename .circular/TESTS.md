@@ -177,3 +177,8 @@ Windows/macOS/mobile; network operations (none implemented); threads/concurrency
 - Securitor adapter compiled unmodified against our header/lib: PASS; status driver: compiled=1 version=0.1.0.
 - NOT TESTED: second physical device (unavailable), real LAN/WAN, other OS runtimes.
 - pkg-config: installed relocatable secnet.pc; --libs and --static --libs verified.
+
+## T0-27 Stage H/I security fixes and release (2026-12-20)
+- Main 12/12 PASS; ASan/UBSan 12/12 PASS; TSan 12/12 PASS; TLS-off 6/6 PASS (after peer-destroy guard + link() publish fix).
+- transfer_tests now asserts secnet_peer_destroy rejects while a transfer references the session.
+- git diff --check clean.

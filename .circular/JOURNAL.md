@@ -188,3 +188,8 @@
 - Built netcheck tool (public API only) and validated TLS 1.3, mTLS, transfer, file transfer and discovery on loopback and host Wi-Fi interface.
 - No second device available; documented reproducible two-device procedure honestly as NOT TESTED.
 - Read-only inspected Securitor (adapter, BLOCKERS B-002, CMake linkage). Fixed upstream is already present (stringop-truncation). Verified adapter compile+run. Documented linkage options and added pkg-config generation.
+
+## 2026-12-20 — Stage H/I security review, fixes, release 0.1.0
+- Security review: fixed file publish race (link+unlink on POSIX), peer-destroy dangling-session guard, documented residual risks in docs/SECURITY_REVIEW.md.
+- Completed RELEASE_CHECKLIST.md; all mandatory gates pass; two-device and non-Linux runtime validation documented as not tested.
+- Released 0.1.0: annotated tag v0.1.0 pushed, GitHub source release published.

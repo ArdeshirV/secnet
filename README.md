@@ -1,6 +1,6 @@
 # libsecnet — Cross-Platform Secure Networking Library
 
-Independent C11 networking library (status: **0.1.0, unreleased**).
+Independent C11 networking library (status: **0.1.0** — first release).
 
 ## Current scope (implemented)
 - Public C ABI header: `include/secnet/secnet.h`; static and shared libraries; CMake package export (`find_package(secnet)` / `secnet::secnet`).

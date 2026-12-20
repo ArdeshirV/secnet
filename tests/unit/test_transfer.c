@@ -181,6 +181,9 @@ int main(int argc, char **argv) {
                                   sizeof(payload), 256, progress_cb, NULL,
                                   &rx) == SECNET_OK);
 
+    /* Peer destroy must be rejected while a transfer references its session. */
+    assert(secnet_peer_destroy(server_peer) == SECNET_ERR_INVALID_STATE);
+
     size_t total_recv = 0;
     while (total_recv < sizeof(payload)) {
         size_t recv = 0;

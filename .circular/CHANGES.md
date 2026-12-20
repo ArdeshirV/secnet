@@ -137,3 +137,9 @@
   - Documented absence of a second physical device and provided reproducible two-device procedure in docs/REAL_WORLD_VALIDATION.md.
   - Added docs/SECURITOR_INTEGRATION.md: requirement mapping, B-002 analysis (-Werror=stringop-truncation already fixed; neighbor-hang not reproducible; out-of-tree HEAD builds clean 12/12), read-only adapter compile/run verification (compiled=1 version=0.1.0), linkage guidance.
   - Added relocatable pkg-config (cmake/secnet.pc.in) with Requires.private openssl and Libs.private -lssl -lcrypto; installed to lib/pkgconfig.
+
+- Stage H/I security review + release 0.1.0:
+  - Fixed P1 file publish race: POSIX now uses link(temp, dest) for atomic no-overwrite publish (EEXIST -> SECNET_ERR_EXISTS), then unlink temp; Windows keeps check-then-rename (documented ponytail note).
+  - Fixed peer_destroy dangling-session exposure: rejects when any transfer/file transfer references a session of the peer; regression assert added to test_transfer.c.
+  - Added docs/SECURITY_REVIEW.md (severity-tagged findings) and RELEASE_CHECKLIST.md.
+  - Updated README/CHANGELOG/ROADMAP to 0.1.0 release status. Annotated tag v0.1.0 created and pushed; GitHub source release published.

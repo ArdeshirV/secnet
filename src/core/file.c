@@ -3,10 +3,14 @@
 #include "internal/secnet_frame.h"
 #include "internal/secnet_frame_internal.h"
 
+#include <errno.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
+#ifndef _WIN32
+#include <unistd.h>
+#endif
 
 #ifdef _WIN32
 #define secnet_fseek _fseeki64
@@ -529,12 +533,32 @@ static secnet_status_t receiver_run(secnet_file_transfer_t *ft) {
         free(temp);
         return SECNET_ERR_EXISTS;
     }
+#ifndef _WIN32
+    /* Atomic no-overwrite publish: link fails with EEXIST if dest appeared. */
+    if (link(temp, dest) != 0) {
+        int err = errno;
+        send_error(conn, err == EEXIST ? SECNET_ERR_EXISTS : SECNET_ERR_IO,
+                   ft->timeout_ms);
+        free(dest);
+        free(temp);
+        return err == EEXIST ? SECNET_ERR_EXISTS : SECNET_ERR_IO;
+    }
+    (void)unlink(temp);
+#else
+    /* ponytail: Windows lacks hardlink-based no-overwrite here; check-then-rename. */
+    if (path_exists(dest)) {
+        send_error(conn, SECNET_ERR_EXISTS, ft->timeout_ms);
+        free(dest);
+        free(temp);
+        return SECNET_ERR_EXISTS;
+    }
     if (rename(temp, dest) != 0) {
         send_error(conn, SECNET_ERR_IO, ft->timeout_ms);
         free(dest);
         free(temp);
         return SECNET_ERR_IO;
     }
+#endif
     free(temp);
     free(dest);
 
