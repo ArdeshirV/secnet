@@ -103,6 +103,13 @@ static void run_sender(const char *cert_dir, uint16_t port) {
     assert(secnet_transfer_create(ctx, session, SECNET_XFER_SENDER,
                                   sizeof(payload), 256, progress_cb, NULL,
                                   &tx) == SECNET_OK);
+    /* A session allows one active transfer at a time (framing is interleaved otherwise). */
+    {
+        secnet_transfer_t *second = NULL;
+        assert(secnet_transfer_create(ctx, session, SECNET_XFER_SENDER,
+                                      16, 16, NULL, NULL, &second) == SECNET_ERR_INVALID_STATE);
+        assert(second == NULL);
+    }
     size_t total_sent = 0;
     while (total_sent < sizeof(payload)) {
         size_t chunk = sizeof(payload) - total_sent;

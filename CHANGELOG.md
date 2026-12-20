@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.10 — 2026-12-20
+- Session concurrency guard: only one active generic transfer or file transfer per session; a second active create returns SECNET_ERR_INVALID_STATE (prevents interleaved frames).
+
 ## 0.2.9 — 2026-12-20
 - CLI: `secnet listen` accepts in 200 ms slices so SIGINT/SIGTERM stops it promptly with exit 0 (previously blocked for the full --seconds timeout).
 - Portable monotonic clock helper in CLI (GetTickCount64 on Windows).

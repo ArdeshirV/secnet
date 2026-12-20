@@ -106,6 +106,7 @@ void secnet_peer_unregister(secnet_peer_t *peer);
 void secnet_session_unregister(secnet_session_t *session);
 void secnet_session_destroy_internal(secnet_session_t *session);
 
+int secnet_session_is_busy(const secnet_session_t *session);
 void secnet_transfer_register(secnet_context_t *ctx, secnet_transfer_t *transfer);
 void secnet_transfer_unregister(secnet_transfer_t *transfer);
 

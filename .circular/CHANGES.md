@@ -213,3 +213,5 @@
 - Frame integrity fail-closed: secnet_connection_recv_frame marks the connection SECNET_CONN_FAILED when the stream is desynchronised (bad header/version, declared length over max_message_size or caller cap, timeout after partial header/payload, socket error after bytes read). Timeout with zero header bytes keeps the connection OPEN. Added tests/unit/test_frame_errors.c covering idle-timeout-open, bad version, oversized length, and partial-header timeout.
 
 - CLI signal responsiveness: `secnet listen` accept loop now polls in 200 ms slices and exits cleanly (exit 0) on SIGINT/SIGTERM instead of blocking for the full --seconds timeout. Local monotonic clock helper (GetTickCount64 on Windows).
+
+- Concurrency guard: a session now allows only one active transfer or file transfer at a time (`secnet_session_is_busy`); creating a second active transfer returns SECNET_ERR_INVALID_STATE, preventing interleaved frames on one session. Completed/failed/cancelled transfers do not block new ones. Regression assert in transfer_tests.

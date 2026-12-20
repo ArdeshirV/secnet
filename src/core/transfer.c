@@ -155,6 +155,9 @@ secnet_status_t secnet_transfer_create(secnet_context_t *ctx,
     if (session->state != SECNET_SESSION_ESTABLISHED) {
         return SECNET_ERR_INVALID_STATE;
     }
+    if (secnet_session_is_busy(session)) {
+        return SECNET_ERR_INVALID_STATE;
+    }
     if (role != SECNET_XFER_SENDER && role != SECNET_XFER_RECEIVER) {
         return SECNET_ERR_INVALID_ARGUMENT;
     }

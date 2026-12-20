@@ -907,6 +907,9 @@ secnet_status_t secnet_file_create(secnet_context_t *ctx,
         session->state != SECNET_SESSION_ESTABLISHED) {
         return SECNET_ERR_INVALID_STATE;
     }
+    if (secnet_session_is_busy(session)) {
+        return SECNET_ERR_INVALID_STATE;
+    }
     if (config->role != SECNET_FILE_SENDER && config->role != SECNET_FILE_RECEIVER) {
         return SECNET_ERR_INVALID_ARGUMENT;
     }

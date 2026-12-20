@@ -1,6 +1,6 @@
-# Release Checklist — libsecnet 0.2.9
+# Release Checklist — libsecnet 0.2.10
 
-Version: `0.2.9` (first public 0.1.x, unreleased line). ABI version: `1`.
+Version: `0.2.10` (first public 0.1.x, unreleased line). ABI version: `1`.
 
 ## Gate status (2026-12-20)
 - [x] Public API declarations match implementations: 69/69 `SECNET_API` functions implemented; shared libs export exactly 69 symbols.
@@ -8,7 +8,7 @@ Version: `0.2.9` (first public 0.1.x, unreleased line). ABI version: `1`.
 - [x] Version string consistent: `SECNET_VERSION_STRING`, CMake `project(VERSION)`, package version file, pkg-config, docs.
 - [x] Static + shared builds; Debug + Release builds (tests keep assertions via `-UNDEBUG`).
 - [x] TLS-on and TLS-off (`-DSECNET_WITH_TLS=OFF`) builds.
-- [x] ASan/UBSan 14/14 PASS; TSan (13/13 at 0.2.9 tag) PASS.
+- [x] ASan/UBSan 14/14 PASS; TSan (13/13 at 0.2.10 tag) PASS.
 - [x] Install layout verified (headers, libs, CMake config/version/targets, pkg-config).
 - [x] External consumer built/run from installed prefix with `find_package(secnet CONFIG REQUIRED)` + `secnet::secnet`.
 - [x] Packaging metadata propagates OpenSSL (`INTERFACE_LINK_LIBRARIES`, pkg-config `Requires.private: openssl`, `Libs.private: -lssl -lcrypto`).
@@ -19,12 +19,12 @@ Version: `0.2.9` (first public 0.1.x, unreleased line). ABI version: `1`.
 - [x] Static analysis: GCC -fanalyzer clean; clang-tidy no high-signal findings.
 - [x] `git diff --check` clean; no generated artifacts or secrets committed.
 - [x] Cross-builds MinGW Windows x86_64 and aarch64 Linux (TLS off) PASS.
-- [ ] Two independent physical devices runtime validation — NOT AVAILABLE on this host; reproducible procedure documented (docs/REAL_WORLD_VALIDATION.md). Treated as documented limitation for 0.2.9, not a blocker for an unreleased-line first tag.
+- [ ] Two independent physical devices runtime validation — NOT AVAILABLE on this host; reproducible procedure documented (docs/REAL_WORLD_VALIDATION.md). Treated as documented limitation for 0.2.10, not a blocker for an unreleased-line first tag.
 - [ ] Windows/macOS/Android/iOS runtime — NOT VERIFIED; documented honestly.
 - [ ] Real LAN/WAN, STUN/ICE/TURN — deferred; documented.
 
 ## Decision
-All mandatory technical gates pass. Release 0.2.9 as an annotated tag with
+All mandatory technical gates pass. Release 0.2.10 as an annotated tag with
 source only; publish no platform-specific binary artifacts (none built/verified
 for the release beyond the Linux test host).
 

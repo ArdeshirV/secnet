@@ -57,6 +57,24 @@ void secnet_session_unregister(secnet_session_t *session) {
     session->next = NULL;
 }
 
+int secnet_session_is_busy(const secnet_session_t *session) {
+    if (session == NULL || session->ctx == NULL) {
+        return 0;
+    }
+    for (const secnet_transfer_t *t = session->ctx->transfers; t != NULL; t = t->next) {
+        if (t->session == session && t->state != SECNET_XFER_COMPLETED &&
+            t->state != SECNET_XFER_FAILED && t->state != SECNET_XFER_CANCELLED) {
+            return 1;
+        }
+    }
+    for (const secnet_file_transfer_t *f = session->ctx->file_transfers; f != NULL; f = f->next) {
+        if (f->session == session && !f->completed && !f->failed && !f->cancelled) {
+            return 1;
+        }
+    }
+    return 0;
+}
+
 void secnet_transfer_register(secnet_context_t *ctx, secnet_transfer_t *transfer) {
     transfer->prev = NULL;
     transfer->next = ctx->transfers;
