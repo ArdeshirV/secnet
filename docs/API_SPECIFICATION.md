@@ -89,7 +89,7 @@ Frames over `secnet_connection_send_frame`/`recv_frame`:
   sends `SNRL` + room_len(1) + room (room length 1..32).
 - Two halves with the same room are paired; bytes are forwarded opaquely in both
   directions with 64 KiB buffers. TLS remains end-to-end.
-- Room pairing is unauthenticated (trusted-network boundary; see DECISIONS.md).
+- Authenticated room pairing: when `auth_secret` is set, relay requires `SNRA` + HMAC-SHA256 tag; legacy `SNRL` clients and wrong tags are closed. Without a secret, legacy `SNRL` pairing remains unauthenticated (trusted-network boundary).
 
 ## Lifecycle/callback notes
 - Connection close detaches peers referencing it and invalidates handle before callbacks.

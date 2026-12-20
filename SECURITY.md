@@ -6,9 +6,10 @@ Implemented transport and security features, verified on Linux loopback only:
 - Optional mutual TLS: client certificate/key; server `require_client_cert` with explicit CA trust (SSL_VERIFY_PEER|SSL_VERIFY_FAIL_IF_NO_PEER_CERT).
 - Optional SHA-256 certificate fingerprint pinning (`pinned_fingerprint`); mismatch fails handshake with `SECNET_ERR_AUTH`.
 - Peer authentication state is bound only when a verified peer certificate fingerprint was captured; otherwise the peer remains unauthenticated.
+- File integrity: sender sends complete-file SHA-256 in FIN; receiver verifies (resume-aware) and rejects mismatches (`SECNET_ERR_INTEGRITY`); optional `expected_sha256` pin; result hash in `secnet_file_info_t.sha256`. A hash is not sender authentication.
 - File transfer safety: caller-provided destination directory, filename validation (no path separators, control chars, `.`/`..`), no silent overwrite, `.part` temp file + atomic rename, max-size and chunk-size limits.
 - LAN discovery is NOT authentication: announcements are unauthenticated UDP broadcasts; discovered endpoints must go through normal connect + TLS session establishment.
-- Relay forwards opaque encrypted bytes only; TLS remains end-to-end. Relay rooms are unauthenticated (see `.circular/DECISIONS.md` D-001).
+- Relay forwards opaque encrypted bytes only; TLS remains end-to-end. Relay rooms can be authenticated with a shared secret (`auth_secret`; HMAC-SHA256 `SNRA` handshake, `secnet_connection_connect_relay_auth`); legacy `SNRL` pairing is accepted only when the relay is configured without a secret and is unauthenticated.
 - Single-threaded per Context; no concurrent access support (`docs/THREADING.md`).
 
 ## Responsibilities

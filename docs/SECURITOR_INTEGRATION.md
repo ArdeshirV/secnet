@@ -13,8 +13,8 @@ Securitor or BENC file was modified.
 | Session | `secnet_session_create/establish/close/destroy/get_state` | Implemented, verified | manual reconnect |
 | LAN discovery | `secnet_discovery_*` | Implemented, IPv4 broadcast | discovery is NOT authentication; IPv6/multicast not implemented |
 | Messaging transport | `secnet_connection_send_frame/recv_frame`, `secnet_transfer_*` | Implemented | application protocol/message semantics belong to Securitor |
-| File transfer | `secnet_file_*` | Implemented | blocking API; no content hash (application must hash); TLS provides channel integrity only |
-| Relay | `secnet_relay_*`, `secnet_connection_connect_relay` | Implemented | unauthenticated room pairing (trusted-network boundary); no STUN/ICE/TURN |
+| File transfer | `secnet_file_*` | Implemented | blocking API; SHA-256 integrity + optional pin (0.2.0); hash is not sender identity |
+| Relay | `secnet_relay_*`, `secnet_connection_connect_relay[_auth]` | Implemented | optional HMAC-SHA256 room auth (0.2.0); legacy pairing unauthenticated; no STUN/ICE/TURN |
 | Reconnection | connection/session lifecycle | Implemented manual path | no automatic reconnect loop |
 | Content encryption | NOT provided | BENC's responsibility | libsecnet never implements application content crypto |
 

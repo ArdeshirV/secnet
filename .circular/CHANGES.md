@@ -180,3 +180,5 @@
 - Release 0.2.0: annotated tag v0.2.0 pushed; GitHub source release published; 70 exported SECNET_API symbols.
 
 - CLI relay scenario: `secnet listen/connect --relay HOST --relay-port N --room R [--relay-auth SECRET]` connects through the pairing relay (authenticated or legacy); verified TLS 1.3 session + message exchange through relay CLI with room secret.
+
+- Docs updated for 0.2.0: SECURITY, API_SPECIFICATION, SECURITY_REVIEW, SECURITOR_INTEGRATION, DECISIONS now describe SHA-256 file integrity and optional authenticated relay rooms instead of the old unauthenticated/no-hash limitations.
