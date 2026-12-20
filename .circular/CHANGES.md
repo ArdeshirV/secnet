@@ -109,3 +109,5 @@
   - secnet_transfer_destroy accepts any state (force cleanup safe for context teardown).
 
 - Documentation accuracy: rewrote SECURITY.md (no longer claims "no network I/O exists"); updated docs/ROADMAP.md milestone statuses to match implementation and verification.
+
+- Documentation accuracy: rewrote docs/ARCHITECTURE.md and docs/REQUIREMENTS.md to match implemented modules and honest PARTIAL/DEFERRED/NOT VERIFIED statuses.

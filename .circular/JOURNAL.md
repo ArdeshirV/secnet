@@ -155,3 +155,6 @@
 ## 2026-12-19 — Documentation accuracy: SECURITY.md and ROADMAP.md
 - SECURITY.md previously stated no network I/O existed; rewrote to describe actual TLS/mTLS/pinning/file/discovery/relay semantics and limitations.
 - ROADMAP.md milestone statuses updated to reflect verified implementation and partial items.
+
+## 2026-12-19 — Documentation accuracy: ARCHITECTURE.md and REQUIREMENTS.md
+- Rewrote architecture to list actual modules/protocols and updated requirements statuses (PARTIAL/DEFERRED/NOT VERIFIED) with evidence pointers.
