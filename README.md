@@ -25,7 +25,7 @@ Building the project produces `secnet` (also installed to `bin/`):
 ```sh
 secnet version
 secnet interfaces
-secnet listen --port 47700 --cert server.pem --key server.key --recv-dir /tmp/recv --message hi
+secnet listen --port 47700 --cert server.pem --key server.key --recv-dir /tmp/recv --expect-message --message hi
 secnet connect --host 127.0.0.1 --port 47700 --ca ca.pem --sni localhost --message hello --send-file file.bin
 secnet discover --peer-id hostA --seconds 10
 secnet relay --port 47900 --auth shared-secret

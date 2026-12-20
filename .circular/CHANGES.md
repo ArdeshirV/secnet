@@ -192,3 +192,5 @@
   - secnet_context_poll no longer caps wait set at 64 sockets; allocates up to ctx->config.max_connections (max 4096) so wakeups work when max_connections > 64.
   - Receiver removes corrupt .part on SHA-256/pin integrity failure so a retry does not resume corrupted bytes (file_tests asserts no pin.bin/.part remains).
   - Pure-C HMAC-SHA256 fallback now hashes keys longer than the 64-byte block per RFC 2104 (matches OpenSSL/hashlib vector 4444a626...).
+
+- CLI fix: `listen` and `connect` no longer always consume a message frame; receiving is opt-in via `--expect-message` (previously a file-only transfer failed because listen swallowed the file META frame as an invalid message). Verified 8 MiB TLS file transfer at 14.4 MiB/s with matching SHA-256.

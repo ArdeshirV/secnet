@@ -54,12 +54,14 @@ static void usage(FILE *out) {
         "  listen --port N --cert PEM --key PEM [--bind IP] [--ca PEM]\n"
         "         [--recv-dir DIR] [--message TEXT] [--seconds N]\n"
         "         [--relay HOST --relay-port N --room R [--relay-auth SECRET]]\n"
+        "         [--expect-message]\n"
         "      Accept one TLS 1.3 connection, print peer fingerprint, optionally\n"
         "      print received frame text, receive a file into --recv-dir, send\n"
         "      --message, then exit.\n"
         "  connect --host IP --port N --ca PEM [--sni NAME] [--pin HEX]\n"
         "          [--message TEXT] [--send-file PATH] [--seconds N]\n"
         "          [--relay HOST --relay-port N --room R [--relay-auth SECRET]]\n"
+        "          [--expect-message]\n"
         "      Connect with TLS 1.3, verify peer/pin, print fingerprint, send\n"
         "      --message and/or --send-file, then close.\n"
         "  discover --peer-id ID [--port N] [--service-port N] [--seconds N]\n"
@@ -70,6 +72,15 @@ static void usage(FILE *out) {
         "      Show this help.\n"
         "\n"
         "Exit codes: 0 success, 1 operation failed, 2 usage error.\n");
+}
+
+static int has_flag(int argc, char **argv, const char *name) {
+    for (int i = 1; i < argc; i++) {
+        if (strcmp(argv[i], name) == 0) {
+            return 1;
+        }
+    }
+    return 0;
 }
 
 static const char *arg_value(int argc, char **argv, const char *name) {
@@ -188,6 +199,7 @@ static int cmd_listen(int argc, char **argv) {
     const char *relay_port_s = arg_value(argc, argv, "--relay-port");
     const char *room = arg_value(argc, argv, "--room");
     const char *relay_auth = arg_value(argc, argv, "--relay-auth");
+    int expect_message = has_flag(argc, argv, "--expect-message");
     int seconds = sec_s ? atoi(sec_s) : 30;
     uint16_t port;
     secnet_config_t cfg;
@@ -307,7 +319,7 @@ static int cmd_listen(int argc, char **argv) {
         fflush(stdout);
     }
 
-    {
+    if (expect_message) {
         char msg_buf[4096];
         size_t mlen = 0;
         st = secnet_connection_recv_message(conn, msg_buf, sizeof(msg_buf) - 1,
@@ -388,6 +400,7 @@ static int cmd_connect(int argc, char **argv) {
     const char *relay_port_s = arg_value(argc, argv, "--relay-port");
     const char *room = arg_value(argc, argv, "--room");
     const char *relay_auth = arg_value(argc, argv, "--relay-auth");
+    int expect_message = has_flag(argc, argv, "--expect-message");
     int seconds = sec_s ? atoi(sec_s) : 15;
     uint16_t port;
     secnet_config_t cfg;
@@ -514,6 +527,20 @@ static int cmd_connect(int argc, char **argv) {
                    (unsigned long long)info.total_size, info.sha256);
         }
         secnet_file_destroy(ft);
+        fflush(stdout);
+    }
+
+    if (expect_message) {
+        char msg_buf[4096];
+        size_t mlen = 0;
+        st = secnet_connection_recv_message(conn, msg_buf, sizeof(msg_buf) - 1,
+                                            (uint32_t)seconds * 1000u, &mlen);
+        if (st == SECNET_OK && mlen > 0) {
+            msg_buf[mlen] = '\0';
+            printf("message: %s\n", msg_buf);
+        } else if (st != SECNET_OK && st != SECNET_ERR_TIMEOUT) {
+            fprintf(stderr, "secnet: message receive failed: %s\n", secnet_status_string(st));
+        }
         fflush(stdout);
     }
 

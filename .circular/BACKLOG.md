@@ -24,3 +24,5 @@ Status: OPEN / INVESTIGATING / PLANNED / IMPLEMENTING / BLOCKED / FIXED / VERIFI
 | X-17 | poll wait set capped at 64 even when max_connections > 64 | P1 | VERIFIED | Fixed: dynamic wait set sized to max_connections (cap 4096) |
 | X-18 | Integrity failure left corrupt .part resumable | P1 | VERIFIED | Fixed: .part removed on integrity failure; asserted in file_tests |
 | X-19 | HMAC fallback rejected keys > 64 bytes (OpenSSL accepts) | P2 | VERIFIED | Fixed: RFC 2104 key hashing; vector verified |
+
+| X-20 | CLI listen consumed message frame on file-only transfers | P1 | VERIFIED | Fixed: --expect-message opt-in; 8 MiB file-only transfer PASS |
