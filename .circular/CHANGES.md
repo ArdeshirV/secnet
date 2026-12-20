@@ -166,3 +166,13 @@
   - secnet CLI executable (cli/main.c) with version/interfaces/listen/connect/discover/relay; installed to bindir; verified via local TLS session, message, file sha256 match, discovery and relay auth.
   - File sender reports IO/LIMIT errors to peer before META; receiver handles ERR frames in META and data loops.
   - CMake: OpenSSL Crypto required even without TLS; CLI target added; sanitizer propagation fix for CLI.
+
+- Portability: added pure-C SHA-256/HMAC fallback (FIPS 180-4, verified vectors
+  ba7816bf... and f7bc83f4...) used when OpenSSL is absent; TLS-off build uses
+  OpenSSL Crypto when present else fallback; MinGW Windows and aarch64 cross-builds
+  now build library + secnet.exe/secnet cleanly (CLI Windows sleep via Sleep()).
+- Fixed project version to 0.2.0 (installed .so.0.2.0) and TLS-off CLI feature list
+  no longer advertises tls13/mtls.
+- Added docs/PROTOCOL.md; API spec updated for integrity and relay auth.
+- Verification: main 15/15, ASan 15/15, TSan 15/15, TLS-off 6/6, install (bin/secnet,
+  libsecnet.so.0.2.0, pkg-config, CMake config), external consumer, MinGW, aarch64.

@@ -6,7 +6,7 @@ includedir=${prefix}/@CMAKE_INSTALL_INCLUDEDIR@
 Name: libsecnet
 Description: Independent C11 secure networking library (TCP, TLS 1.3, sessions, transfer, file transfer, discovery, relay)
 Version: @PROJECT_VERSION@
-Requires.private: openssl
+@SECNET_PC_REQUIRES@
 Libs: -L${libdir} -lsecnet
 Libs.private: @SECNET_PC_LIBS@
 Cflags: -I${includedir}

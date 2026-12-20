@@ -1,0 +1,47 @@
+# Wire Protocol (0.2.0)
+
+All multi-byte integers are big-endian. Frames use the 8-byte header
+(`secnet_frame_encode`): version(1), flags(1), payload length(u32), reserved.
+Hard payload cap: 64 MiB; effective cap: `max_message_size` (default 16 MiB).
+
+## File transfer
+Frames over `secnet_connection_send_frame`/`recv_frame`:
+| Flag | Name | Payload |
+|---|---|---|
+| 0x03 | META | name_len(u16) + total_size(u64) + name(name_len ASCII/UTF-8, validated) |
+| 0x04 | RESUME | offset(u64) — receiver's current `.part` length |
+| 0x05 | DATA | offset(u64) + data (absolute file offset; sequential) |
+| 0x06 | FIN | total_size(u64) + SHA-256(32 bytes) |
+| 0x07 | ERR | status(u32) |
+
+- Sender computes SHA-256 of the complete file before META. On receiver error
+  before META (missing source, size limit) the sender sends ERR with the status.
+- Receiver validates name (no `/`, `\`, NUL, control chars, `.`, `..`), requires
+  an existing destination directory, refuses existing destination
+  (`SECNET_ERR_EXISTS`), writes `<name>.part`, hashes the content (including the
+  pre-existing `.part` prefix when resuming), verifies FIN total and SHA-256
+  (mismatch -> `SECNET_ERR_INTEGRITY`), and publishes with `link()`+`unlink()`
+  on POSIX (atomic no-overwrite); Windows uses check-then-rename.
+- Optional `expected_sha256` pin: receiver also rejects files whose digest does
+  not match the pin (`SECNET_ERR_INTEGRITY`).
+- SHA-256 uses OpenSSL EVP when available, otherwise the bundled FIPS 180-4
+  implementation (`src/core/hash.c`); verified against standard vectors.
+
+## Generic transfer
+DATA flag `0x01`: seq(u32) + data; ACK flag `0x02`: seq(u32). Sender waits for
+matching ACK per chunk; duplicate seq at receiver is re-ACKed and reported as
+`SECNET_ERR_AGAIN`.
+
+## Discovery
+IPv4 UDP broadcast: `"SNPD"` + version(1) + flags(1) + service_port(u16) +
+peer_id_len(1) + peer_id. Self announcements ignored; peers deduped by id,
+expire after `peer_ttl_ms`; not authentication.
+
+## Relay
+- Legacy: `"SNRL"` + room_len(1) + room (1..32 bytes). Accepted only when the
+  relay has no `auth_secret`.
+- Authenticated: `"SNRA"` + room_len(1) + room + HMAC-SHA256(32) where key is
+  the shared secret and message is `"SNRA"`+room_len+room. Relay with
+  `auth_secret` rejects legacy and wrong-tag handshakes and closes the half.
+- Two halves with the same room are paired; bytes are forwarded unchanged
+  (TLS remains end-to-end). 64 KiB per-half buffers, max 16 pairs.

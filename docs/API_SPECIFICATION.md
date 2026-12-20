@@ -65,8 +65,13 @@ Frames over `secnet_connection_send_frame`/`recv_frame`:
   (`SECNET_ERR_EXISTS`), writes `<dest>.part` and atomically renames on success,
   resumes from an existing `.part` whose size <= total.
 - `secnet_file_run` is blocking; `secnet_file_cancel` is checked between chunks.
-- No content integrity hash is provided; applications needing integrity must
-  hash independently. TLS provides transport confidentiality/integrity only.
+- Integrity: sender sends complete-file SHA-256 in FIN (40-byte payload);
+  receiver hashes written content (resume-aware) and rejects mismatch with
+  `SECNET_ERR_INTEGRITY`. Optional `expected_sha256` pin in config. Result hash
+  exposed in `secnet_file_info_t.sha256`. A hash is not sender authentication.
+- Relay rooms: `secnet_relay_config_t.auth_secret` enables `"SNRA"` handshake
+  with HMAC-SHA256 tag; clients use `secnet_connection_connect_relay_auth`.
+  Legacy unauthenticated pairing allowed only when no secret is configured.
 
 ## Discovery (0.2.0)
 - IPv4 UDP broadcast announcement `SNPD` + version(1) + flags(1) + service_port(u16) +

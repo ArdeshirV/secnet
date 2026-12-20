@@ -15,6 +15,9 @@ Independent C11 networking library (status: **0.2.0** — first release).
 - LAN discovery (`src/core/discovery.c`): IPv4 UDP broadcast SNPD announcements, peer registry with dedupe/TTL/max peers, start/poll/announce/get_peers/stop. Discovery is not authentication.
 - Relay readiness (`src/core/relay.c`): opaque room-pairing relay that forwards encrypted bytes only; TLS remains end-to-end. STUN/ICE/TURN deferred (see `.circular/DECISIONS.md` D-001).
 
+## Documentation
+- `docs/PROTOCOL.md` (wire formats: file SHA-256 FIN, relay auth, transfer, discovery)
+
 ## Command-line tool
 Building the project produces `secnet` (also installed to `bin/`):
 ```sh

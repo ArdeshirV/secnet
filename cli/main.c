@@ -10,6 +10,10 @@
 #include <time.h>
 #include <unistd.h>
 
+#ifdef _WIN32
+#include <windows.h>
+#endif
+
 #ifdef __linux__
 #include <ifaddrs.h>
 #include <net/if.h>
@@ -28,10 +32,14 @@ static void on_signal(int sig) {
 }
 
 static void sleep_ms(unsigned ms) {
+#ifdef _WIN32
+    Sleep(ms);
+#else
     struct timespec ts;
     ts.tv_sec = (time_t)(ms / 1000u);
     ts.tv_nsec = (long)(ms % 1000u) * 1000000L;
     nanosleep(&ts, NULL);
+#endif
 }
 
 static void usage(FILE *out) {
@@ -121,8 +129,13 @@ static int cmd_version(void) {
            "disabled"
 #endif
     );
+#ifdef SECNET_WITH_TLS
     printf("features: tcp framing async tls13 mtls fingerprint-pin peer session "
            "transfer file-sha256 discovery relay-auth cli\n");
+#else
+    printf("features: tcp framing async peer session "
+           "transfer file-sha256 discovery relay-auth cli\n");
+#endif
     return 0;
 }
 
