@@ -35,7 +35,7 @@
    thread.
 
 ## Export policy
-- Shared library exports exactly the 70 `SECNET_API` functions declared in
+- Shared library exports exactly the 72 `SECNET_API` functions declared in
   `include/secnet/secnet.h` (verified with `nm -D` after `-fvisibility=hidden`
   and MinGW DLL export checks).
 - Static library contains internal symbols as normal archive members; consumers

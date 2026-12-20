@@ -54,9 +54,9 @@ None — roadmap stages 1-10 complete for initial scope. Deferred/verification i
 - **GCC**: 15.2.0
 
 ## Last Successful Build / Test
-- **Main Build**: PASS; CTest 14/14 PASS (adds session_close_tests, sigpipe_tests, relay_tls_tests)
-- **ASan/UBSan**: PASS 14/14, no leaks
-- **TLS-off Build**: PASS 6/6
+- **Main Build**: PASS; CTest 19/19 PASS
+- **ASan/UBSan**: PASS 19/19, no leaks
+- **TLS-off Build**: PASS 9/9
 - **Install + external consumer**: PASS (consumer runs TLS transfer)
 - **Cross-builds**: MinGW Windows x86_64 (TLS off) PASS; aarch64 Linux (TLS off) PASS
 
@@ -65,11 +65,11 @@ None — roadmap stages 1-10 complete for initial scope. Deferred/verification i
 - Real LAN/Internet networking: NOT TESTED
 - Mutual TLS: IMPLEMENTED optional (client certs + server require_client_cert + fingerprint pinning), loopback-verified
 - Thread-safety contract: NOT ESTABLISHED (tests fork separate processes, not threads)
-- TSan: NOT TESTED
-- Transfer: no loss/duplicate/resume recovery yet; synchronous ACK-per-chunk requires concurrent sender/receiver (as a receiver process/thread), documented behavior
-- File transfer: blocking API; no integrity hash; resume works only via pre-existing .part; path traversal rejection implemented
+- TSan: build passes 19/19 (fork-based tests; concurrent multi-thread API use not supported/documented)
+- Transfer: duplicate chunk re-ACK; no retransmission/timeout resume; synchronous ACK-per-chunk requires concurrent sender/receiver
+- File transfer: blocking API; SHA-256 integrity in FIN + optional expected_sha256 pin; resume via existing .part; safe filename validation; POSIX symlink/TOCTOU hardening (openat O_NOFOLLOW, fstatat, linkat); Windows check-then-rename
 - LAN discovery: IPv4 broadcast only; no IPv6/multicast; not authenticated (by design)
-- Relay: opaque room-pairing relay only; unauthenticated room matching; STUN/ICE/TURN deferred (D-001); real WAN not verified
+- Relay: opaque room-pairing relay with optional HMAC-SHA256 room auth (SNRA); legacy pairing unauthenticated; STUN/ICE/TURN deferred (D-001); real WAN not verified
 
 ## Decisions Already Made
 1. TLS 1.3 only (min=max=TLS1_3_VERSION) via OpenSSL 3.x
@@ -98,7 +98,7 @@ None — roadmap stages 1-10 complete for initial scope. Deferred/verification i
 5. Async vs blocking file/discovery APIs
 
 ## Next Exact Implementation Action
-No mandatory implementation remaining. If continuing: run the documented two-device validation (docs/REAL_WORLD_VALIDATION.md) when a second host is available, or verify Windows/macOS runtime; STUN/ICE/TURN deferred (DECISIONS D-001).
+No mandatory implementation remaining for 0.2.x on Linux. When a second host or native Windows/macOS environment is available, run docs/REAL_WORLD_VALIDATION.md procedures; keep 1.0/release claims blocked until then. Optional further hardening: parser fuzz sweeps for relay authenticated tag edge cases or file metadata.
 
 ## Next Exact Verification Command
 ```bash

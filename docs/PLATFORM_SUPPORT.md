@@ -1,11 +1,11 @@
 # Platform Support
 
-Status of libsecnet 0.2.26 (unreleased) per platform. No platform is claimed
+Status of libsecnet 0.2.26 per platform. No platform is claimed
 supported beyond the evidence recorded here.
 
 | Platform | Configured | Built | Tested | Functionally Verified | Notes |
 |---|---|---|---|---|---|
-| Linux x86_64 | YES | YES | YES | YES | Primary development platform. GCC 15.2.0, CMake 4.2.3, OpenSSL 3.5.5. Full CTest suite passes with TLS on/off and ASan/UBSan. |
+| Linux x86_64 | YES | YES | YES | YES | Primary development platform. GCC 15.2.0, CMake 4.2.3, OpenSSL 3.5.5. CTest 19/19 (main, ASan/UBSan, TSan), TLS-off 9/9; install + C/C++ consumer verified. |
 | Linux aarch64 | YES (cross) | YES (cross, TLS off) | NO | NOT VERIFIED | Cross-compiled with `aarch64-linux-gnu-gcc`; no runtime execution. |
 | Windows x86_64 (MinGW) | YES (cross) | YES (cross, TLS off) | NO | NOT VERIFIED | Cross-compiled with `x86_64-w64-mingw32-gcc` via CMake toolchain; `ws2_32` linked on library targets. OpenSSL 3 for MinGW not available on build host, so TLS build is NOT VERIFIED. No Windows runtime execution. |
 | macOS | NO | NO | NO | NOT VERIFIED | POSIX socket layer made portable (`SO_NOSIGPIPE` / `MSG_NOSIGNAL` fallback), but not built or tested on macOS. |

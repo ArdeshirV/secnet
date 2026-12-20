@@ -258,3 +258,5 @@
 - Relay protocol robustness: relay_tests send malformed handshakes (bad magic, zero/overlong room, truncated and wrong SNRA tag, garbage) plus 60 deterministic pseudo-random handshake buffers; all rejected, and a valid authenticated pair still works afterwards.
 
 - Fuzz-style parser sweeps (deterministic, bounded): discovery_tests sends 200 pseudo-random datagrams (invalid version) and verifies no crash/false peers; frame_errors_tests sends 40 pseudo-random valid-version frame headers/payloads and verifies protocol errors are handled without crash. Both run under ASan/UBSan/TSan cleanly.
+
+- Documentation consistency pass (Stage H): docs/ABI_POLICY.md symbol count updated to 72; stale test counts fixed in REAL_WORLD_VALIDATION/RELEASE_CHECKLIST/SECURITOR_INTEGRATION; PLATFORM_SUPPORT status wording; STATE.md and NEXT_AGENT.md refreshed to 0.2.26 state (removed stale 0.1/0.2.x limitations). Verified 72/72 declared symbols implemented and exported, no extra exports; C and C++ external consumers run against installed lib.

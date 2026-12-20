@@ -352,3 +352,7 @@ Windows/macOS/mobile; network operations (none implemented); threads/concurrency
 - discovery_tests: 200 deterministic random datagrams rejected, no crash, only prior valid peer remains.
 - frame_errors_tests: 40 deterministic random frames with valid version; errors mapped to documented codes; no crash under ASan/UBSan/TSan.
 - Main 19/19; ASan/UBSan 19/19; TSan 19/19; TLS-off 9/9 PASS.
+
+## T0-68 Stage H docs/ABI consistency (2026-12-20)
+- Symbol audit: 72 declared API, 72 implemented, 72 exported, 0 extra.
+- Installed tree: bin/secnet, lib/libsecnet.a, lib/libsecnet.so.0.2.26; C consumer (external consumer TLS transfer OK) and C++17 consumer (secnet 0.2.26 abi 2) PASS.
