@@ -193,3 +193,6 @@
 - Security review: fixed file publish race (link+unlink on POSIX), peer-destroy dangling-session guard, documented residual risks in docs/SECURITY_REVIEW.md.
 - Completed RELEASE_CHECKLIST.md; all mandatory gates pass; two-device and non-Linux runtime validation documented as not tested.
 - Released 0.1.0: annotated tag v0.1.0 pushed, GitHub source release published.
+
+## 2026-12-20 — File transfer edge-case validation
+- Extended test_file.c with real-world scenarios (empty, large, UTF-8 name, resume, invalid paths, missing source, progress); all pass; verified main/ASan/TLS-off suites.

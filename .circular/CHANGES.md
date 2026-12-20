@@ -143,3 +143,5 @@
   - Fixed peer_destroy dangling-session exposure: rejects when any transfer/file transfer references a session of the peer; regression assert added to test_transfer.c.
   - Added docs/SECURITY_REVIEW.md (severity-tagged findings) and RELEASE_CHECKLIST.md.
   - Updated README/CHANGELOG/ROADMAP to 0.1.0 release status. Annotated tag v0.1.0 created and pushed; GitHub source release published.
+
+- Extended file-transfer validation (Stage D coverage): tests/unit/test_file.c now covers empty file, 300 KB file (64 KiB chunks), UTF-8 filename, duplicate destination rejection, resume from pre-seeded `.part`, non-directory destination rejection, missing source propagation, invalid sender filename rejection at create, and progress callbacks.

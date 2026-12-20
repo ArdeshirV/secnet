@@ -182,3 +182,7 @@ Windows/macOS/mobile; network operations (none implemented); threads/concurrency
 - Main 12/12 PASS; ASan/UBSan 12/12 PASS; TSan 12/12 PASS; TLS-off 6/6 PASS (after peer-destroy guard + link() publish fix).
 - transfer_tests now asserts secnet_peer_destroy rejects while a transfer references the session.
 - git diff --check clean.
+
+## T0-28 File-transfer edge-case coverage (2026-12-20)
+- file_tests extended: 8 scenarios all PASS (normal, exists, empty, UTF-8 name, 300 KB/64 KiB chunks, resume from .part, non-directory receiver path, missing source; plus invalid sender filename at create).
+- Main 12/12 PASS; ASan/UBSan 12/12 PASS; TLS-off 6/6 PASS.
