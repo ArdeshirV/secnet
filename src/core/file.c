@@ -231,6 +231,12 @@ static secnet_status_t sender_run(secnet_file_transfer_t *ft) {
         for (;;) {
             size_t got = fread(hb, 1, ft->chunk_size, fp);
             if (got == 0) {
+                if (ferror(fp)) {
+                    free(hb);
+                    secnet_sha256_free(&h);
+                    fclose(fp);
+                    return SECNET_ERR_IO;
+                }
                 break;
             }
             secnet_sha256_update(&h, hb, got);

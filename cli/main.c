@@ -74,6 +74,23 @@ static void usage(FILE *out) {
         "Exit codes: 0 success, 1 operation failed, 2 usage error.\n");
 }
 
+static int parse_u32(const char *s, uint32_t min, uint32_t max, uint32_t *out) {
+    char *end = NULL;
+    long v;
+
+    if (s == NULL || out == NULL || s[0] == '\0' || s[0] == '-') {
+        return -1;
+    }
+    errno = 0;
+    v = strtol(s, &end, 10);
+    if (errno != 0 || end == s || *end != '\0' || v < (long)min ||
+        v > (long)max) {
+        return -1;
+    }
+    *out = (uint32_t)v;
+    return 0;
+}
+
 static int has_flag(int argc, char **argv, const char *name) {
     for (int i = 1; i < argc; i++) {
         if (strcmp(argv[i], name) == 0) {
@@ -200,7 +217,8 @@ static int cmd_listen(int argc, char **argv) {
     const char *room = arg_value(argc, argv, "--room");
     const char *relay_auth = arg_value(argc, argv, "--relay-auth");
     int expect_message = has_flag(argc, argv, "--expect-message");
-    int seconds = sec_s ? atoi(sec_s) : 30;
+    int seconds;
+    uint32_t port_v = 0, sec_v = 0;
     uint16_t port;
     secnet_config_t cfg;
     secnet_context_t *ctx = NULL;
@@ -223,18 +241,26 @@ static int cmd_listen(int argc, char **argv) {
             fprintf(stderr, "secnet: --relay requires --relay-port and --room\n");
             return 2;
         }
-        port = (uint16_t)atoi(relay_port_s);
+        if (parse_u32(relay_port_s, 1, 65535, &port_v) != 0) {
+            fprintf(stderr, "secnet: invalid relay port\n");
+            return 2;
+        }
     } else {
         if (port_s == NULL) {
             fprintf(stderr, "secnet: listen requires --port --cert --key\n");
             return 2;
         }
-        port = (uint16_t)atoi(port_s);
+        if (parse_u32(port_s, 1, 65535, &port_v) != 0) {
+            fprintf(stderr, "secnet: invalid --port\n");
+            return 2;
+        }
     }
-    if (port == 0) {
-        fprintf(stderr, "secnet: invalid port\n");
+    port = (uint16_t)port_v;
+    if (sec_s != NULL && parse_u32(sec_s, 1, 3600, &sec_v) != 0) {
+        fprintf(stderr, "secnet: invalid --seconds\n");
         return 2;
     }
+    seconds = sec_s ? (int)sec_v : 30;
     sctx = make_tls(SECNET_TLS_SERVER, NULL, cert, key, NULL, ca);
     if (sctx == NULL) {
         fprintf(stderr, "secnet: cannot create TLS server context\n");
@@ -401,7 +427,8 @@ static int cmd_connect(int argc, char **argv) {
     const char *room = arg_value(argc, argv, "--room");
     const char *relay_auth = arg_value(argc, argv, "--relay-auth");
     int expect_message = has_flag(argc, argv, "--expect-message");
-    int seconds = sec_s ? atoi(sec_s) : 15;
+    int seconds;
+    uint32_t port_v = 0, sec_v = 0;
     uint16_t port;
     secnet_config_t cfg;
     secnet_context_t *ctx = NULL;
@@ -423,18 +450,26 @@ static int cmd_connect(int argc, char **argv) {
             fprintf(stderr, "secnet: --relay requires --relay-port and --room\n");
             return 2;
         }
-        port = (uint16_t)atoi(relay_port_s);
+        if (parse_u32(relay_port_s, 1, 65535, &port_v) != 0) {
+            fprintf(stderr, "secnet: invalid relay port\n");
+            return 2;
+        }
     } else {
         if (host == NULL || port_s == NULL) {
             fprintf(stderr, "secnet: connect requires --host --port --ca\n");
             return 2;
         }
-        port = (uint16_t)atoi(port_s);
+        if (parse_u32(port_s, 1, 65535, &port_v) != 0) {
+            fprintf(stderr, "secnet: invalid --port\n");
+            return 2;
+        }
     }
-    if (port == 0) {
-        fprintf(stderr, "secnet: invalid port\n");
+    port = (uint16_t)port_v;
+    if (sec_s != NULL && parse_u32(sec_s, 1, 3600, &sec_v) != 0) {
+        fprintf(stderr, "secnet: invalid --seconds\n");
         return 2;
     }
+    seconds = sec_s ? (int)sec_v : 15;
     cctx = make_tls(SECNET_TLS_CLIENT, ca, NULL, NULL, pin, NULL);
     if (cctx == NULL) {
         fprintf(stderr, "secnet: cannot create TLS client context\n");
@@ -565,9 +600,12 @@ static int cmd_discover(int argc, char **argv) {
     const char *port_s = arg_value(argc, argv, "--port");
     const char *svc_s = arg_value(argc, argv, "--service-port");
     const char *sec_s = arg_value(argc, argv, "--seconds");
-    int seconds = sec_s ? atoi(sec_s) : 5;
-    uint16_t port = port_s ? (uint16_t)atoi(port_s) : SECNET_DISCOVERY_DEFAULT_PORT;
-    uint16_t svc = svc_s ? (uint16_t)atoi(svc_s) : SECNET_DISCOVERY_DEFAULT_PORT;
+    uint32_t port_v = SECNET_DISCOVERY_DEFAULT_PORT;
+    uint32_t svc_v = SECNET_DISCOVERY_DEFAULT_PORT;
+    uint32_t sec_v = 5;
+    int seconds;
+    uint16_t port;
+    uint16_t svc;
     secnet_config_t cfg;
     secnet_context_t *ctx = NULL;
     secnet_discovery_config_t dc;
@@ -577,6 +615,15 @@ static int cmd_discover(int argc, char **argv) {
         fprintf(stderr, "secnet: discover requires --peer-id\n");
         return 2;
     }
+    if ((port_s != NULL && parse_u32(port_s, 1, 65535, &port_v) != 0) ||
+        (svc_s != NULL && parse_u32(svc_s, 1, 65535, &svc_v) != 0) ||
+        (sec_s != NULL && parse_u32(sec_s, 1, 3600, &sec_v) != 0)) {
+        fprintf(stderr, "secnet: invalid numeric option\n");
+        return 2;
+    }
+    port = (uint16_t)port_v;
+    svc = (uint16_t)svc_v;
+    seconds = (int)sec_v;
     secnet_config_init(&cfg);
     if (secnet_create(&cfg, &ctx) != SECNET_OK || secnet_start(ctx) != SECNET_OK) {
         fprintf(stderr, "secnet: context init failed\n");
@@ -618,17 +665,22 @@ static int cmd_relay(int argc, char **argv) {
     const char *bind = arg_value(argc, argv, "--bind");
     const char *auth = arg_value(argc, argv, "--auth");
     const char *sec_s = arg_value(argc, argv, "--seconds");
-    int seconds = sec_s ? atoi(sec_s) : 60;
-    uint16_t port = port_s ? (uint16_t)atoi(port_s) : 47900;
+    uint32_t port_v = 47900;
+    uint32_t sec_v = 60;
+    int seconds;
+    uint16_t port;
     secnet_config_t cfg;
     secnet_context_t *ctx = NULL;
     secnet_relay_config_t rc;
     secnet_relay_t *relay = NULL;
 
-    if (port == 0) {
-        fprintf(stderr, "secnet: invalid --port\n");
+    if ((port_s != NULL && parse_u32(port_s, 1, 65535, &port_v) != 0) ||
+        (sec_s != NULL && parse_u32(sec_s, 1, 3600, &sec_v) != 0)) {
+        fprintf(stderr, "secnet: invalid numeric option\n");
         return 2;
     }
+    port = (uint16_t)port_v;
+    seconds = (int)sec_v;
     secnet_config_init(&cfg);
     if (secnet_create(&cfg, &ctx) != SECNET_OK || secnet_start(ctx) != SECNET_OK) {
         fprintf(stderr, "secnet: context init failed\n");

@@ -31,3 +31,6 @@ Status: OPEN / INVESTIGATING / PLANNED / IMPLEMENTING / BLOCKED / FIXED / VERIFI
 | X-22 | Documentation not installed | P3 | VERIFIED | Fixed: docs installed into share/doc/secnet |
 
 | X-23 | wait_any pollfd capped at 64 sockets | P1 | VERIFIED | Fixed: dynamic pollfd/WSAPOLLFD array up to 4096 |
+
+| X-24 | CLI numeric options accepted garbage/out-of-range via atoi | P2 | VERIFIED | Fixed: strict strtol parsing; invalid -> exit 2 |
+| X-25 | File hash pre-pass ignored read errors | P2 | VERIFIED | Fixed: ferror() -> SECNET_ERR_IO |

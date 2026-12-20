@@ -188,7 +188,7 @@ struct secnet_discovery {
     struct secnet_discovery *next;
 };
 
-#define SECNET_RELAY_BUF_SIZE (64u * 1024u)
+#define SECNET_RELAY_BUF_SIZE ((size_t)64u * 1024u)
 
 enum secnet_relay_half_state {
     SECNET_RELAY_HALF_EMPTY = 0,

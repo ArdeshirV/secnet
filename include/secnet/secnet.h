@@ -22,8 +22,8 @@ extern "C" {
 
 #define SECNET_VERSION_MAJOR 0
 #define SECNET_VERSION_MINOR 2
-#define SECNET_VERSION_PATCH 4
-#define SECNET_VERSION_STRING "0.2.4"
+#define SECNET_VERSION_PATCH 5
+#define SECNET_VERSION_STRING "0.2.5"
 #define SECNET_ABI_VERSION 2u
 
 typedef enum secnet_status {

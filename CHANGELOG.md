@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.5 — 2026-12-20
+- CLI numeric options parsed strictly with strtol (invalid/out-of-range ports or seconds exit 2).
+- File SHA-256 pre-pass reports read errors (ferror) as SECNET_ERR_IO.
+
 ## 0.2.4 — 2026-12-20
 - Socket readiness wait set is dynamically allocated (up to 4096 fds) instead of a fixed 64-entry array, matching max_connections > 64 support in context_poll.
 

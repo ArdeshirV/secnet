@@ -201,3 +201,7 @@
 - Install rules now install README, CHANGELOG, SECURITY, LICENSE and docs/ into share/doc/secnet.
 
 - Socket wait-set cap removed: secnet_sock_wait_any now uses a dynamically allocated pollfd/WSAPOLLFD array (up to 4096), so contexts with max_connections > 64 get full readiness coverage.
+
+- Input validation: CLI numeric options use strict strtol parsing (strtol range 1..65535 / 1..3600; invalid options return exit code 2) instead of atoi.
+- File hashing pre-pass checks ferror() on read end, reporting SECNET_ERR_IO instead of hashing truncated data.
+- Relay buffer macro widened to size_t; filtered clang-tidy clean (remaining file.c stream warnings are false positives on successful fread==0 EOF path).

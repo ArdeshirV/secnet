@@ -254,3 +254,8 @@ Windows/macOS/mobile; network operations (none implemented); threads/concurrency
 
 ## T0-43 Unbounded wait_any set (2026-12-20)
 - Main 15/15 PASS; ASan/UBSan 15/15 PASS; TSan 15/15 PASS; TLS-off 6/6 PASS; MinGW (libsecnet.a, secnet.exe) and aarch64 (libsecnet.a, secnet) cross-builds PASS.
+
+## T0-44 Input validation hardening (2026-12-20)
+- CLI rejects non-numeric/out-of-range ports and seconds with exit 2 (listen/connect/discover/relay).
+- Main 15/15 PASS; ASan/UBSan 15/15 PASS; TSan 15/15 PASS; TLS-off 6/6 PASS; MinGW/aarch64 cross-builds PASS.
+- clang-tidy (clang-analyzer, bugprone) clean on changed files except known false-positive stream warnings.
