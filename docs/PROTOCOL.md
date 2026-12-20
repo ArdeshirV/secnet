@@ -1,4 +1,4 @@
-# Wire Protocol (0.2.5)
+# Wire Protocol (0.2.6)
 
 All multi-byte integers are big-endian. Frames use the 8-byte header
 (`secnet_frame_encode`): version(1), flags(1), payload length(u32), reserved.
@@ -18,10 +18,12 @@ Frames over `secnet_connection_send_frame`/`recv_frame`:
   before META (missing source, size limit) the sender sends ERR with the status.
 - Receiver validates name (no `/`, `\`, NUL, control chars, `.`, `..`), requires
   an existing destination directory, refuses existing destination
-  (`SECNET_ERR_EXISTS`), writes `<name>.part`, hashes the content (including the
-  pre-existing `.part` prefix when resuming), verifies FIN total and SHA-256
-  (mismatch -> `SECNET_ERR_INTEGRITY`), and publishes with `link()`+`unlink()`
-  on POSIX (atomic no-overwrite); Windows uses check-then-rename.
+  (`SECNET_ERR_EXISTS`), writes `<name>.part` (POSIX: `openat(O_NOFOLLOW)`, rejects symlinked `.part`;
+  destination checked with `fstatat(AT_SYMLINK_NOFOLLOW)`), hashes the content
+  (including the pre-existing `.part` prefix when resuming), verifies FIN total
+  and SHA-256 (mismatch -> `SECNET_ERR_INTEGRITY`, corrupt `.part` removed), and
+  publishes with `linkat()`+`unlinkat()` on POSIX (atomic no-overwrite); Windows
+  uses check-then-rename.
 - Optional `expected_sha256` pin: receiver also rejects files whose digest does
   not match the pin (`SECNET_ERR_INTEGRITY`).
 - SHA-256 uses OpenSSL EVP when available, otherwise the bundled FIPS 180-4

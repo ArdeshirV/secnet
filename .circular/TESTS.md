@@ -259,3 +259,7 @@ Windows/macOS/mobile; network operations (none implemented); threads/concurrency
 - CLI rejects non-numeric/out-of-range ports and seconds with exit 2 (listen/connect/discover/relay).
 - Main 15/15 PASS; ASan/UBSan 15/15 PASS; TSan 15/15 PASS; TLS-off 6/6 PASS; MinGW/aarch64 cross-builds PASS.
 - clang-tidy (clang-analyzer, bugprone) clean on changed files except known false-positive stream warnings.
+
+## T0-45 File symlink/TOCTOU hardening (2026-12-20)
+- file_tests scenario "link.bin": pre-created `.part` symlink to victim file; receiver rejects with SECNET_ERR_IO; victim content unchanged; no link.bin created.
+- Main 15/15 PASS; ASan/UBSan 15/15 PASS; TSan 15/15 PASS; TLS-off 6/6 PASS; MinGW and aarch64 cross-builds PASS.

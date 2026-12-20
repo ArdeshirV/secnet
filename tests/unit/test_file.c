@@ -107,13 +107,15 @@ static const scenario_t g_scenarios[] = {
     { "payload.bin", 1024, 1, 0, SECNET_ERR_INVALID_ARGUMENT, SECNET_ERR_INVALID_ARGUMENT, 0 },
     { "missing.bin", 1024, 0, 0, SECNET_ERR_IO, SECNET_ERR_IO, 0 },
     { "pin.bin", 512, 0, 0, SECNET_ERR_INTEGRITY, SECNET_ERR_INTEGRITY, 1 },
+    { "link.bin", 512, 0, 0, SECNET_ERR_IO, SECNET_ERR_IO, 0 },
 };
 
 #define SCENARIO_COUNT (sizeof(g_scenarios) / sizeof(g_scenarios[0]))
 
 static void ensure_source_files(const char *dir, const scenario_t *sc) {
     char path[768];
-    if (strcmp(sc->src_name, "missing.bin") == 0 || strcmp(sc->src_name, "pin.bin") == 0) {
+    if (strcmp(sc->src_name, "missing.bin") == 0 || strcmp(sc->src_name, "pin.bin") == 0 ||
+        strcmp(sc->src_name, "link.bin") == 0) {
         return;
     }
     snprintf(path, sizeof(path), "%s/%s", dir, sc->src_name);
@@ -249,6 +251,21 @@ int main(int argc, char **argv) {
         char pin_path[768];
         snprintf(pin_path, sizeof(pin_path), "%s/pin.bin", sender_dir);
         write_pattern_file(pin_path, 512);
+        snprintf(pin_path, sizeof(pin_path), "%s/link.bin", sender_dir);
+        write_pattern_file(pin_path, 512);
+    }
+    /* Symlink attack: .part is a symlink to a victim file; receiver must refuse. */
+    {
+        char victim[768], linkp[768];
+        snprintf(victim, sizeof(victim), "%s/victim.txt", recv_dir);
+        {
+            FILE *vf = fopen(victim, "wb");
+            assert(vf != NULL);
+            fputs("do-not-touch", vf);
+            fclose(vf);
+        }
+        snprintf(linkp, sizeof(linkp), "%s/link.bin.part", recv_dir);
+        assert(symlink(victim, linkp) == 0);
     }
     /* Pre-seed half of resume.bin.part with the correct first half. */
     snprintf(preseed_path, sizeof(preseed_path), "%s/resume.bin.part", recv_dir);
@@ -339,6 +356,23 @@ int main(int argc, char **argv) {
     snprintf(check_path, sizeof(check_path), "%s/resume.bin", recv_dir);
     verify_pattern_file(check_path, 1024);
 
+    {
+        char victim[768], linkp[768], buf[32];
+        FILE *vf;
+        size_t n;
+        snprintf(victim, sizeof(victim), "%s/victim.txt", recv_dir);
+        vf = fopen(victim, "rb");
+        assert(vf != NULL);
+        n = fread(buf, 1, sizeof(buf) - 1, vf);
+        fclose(vf);
+        buf[n] = '\0';
+        assert(strcmp(buf, "do-not-touch") == 0);
+        snprintf(linkp, sizeof(linkp), "%s/link.bin", recv_dir);
+        assert(access(linkp, F_OK) != 0);
+        snprintf(linkp, sizeof(linkp), "%s/link.bin.part", recv_dir);
+        unlink(linkp);
+        remove(victim);
+    }
     {
         char pp[768];
         struct stat stbuf;

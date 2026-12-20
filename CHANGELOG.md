@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.6 — 2026-12-20
+- Security hardening (POSIX file receive): destination directory opened with O_DIRECTORY; destination checked with fstatat(AT_SYMLINK_NOFOLLOW); `<name>.part` opened via openat(O_NOFOLLOW) and must be a regular file (symlinked `.part` rejected as SECNET_ERR_IO); publish via linkat/unlinkat. Symlink attack test added.
+
 ## 0.2.5 — 2026-12-20
 - CLI numeric options parsed strictly with strtol (invalid/out-of-range ports or seconds exit 2).
 - File SHA-256 pre-pass reports read errors (ferror) as SECNET_ERR_IO.

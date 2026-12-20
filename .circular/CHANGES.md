@@ -205,3 +205,5 @@
 - Input validation: CLI numeric options use strict strtol parsing (strtol range 1..65535 / 1..3600; invalid options return exit code 2) instead of atoi.
 - File hashing pre-pass checks ferror() on read end, reporting SECNET_ERR_IO instead of hashing truncated data.
 - Relay buffer macro widened to size_t; filtered clang-tidy clean (remaining file.c stream warnings are false positives on successful fread==0 EOF path).
+
+- File-receive symlink/TOCTOU hardening (POSIX): receiver opens destination directory with O_DIRECTORY, checks destination via fstatat(AT_SYMLINK_NOFOLLOW), opens `<name>.part` via openat(O_NOFOLLOW) and requires regular file (rejects symlinked .part as SECNET_ERR_IO), publishes via linkat/unlinkat. Symlink `.part` attack test added (victim unchanged, no output file).

@@ -34,3 +34,5 @@ Status: OPEN / INVESTIGATING / PLANNED / IMPLEMENTING / BLOCKED / FIXED / VERIFI
 
 | X-24 | CLI numeric options accepted garbage/out-of-range via atoi | P2 | VERIFIED | Fixed: strict strtol parsing; invalid -> exit 2 |
 | X-25 | File hash pre-pass ignored read errors | P2 | VERIFIED | Fixed: ferror() -> SECNET_ERR_IO |
+
+| X-26 | File receive followed symlinked .part / TOCTOU on destination | P1 | VERIFIED | Fixed: openat(O_NOFOLLOW)/fstatat/linkat on POSIX; symlink attack test PASS |

@@ -10,6 +10,7 @@
 #include <string.h>
 #include <sys/stat.h>
 #ifndef _WIN32
+#include <fcntl.h>
 #include <unistd.h>
 #endif
 
@@ -107,6 +108,105 @@ static const char *path_basename(const char *path) {
     return base;
 }
 
+
+#ifndef _WIN32
+static int open_dir_fd(const char *dir) {
+    int fd = open(dir, O_RDONLY | O_DIRECTORY | O_CLOEXEC);
+    struct stat stbuf;
+    if (fd < 0) {
+        return -1;
+    }
+    if (fstat(fd, &stbuf) != 0 || !S_ISDIR(stbuf.st_mode)) {
+        close(fd);
+        return -1;
+    }
+    return fd;
+}
+
+/* Returns SECNET_OK when absent, SECNET_ERR_EXISTS when any entry exists,
+ * SECNET_ERR_IO on directory errors (including symlinked directory). */
+static secnet_status_t dest_absent(const char *dir, const char *name) {
+    int dirfd = open_dir_fd(dir);
+    struct stat stbuf;
+
+    if (dirfd < 0) {
+        return SECNET_ERR_INVALID_ARGUMENT;
+    }
+    if (fstatat(dirfd, name, &stbuf, AT_SYMLINK_NOFOLLOW) == 0) {
+        close(dirfd);
+        return SECNET_ERR_EXISTS;
+    }
+    if (errno != ENOENT) {
+        close(dirfd);
+        return SECNET_ERR_IO;
+    }
+    close(dirfd);
+    return SECNET_OK;
+}
+
+/* Opens <dir>/<part> without following symlinks. Returns FILE* or NULL. */
+static FILE *open_part_file(const char *dir, const char *part,
+                            int *out_resuming, uint64_t *out_offset) {
+    int dirfd = open_dir_fd(dir);
+    int fd;
+    struct stat stbuf;
+    FILE *fp;
+
+    if (dirfd < 0) {
+        return NULL;
+    }
+    fd = openat(dirfd, part, O_RDWR | O_CREAT | O_NOFOLLOW | O_CLOEXEC, 0600);
+    if (fd < 0) {
+        close(dirfd);
+        return NULL;
+    }
+    if (fstat(fd, &stbuf) != 0 || !S_ISREG(stbuf.st_mode)) {
+        close(fd);
+        close(dirfd);
+        return NULL;
+    }
+    close(dirfd);
+    if (out_resuming != NULL) {
+        *out_resuming = stbuf.st_size > 0;
+    }
+    if (out_offset != NULL) {
+        *out_offset = (uint64_t)stbuf.st_size;
+    }
+    fp = fdopen(fd, "r+b");
+    if (fp == NULL) {
+        close(fd);
+        return NULL;
+    }
+    return fp;
+}
+
+/* Publishes <dir>/<part> to <dir>/<name> atomically without overwrite. */
+static secnet_status_t publish_part_file(const char *dir, const char *part,
+                                         const char *name) {
+    int dirfd = open_dir_fd(dir);
+    secnet_status_t st = SECNET_OK;
+
+    if (dirfd < 0) {
+        return SECNET_ERR_IO;
+    }
+    if (linkat(dirfd, part, dirfd, name, 0) != 0) {
+        st = (errno == EEXIST) ? SECNET_ERR_EXISTS : SECNET_ERR_IO;
+    } else {
+        (void)unlinkat(dirfd, part, 0);
+    }
+    close(dirfd);
+    return st;
+}
+
+static void remove_part_file(const char *dir, const char *part) {
+    int dirfd = open_dir_fd(dir);
+    if (dirfd >= 0) {
+        (void)unlinkat(dirfd, part, 0);
+        close(dirfd);
+    }
+}
+#endif
+
 static int path_is_dir(const char *path) {
     struct stat st;
     if (path == NULL || stat(path, &st) != 0) {
@@ -115,10 +215,12 @@ static int path_is_dir(const char *path) {
     return S_ISDIR(st.st_mode);
 }
 
+#ifdef _WIN32
 static int path_exists(const char *path) {
     struct stat st;
     return stat(path, &st) == 0;
 }
+#endif
 
 static char *join_path(const char *dir, const char *name) {
     size_t dl = strlen(dir);
@@ -381,6 +483,7 @@ static secnet_status_t receiver_run(secnet_file_transfer_t *ft) {
     uint64_t total_size;
     char *dest = NULL;
     char *temp = NULL;
+    char part_name[SECNET_FILE_NAME_MAX + 8];
     FILE *fp = NULL;
     int resuming = 0;
     uint64_t offset = 0;
@@ -437,6 +540,32 @@ static secnet_status_t receiver_run(secnet_file_transfer_t *ft) {
         free(dest);
         return SECNET_ERR_NOMEM;
     }
+    snprintf(part_name, sizeof(part_name), "%s.part", ft->name);
+#ifndef _WIN32
+    {
+        secnet_status_t dst = dest_absent(ft->path, ft->name);
+        if (dst != SECNET_OK) {
+            send_error(conn, dst, ft->timeout_ms);
+            free(dest);
+            free(temp);
+            return dst;
+        }
+        fp = open_part_file(ft->path, part_name, &resuming, &offset);
+        if (fp == NULL) {
+            send_error(conn, SECNET_ERR_IO, ft->timeout_ms);
+            free(dest);
+            free(temp);
+            return SECNET_ERR_IO;
+        }
+        if (offset > total_size) {
+            fclose(fp);
+            send_error(conn, SECNET_ERR_INVALID_STATE, ft->timeout_ms);
+            free(dest);
+            free(temp);
+            return SECNET_ERR_INVALID_STATE;
+        }
+    }
+#else
     {
         size_t tl = strlen(temp);
         char *with_ext = (char *)malloc(tl + 6);
@@ -482,6 +611,7 @@ static secnet_status_t receiver_run(secnet_file_transfer_t *ft) {
         free(temp);
         return SECNET_ERR_IO;
     }
+#endif
     if (resuming) {
         if (secnet_fseek(fp, (long long)offset, SEEK_SET) != 0) {
             fclose(fp);
@@ -626,7 +756,11 @@ static secnet_status_t receiver_run(secnet_file_transfer_t *ft) {
                  strcmp(fin_hex, ft->expected_sha256) != 0)) {
                 send_error(conn, SECNET_ERR_INTEGRITY, ft->timeout_ms);
                 fclose(fp);
-                (void)remove(temp); /* corrupt .part must not be resumed */
+#ifndef _WIN32
+                remove_part_file(ft->path, part_name); /* corrupt .part must not be resumed */
+#else
+                (void)remove(temp);
+#endif
                 free(frame_buf);
                 free(dest);
                 free(temp);
@@ -701,25 +835,17 @@ static secnet_status_t receiver_run(secnet_file_transfer_t *ft) {
         return SECNET_ERR_IO;
     }
     fclose(fp);
-    if (path_exists(dest)) {
-        send_error(conn, SECNET_ERR_EXISTS, ft->timeout_ms);
-        free(dest);
-        free(temp);
-        return SECNET_ERR_EXISTS;
-    }
 #ifndef _WIN32
-    /* Atomic no-overwrite publish: link fails with EEXIST if dest appeared. */
-    if (link(temp, dest) != 0) {
-        int err = errno;
-        send_error(conn, err == EEXIST ? SECNET_ERR_EXISTS : SECNET_ERR_IO,
-                   ft->timeout_ms);
-        free(dest);
-        free(temp);
-        return err == EEXIST ? SECNET_ERR_EXISTS : SECNET_ERR_IO;
+    {
+        secnet_status_t pst = publish_part_file(ft->path, part_name, ft->name);
+        if (pst != SECNET_OK) {
+            send_error(conn, pst, ft->timeout_ms);
+            free(dest);
+            free(temp);
+            return pst;
+        }
     }
-    (void)unlink(temp);
 #else
-    /* ponytail: Windows lacks hardlink-based no-overwrite here; check-then-rename. */
     if (path_exists(dest)) {
         send_error(conn, SECNET_ERR_EXISTS, ft->timeout_ms);
         free(dest);

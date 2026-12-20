@@ -1,10 +1,10 @@
 # libsecnet — Cross-Platform Secure Networking Library
 
-Independent C11 networking library (status: **0.2.5** — first release).
+Independent C11 networking library (status: **0.2.6** — first release).
 
 ## Current scope (implemented)
 - Public messaging helpers: `secnet_connection_send_message` / `secnet_connection_recv_message` (flag 0x10 frames).
-- Released 0.2.5 features: file SHA-256 integrity and pin, authenticated relay rooms, `secnet` CLI executable, pure-C SHA-256/HMAC fallback.
+- Released 0.2.6 features: file SHA-256 integrity and pin, authenticated relay rooms, `secnet` CLI executable, pure-C SHA-256/HMAC fallback.
 - Public C ABI header: `include/secnet/secnet.h`; static and shared libraries; CMake package export (`find_package(secnet)` / `secnet::secnet`).
 - Context create/destroy/start/stop lifecycle, events, argument validation, error strings.
 - Non-blocking TCP transport (IPv4/IPv6) with partial I/O and timeouts; POSIX verified, Windows Winsock layer present (cross-built, not runtime-tested).
