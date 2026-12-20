@@ -38,3 +38,5 @@ Status: OPEN / INVESTIGATING / PLANNED / IMPLEMENTING / BLOCKED / FIXED / VERIFI
 | X-26 | File receive followed symlinked .part / TOCTOU on destination | P1 | VERIFIED | Fixed: openat(O_NOFOLLOW)/fstatat/linkat on POSIX; symlink attack test PASS |
 
 | X-27 | CLI relay secret cli argument visible in process list | P2 | VERIFIED | Fixed: --auth-env/--relay-auth-env environment options; verified no log leak |
+
+| X-28 | Desynchronised frame stream did not mark connection failed | P1 | VERIFIED | Fixed: recv_frame fail-closed on bad header/limit/partial timeout; frame_errors_tests PASS |

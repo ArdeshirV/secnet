@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.16)
-project(secnet VERSION 0.2.7 LANGUAGES C)
+project(secnet VERSION 0.2.8 LANGUAGES C)
 
 set(CMAKE_C_STANDARD 11)
 set(CMAKE_C_STANDARD_REQUIRED ON)
@@ -207,6 +207,15 @@ if(SECNET_BUILD_TESTS)
             endif()
             add_test(NAME cleanup_tests COMMAND secnet_cleanup_tests ${SECNET_TEST_CERT_DIR})
         endif()
+
+        add_executable(secnet_frame_errors_tests tests/unit/test_frame_errors.c)
+        target_link_libraries(secnet_frame_errors_tests PRIVATE secnet)
+        target_compile_options(secnet_frame_errors_tests PRIVATE -Wall -Wextra -Wpedantic -Werror)
+        if(SECNET_ENABLE_SANITIZERS)
+            target_compile_options(secnet_frame_errors_tests PRIVATE -fsanitize=address,undefined -fno-omit-frame-pointer)
+            target_link_options(secnet_frame_errors_tests PRIVATE -fsanitize=address,undefined)
+        endif()
+        add_test(NAME frame_errors_tests COMMAND secnet_frame_errors_tests)
 
         add_executable(secnet_peer_session_tests tests/unit/test_peer_session.c)
         target_link_libraries(secnet_peer_session_tests PRIVATE secnet)

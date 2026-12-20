@@ -463,24 +463,30 @@ secnet_status_t secnet_connection_recv_frame(secnet_connection_t *conn,
         uint32_t remaining;
         size_t n = 0;
         if (now >= deadline) {
+            if (got > 0) {
+                conn->state = SECNET_CONN_FAILED;
+            }
             return SECNET_ERR_TIMEOUT;
         }
         remaining = (uint32_t)(deadline - now);
         st = secnet_connection_recv(conn, hdr_buf + got, sizeof(hdr_buf) - got,
                                     remaining, &n);
         if (st != SECNET_OK) {
+            if (got > 0 || st != SECNET_ERR_TIMEOUT) {
+                conn->state = SECNET_CONN_FAILED;
+            }
             return st;
         }
         got += n;
     }
     st = secnet_frame_decode(hdr_buf, sizeof(hdr_buf), &hdr, &consumed);
     if (st != SECNET_OK) {
+        conn->state = SECNET_CONN_FAILED;
         return st;
     }
-    if (hdr.payload_len > conn->ctx->config.max_message_size) {
-        return SECNET_ERR_LIMIT;
-    }
-    if (hdr.payload_len > cap) {
+    if (hdr.payload_len > conn->ctx->config.max_message_size ||
+        hdr.payload_len > cap) {
+        conn->state = SECNET_CONN_FAILED;
         return SECNET_ERR_LIMIT;
     }
     while (total < hdr.payload_len) {
@@ -488,12 +494,14 @@ secnet_status_t secnet_connection_recv_frame(secnet_connection_t *conn,
         uint32_t remaining;
         size_t n = 0;
         if (now >= deadline) {
+            conn->state = SECNET_CONN_FAILED;
             return SECNET_ERR_TIMEOUT;
         }
         remaining = (uint32_t)(deadline - now);
         st = secnet_connection_recv(conn, (uint8_t *)payload + total,
                                     hdr.payload_len - total, remaining, &n);
         if (st != SECNET_OK) {
+            conn->state = SECNET_CONN_FAILED;
             return st;
         }
         total += n;

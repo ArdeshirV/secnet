@@ -1,4 +1,4 @@
-# Wire Protocol (0.2.7)
+# Wire Protocol (0.2.8)
 
 All multi-byte integers are big-endian. Frames use the 8-byte header
 (`secnet_frame_encode`): version(1), flags(1), payload length(u32), reserved.
@@ -28,6 +28,12 @@ Frames over `secnet_connection_send_frame`/`recv_frame`:
   not match the pin (`SECNET_ERR_INTEGRITY`).
 - SHA-256 uses OpenSSL EVP when available, otherwise the bundled FIPS 180-4
   implementation (`src/core/hash.c`); verified against standard vectors.
+
+## Frame error handling
+Invalid frame version, oversized declared length, or timeout after reading part of a
+frame is treated as a fatal framing error: the receiver marks the connection
+`SECNET_CONN_FAILED` and later reads/writes return `SECNET_ERR_INVALID_STATE`.
+Timeout with no bytes of the header read keeps the connection usable.
 
 ## Messaging
 Flag `0x10`: payload is the UTF-8/binary message bytes (opaque). Convenience API:

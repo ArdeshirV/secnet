@@ -267,3 +267,7 @@ Windows/macOS/mobile; network operations (none implemented); threads/concurrency
 ## T0-46 CLI env-based relay secrets (2026-12-20)
 - Relay + connect + listen using --auth-env/--relay-auth-env SECNET_ROOM_KEY: TLS session established via authenticated relay, message exchanged, exit 0; secret absent from all logs.
 - Main 15/15, ASan 15/15, TLS-off 6/6 PASS; MinGW cross-build PASS.
+
+## T0-47 Frame desync fail-closed (2026-12-20)
+- frame_errors_tests: idle timeout leaves connection OPEN; bad frame version -> SECNET_ERR_UNSUPPORTED + FAILED; oversized declared length -> SECNET_ERR_LIMIT + FAILED; partial header timeout -> SECNET_ERR_TIMEOUT + FAILED.
+- Main 16/16 PASS; MinGW cross-build (libsecnet.a, secnet.exe) PASS.

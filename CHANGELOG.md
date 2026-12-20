@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.8 — 2026-12-20
+- Framing fail-closed: `secnet_connection_recv_frame` marks the connection `SECNET_CONN_FAILED` on invalid frame headers, oversized declared payloads, timeouts after partial frames, or socket errors after bytes were read; idle timeout with no bytes keeps the connection OPEN.
+- Added frame error regression test (frame_errors_tests).
+
 ## 0.2.7 — 2026-12-20
 - CLI: `--auth-env VAR` / `--relay-auth-env VAR` read relay shared secrets from the environment (keeps secrets out of process listings); missing variable exits 2.
 - Docs: relay/CLI examples use environment-supplied secrets.
