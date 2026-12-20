@@ -196,3 +196,6 @@
 - CLI fix: `listen` and `connect` no longer always consume a message frame; receiving is opt-in via `--expect-message` (previously a file-only transfer failed because listen swallowed the file META frame as an invalid message). Verified 8 MiB TLS file transfer at 14.4 MiB/s with matching SHA-256.
 
 - Real-world resume validation: 200 MiB file interrupted via receiver SIGKILL at 121 MB; restart resumed from `.part`, completed, final SHA-256 matched source, `.part` removed. Loopback throughput measured ~14.4 MiB/s (8 MiB, 64 KiB chunks).
+
+- Relay resource bound: unpaired handshake/waiting halves now expire after 30 s (created_ms tracked per half), preventing idle slots from exhausting max_pairs.
+- Install rules now install README, CHANGELOG, SECURITY, LICENSE and docs/ into share/doc/secnet.

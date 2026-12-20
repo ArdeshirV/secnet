@@ -1,4 +1,4 @@
-# Wire Protocol (0.2.2)
+# Wire Protocol (0.2.3)
 
 All multi-byte integers are big-endian. Frames use the 8-byte header
 (`secnet_frame_encode`): version(1), flags(1), payload length(u32), reserved.
@@ -48,4 +48,5 @@ expire after `peer_ttl_ms`; not authentication.
   the shared secret and message is `"SNRA"`+room_len+room. Relay with
   `auth_secret` rejects legacy and wrong-tag handshakes and closes the half.
 - Two halves with the same room are paired; bytes are forwarded unchanged
-  (TLS remains end-to-end). 64 KiB per-half buffers, max 16 pairs.
+  (TLS remains end-to-end). 64 KiB per-half buffers, max 16 pairs. Unpaired
+  halves are closed after 30 seconds of inactivity to bound resources.

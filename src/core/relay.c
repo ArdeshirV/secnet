@@ -10,6 +10,7 @@
 #define RELAY_HS_AUTH_MAGIC "SNRA"
 #define RELAY_HS_TAG_LEN 32u
 #define RELAY_HS_MAX (5u + SECNET_RELAY_ROOM_MAX + RELAY_HS_TAG_LEN)
+#define RELAY_HALF_TIMEOUT_MS 30000u
 
 static void relay_register(secnet_context_t *ctx, secnet_relay_t *r) {
     r->prev = NULL;
@@ -167,6 +168,7 @@ static int half_alloc(secnet_relay_t *r, secnet_socket_t sock) {
             h->sock = sock;
             h->state = SECNET_RELAY_HALF_HANDSHAKE;
             h->peer = -1;
+            h->created_ms = secnet_now_ms();
             return (int)i;
         }
     }
@@ -340,6 +342,13 @@ secnet_status_t secnet_relay_poll(secnet_relay_t *r, uint32_t timeout_ms) {
                 continue;
             }
             active++;
+            if (h->state != SECNET_RELAY_HALF_PAIRED &&
+                h->created_ms != 0 &&
+                secnet_now_ms() - h->created_ms > RELAY_HALF_TIMEOUT_MS) {
+                half_close(h);
+                did_work = 1;
+                continue;
+            }
             if (h->state == SECNET_RELAY_HALF_HANDSHAKE) {
                 int rc = half_read(h);
                 if (rc < 0) {

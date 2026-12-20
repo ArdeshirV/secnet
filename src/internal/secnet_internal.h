@@ -201,6 +201,7 @@ struct secnet_relay_half {
     int state;
     secnet_socket_t sock;
     int peer;
+    uint64_t created_ms;
     char room[SECNET_RELAY_ROOM_MAX + 1];
     size_t room_len;
     uint8_t inbuf[SECNET_RELAY_BUF_SIZE];

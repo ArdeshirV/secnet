@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.3 — 2026-12-20
+- Relay: unpaired handshake/waiting halves expire after 30 s, bounding idle resource use under max_pairs.
+- Install rules include README, CHANGELOG, SECURITY, LICENSE and docs/ under share/doc/secnet.
+
 ## 0.2.2 — 2026-12-20
 - Fixes: poll wait-set no longer capped at 64 sockets (allocated up to max_connections, cap 4096); receiver removes corrupt `.part` after SHA-256/pin failure; pure-C HMAC-SHA256 fallback matches RFC 2104 for keys > 64 bytes; CLI `listen`/`connect` message reception is opt-in via `--expect-message` (file-only transfers now work).
 - Validation: 8 MiB TLS file transfer (~14.4 MiB/s loopback); 200 MiB interrupted transfer resumed from `.part` with matching SHA-256.

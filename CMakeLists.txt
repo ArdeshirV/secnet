@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.16)
-project(secnet VERSION 0.2.2 LANGUAGES C)
+project(secnet VERSION 0.2.3 LANGUAGES C)
 
 set(CMAKE_C_STANDARD 11)
 set(CMAKE_C_STANDARD_REQUIRED ON)
@@ -346,4 +346,10 @@ configure_file(
 )
 install(FILES ${CMAKE_CURRENT_BINARY_DIR}/secnet.pc
     DESTINATION ${CMAKE_INSTALL_LIBDIR}/pkgconfig
+)
+install(FILES README.md CHANGELOG.md SECURITY.md LICENSE
+    DESTINATION ${CMAKE_INSTALL_DOCDIR}
+)
+install(DIRECTORY docs/
+    DESTINATION ${CMAKE_INSTALL_DOCDIR}
 )

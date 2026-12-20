@@ -1,4 +1,4 @@
-# Verification Summary (0.2.2)
+# Verification Summary (0.2.3)
 
 | Config | Result |
 |---|---|

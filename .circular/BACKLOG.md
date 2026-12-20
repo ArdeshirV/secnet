@@ -26,3 +26,6 @@ Status: OPEN / INVESTIGATING / PLANNED / IMPLEMENTING / BLOCKED / FIXED / VERIFI
 | X-19 | HMAC fallback rejected keys > 64 bytes (OpenSSL accepts) | P2 | VERIFIED | Fixed: RFC 2104 key hashing; vector verified |
 
 | X-20 | CLI listen consumed message frame on file-only transfers | P1 | VERIFIED | Fixed: --expect-message opt-in; 8 MiB file-only transfer PASS |
+
+| X-21 | Idle unpaired relay halves could exhaust max_pairs | P2 | VERIFIED | Fixed: 30 s expiry for unpaired halves; relay tests pass |
+| X-22 | Documentation not installed | P3 | VERIFIED | Fixed: docs installed into share/doc/secnet |
