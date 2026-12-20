@@ -217,3 +217,5 @@
 - Concurrency guard: a session now allows only one active transfer or file transfer at a time (`secnet_session_is_busy`); creating a second active transfer returns SECNET_ERR_INVALID_STATE, preventing interleaved frames on one session. Completed/failed/cancelled transfers do not block new ones. Regression assert in transfer_tests.
 
 - Docs: added docs/CLI_REFERENCE.md (all commands, options, exit codes, secret hygiene, examples) and docs/TROUBLESHOOTING.md; README doc index updated.
+
+- Lifecycle fix: closing a connection now transitions sessions referencing its peer from ESTABLISHED to CLOSED, so callers and `secnet_session_establish` never observe a session claiming ESTABLISHED with no connection. Regression asserted in session_close_tests (close without prior session_close).

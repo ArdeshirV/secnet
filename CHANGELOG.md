@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.11 — 2026-12-20
+- Lifecycle: closing a connection transitions established sessions on that connection to CLOSED (previously they stayed ESTABLISHED with a NULL peer connection).
+
 ## 0.2.10 — 2026-12-20
 - Session concurrency guard: only one active generic transfer or file transfer per session; a second active create returns SECNET_ERR_INVALID_STATE (prevents interleaved frames).
 

@@ -939,6 +939,14 @@ void secnet_connection_close(secnet_connection_t *conn) {
         secnet_context_t *ctx = conn->ctx;
         if (ctx != NULL) {
             secnet_peer_t *peer = ctx->peers;
+            secnet_session_t *s = ctx->sessions;
+            while (s != NULL) {
+                if (s->peer != NULL && s->peer->conn == conn &&
+                    s->state == SECNET_SESSION_ESTABLISHED) {
+                    s->state = SECNET_SESSION_CLOSED;
+                }
+                s = s->next;
+            }
             while (peer != NULL) {
                 if (peer->conn == conn) {
                     peer->conn = NULL;

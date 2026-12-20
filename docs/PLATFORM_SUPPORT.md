@@ -1,6 +1,6 @@
 # Platform Support
 
-Status of libsecnet 0.2.10 (unreleased) per platform. No platform is claimed
+Status of libsecnet 0.2.11 (unreleased) per platform. No platform is claimed
 supported beyond the evidence recorded here.
 
 | Platform | Configured | Built | Tested | Functionally Verified | Notes |

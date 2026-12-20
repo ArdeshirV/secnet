@@ -279,3 +279,7 @@ Windows/macOS/mobile; network operations (none implemented); threads/concurrency
 ## T0-49 Single-active-transfer-per-session guard (2026-12-20)
 - transfer_tests: second transfer create on same session returns SECNET_ERR_INVALID_STATE; first transfer completes normally.
 - Main 16/16; ASan/UBSan 16/16; TSan 16/16; TLS-off 7/7; MinGW/aarch64 cross-builds PASS.
+
+## T0-50 Session closed on connection close (2026-12-20)
+- session_close_tests: after reconnect + establish, closing both connections makes both sessions SECNET_SESSION_CLOSED without explicit session_close; destroy succeeds after.
+- Main 16/16; ASan/UBSan 16/16; TSan 16/16; TLS-off 7/7; MinGW/aarch64 cross-builds PASS.

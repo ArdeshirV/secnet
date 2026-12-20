@@ -165,10 +165,13 @@ int main(int argc, char **argv) {
         assert(secnet_session_get_state(csess) == (secnet_status_t)SECNET_SESSION_ESTABLISHED);
         assert(secnet_session_get_state(ssess) == (secnet_status_t)SECNET_SESSION_ESTABLISHED);
     }
-    assert(secnet_session_destroy(csess) == SECNET_OK);
-    assert(secnet_session_destroy(ssess) == SECNET_OK);
+    /* Closing the connection transitions a still-established session to CLOSED. */
     secnet_connection_close(client);
     secnet_connection_close(server);
+    assert(secnet_session_get_state(csess) == (secnet_status_t)SECNET_SESSION_CLOSED);
+    assert(secnet_session_get_state(ssess) == (secnet_status_t)SECNET_SESSION_CLOSED);
+    assert(secnet_session_destroy(csess) == SECNET_OK);
+    assert(secnet_session_destroy(ssess) == SECNET_OK);
     assert(secnet_peer_destroy(cpeer) == SECNET_OK);
     assert(secnet_peer_destroy(speer) == SECNET_OK);
     secnet_tls_context_destroy(cctx);
