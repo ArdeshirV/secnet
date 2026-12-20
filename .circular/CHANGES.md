@@ -231,3 +231,5 @@
 - Discovery poll: wait timeout now bounded by the next scheduled announcement, so periodic announcements remain on schedule even with long poll timeouts. README status wording corrected.
 
 - Relay validation: capacity enforcement test (max_pairs=1; third client is closed by the relay; the established pair keeps working).
+
+- File transfer lifecycle: secnet_file_run now refuses re-entry after a failed or cancelled run (previously only completed was blocked), preventing further protocol reads/writes on a desynchronised session. Asserted for sender/receiver failure scenarios in file_tests.

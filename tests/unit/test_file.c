@@ -148,6 +148,9 @@ static void run_sender_round(secnet_context_t *ctx, secnet_session_t *session,
     g_progress_calls = 0;
     st = secnet_file_run(ft);
     assert(st == sc->sender_expect);
+    if (st != SECNET_OK) {
+        assert(secnet_file_run(ft) == SECNET_ERR_INVALID_STATE);
+    }
     assert(secnet_file_get_info(ft, &info) == SECNET_OK);
     if (sc->sender_expect == SECNET_OK) {
         assert(info.completed == 1);
@@ -331,6 +334,10 @@ int main(int argc, char **argv) {
         g_progress_calls = 0;
         st = secnet_file_run(ft);
         assert(st == sc->receiver_expect);
+        if (st != SECNET_OK) {
+            /* Failed transfers cannot be re-run on the same descriptor. */
+            assert(secnet_file_run(ft) == SECNET_ERR_INVALID_STATE);
+        }
         assert(secnet_file_get_info(ft, &info) == SECNET_OK);
         if (sc->receiver_expect == SECNET_OK) {
             assert(info.completed == 1);

@@ -46,3 +46,5 @@ Status: OPEN / INVESTIGATING / PLANNED / IMPLEMENTING / BLOCKED / FIXED / VERIFI
 | X-30 | Multiple concurrent transfers on one session interleaved frames | P1 | VERIFIED | Fixed: one active transfer/file transfer per session; second create -> INVALID_STATE; test PASS |
 
 | X-31 | Session remained ESTABLISHED after peer connection closed | P1 | VERIFIED | Fixed: connection_close transitions sessions to CLOSED; session_close_tests PASS |
+
+| X-32 | Failed/cancelled file transfer could be re-run on an indeterminate session | P2 | VERIFIED | Fixed: secnet_file_run rejects completed/failed/cancelled; tests PASS |

@@ -986,7 +986,7 @@ secnet_status_t secnet_file_run(secnet_file_transfer_t *ft) {
     if (ft == NULL || ft->magic != SECNET_FILE_MAGIC) {
         return SECNET_ERR_INVALID_ARGUMENT;
     }
-    if (ft->completed) {
+    if (ft->completed || ft->failed || ft->cancelled) {
         return SECNET_ERR_INVALID_STATE;
     }
     conn = file_conn(ft);
