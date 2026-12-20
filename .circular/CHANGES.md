@@ -229,3 +229,5 @@
 - Relay validation: multi-pair isolation test in relay_tests (4 clients in one room -> 2 isolated pairs; third client cannot receive pair-1 traffic; remaining two clients pair with each other).
 
 - Discovery poll: wait timeout now bounded by the next scheduled announcement, so periodic announcements remain on schedule even with long poll timeouts. README status wording corrected.
+
+- Relay validation: capacity enforcement test (max_pairs=1; third client is closed by the relay; the established pair keeps working).

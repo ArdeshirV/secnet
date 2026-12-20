@@ -248,6 +248,69 @@ int main(void) {
         secnet_relay_stop(mrelay);
     }
 
+    /* Capacity: relay with max_pairs=1 rejects an extra unpaired client. */
+    {
+        secnet_relay_t *crelay = NULL;
+        secnet_relay_config_t crc;
+        secnet_connection_t *p1 = NULL, *p2 = NULL, *p3 = NULL;
+        uint16_t cport = 0;
+        char buf[32];
+        size_t got = 0;
+        int closed = 0;
+
+        secnet_relay_config_init(&crc);
+        crc.bind_host = "127.0.0.1";
+        crc.max_pairs = 1;
+        for (uint32_t p = 48900; p < 49000 && crelay == NULL; p++) {
+            crc.port = (uint16_t)p;
+            if (secnet_relay_start(ctx, &crc, &crelay) == SECNET_OK) {
+                cport = (uint16_t)p;
+            }
+        }
+        assert(crelay != NULL);
+        ep.port = cport;
+        assert(secnet_connection_connect_relay(ctx, &ep, "crowd", 2000, &p1) == SECNET_OK);
+        assert(secnet_connection_connect_relay(ctx, &ep, "crowd", 2000, &p2) == SECNET_OK);
+        for (int k = 0; k < 30; k++) {
+            secnet_relay_poll(crelay, 5);
+        }
+        /* Third client: relay has no free half; it is accepted then immediately closed. */
+        assert(secnet_connection_connect_relay(ctx, &ep, "crowd", 2000, &p3) == SECNET_OK);
+        for (int k = 0; k < 300 && !closed; k++) {
+            size_t sent = 0;
+            secnet_relay_poll(crelay, 2);
+            if (secnet_connection_send(p3, "x", 1, 5, &sent) != SECNET_OK) {
+                closed = 1;
+                break;
+            }
+            if (secnet_connection_recv(p3, buf, sizeof(buf), 2, &got) != SECNET_OK &&
+                secnet_connection_state(p3) != SECNET_CONN_OPEN) {
+                closed = 1;
+                break;
+            }
+            sleep_ms(1);
+        }
+        assert(closed);
+        /* The established pair still works. */
+        assert(secnet_connection_send(p1, "pair", 4, 2000, &n) == SECNET_OK);
+        {
+            int ok = 0;
+            for (int k = 0; k < 300 && !ok; k++) {
+                secnet_relay_poll(crelay, 5);
+                if (secnet_connection_recv(p2, buf, sizeof(buf), 2, &got) == SECNET_OK) {
+                    assert(got == 4 && memcmp(buf, "pair", 4) == 0);
+                    ok = 1;
+                }
+                sleep_ms(1);
+            }
+            assert(ok);
+        }
+        secnet_connection_close(p1);
+        secnet_connection_close(p2);
+        secnet_connection_close(p3);
+        secnet_relay_stop(crelay);
+    }
+
     secnet_destroy(ctx);
     printf("Relay test OK\n");
     return 0;

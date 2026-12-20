@@ -1,4 +1,4 @@
-# Real-World Validation Report (0.2.15)
+# Real-World Validation Report (0.2.16)
 
 ## Test environment discovered
 - Host: single Linux x86_64 machine (`HP-ProDesk-600-G5-SFF`, kernel 7.0.0-48-generic, GCC 15.2.0, CMake 4.2.3, OpenSSL 3.5.5).

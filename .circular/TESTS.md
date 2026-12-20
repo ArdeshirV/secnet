@@ -296,3 +296,6 @@ Windows/macOS/mobile; network operations (none implemented); threads/concurrency
 
 ## T0-54 Discovery announce scheduling + README (2026-12-20)
 - CLI discover two processes: peer discovered within 2 s window; main 16/16, ASan 16/16, TSan 16/16, TLS-off 7/7 PASS.
+
+## T0-55 Relay capacity enforcement (2026-12-20)
+- relay_tests: max_pairs=1 relay closes an extra unpaired client; established pair still exchanges data. Main 16/16, ASan 16/16, TSan 16/16, TLS-off 7/7, MinGW PASS.

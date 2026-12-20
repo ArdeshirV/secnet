@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.16 — 2026-12-20
+- Relay validation: added capacity enforcement scenario (max_pairs=1 closes an extra unpaired client; established pair unaffected).
+
 ## 0.2.15 — 2026-12-20
 - Discovery: poll wait bounded by next scheduled announcement (keeps periodic announcements on time under long poll timeouts).
 - README version wording fixed.
