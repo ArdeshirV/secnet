@@ -271,3 +271,7 @@ Windows/macOS/mobile; network operations (none implemented); threads/concurrency
 ## T0-47 Frame desync fail-closed (2026-12-20)
 - frame_errors_tests: idle timeout leaves connection OPEN; bad frame version -> SECNET_ERR_UNSUPPORTED + FAILED; oversized declared length -> SECNET_ERR_LIMIT + FAILED; partial header timeout -> SECNET_ERR_TIMEOUT + FAILED.
 - Main 16/16 PASS; MinGW cross-build (libsecnet.a, secnet.exe) PASS.
+
+## T0-48 CLI graceful SIGINT (2026-12-20)
+- `secnet listen --seconds 30` terminated within ~0.5 s after SIGINT (no accept error printed).
+- Main 16/16 PASS; MinGW cross-build (libsecnet.a, secnet.exe) PASS.

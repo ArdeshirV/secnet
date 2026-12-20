@@ -40,3 +40,5 @@ Status: OPEN / INVESTIGATING / PLANNED / IMPLEMENTING / BLOCKED / FIXED / VERIFI
 | X-27 | CLI relay secret cli argument visible in process list | P2 | VERIFIED | Fixed: --auth-env/--relay-auth-env environment options; verified no log leak |
 
 | X-28 | Desynchronised frame stream did not mark connection failed | P1 | VERIFIED | Fixed: recv_frame fail-closed on bad header/limit/partial timeout; frame_errors_tests PASS |
+
+| X-29 | CLI listen blocked full timeout ignoring SIGINT/SIGTERM | P2 | VERIFIED | Fixed: 200 ms accept slices + g_stop; SIGINT test PASS |

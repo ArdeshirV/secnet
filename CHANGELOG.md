@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.9 — 2026-12-20
+- CLI: `secnet listen` accepts in 200 ms slices so SIGINT/SIGTERM stops it promptly with exit 0 (previously blocked for the full --seconds timeout).
+- Portable monotonic clock helper in CLI (GetTickCount64 on Windows).
+
 ## 0.2.8 — 2026-12-20
 - Framing fail-closed: `secnet_connection_recv_frame` marks the connection `SECNET_CONN_FAILED` on invalid frame headers, oversized declared payloads, timeouts after partial frames, or socket errors after bytes were read; idle timeout with no bytes keeps the connection OPEN.
 - Added frame error regression test (frame_errors_tests).

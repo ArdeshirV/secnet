@@ -211,3 +211,5 @@
 - CLI secret hygiene: `--auth-env VAR` (relay) and `--relay-auth-env VAR` (listen/connect) read the relay shared secret from the environment instead of argv; missing variable exits 2; verified no secret appears in logs.
 
 - Frame integrity fail-closed: secnet_connection_recv_frame marks the connection SECNET_CONN_FAILED when the stream is desynchronised (bad header/version, declared length over max_message_size or caller cap, timeout after partial header/payload, socket error after bytes read). Timeout with zero header bytes keeps the connection OPEN. Added tests/unit/test_frame_errors.c covering idle-timeout-open, bad version, oversized length, and partial-header timeout.
+
+- CLI signal responsiveness: `secnet listen` accept loop now polls in 200 ms slices and exits cleanly (exit 0) on SIGINT/SIGTERM instead of blocking for the full --seconds timeout. Local monotonic clock helper (GetTickCount64 on Windows).

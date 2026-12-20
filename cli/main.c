@@ -31,6 +31,16 @@ static void on_signal(int sig) {
     g_stop = 1;
 }
 
+static uint64_t now_ms(void) {
+#ifdef _WIN32
+    return (uint64_t)GetTickCount64();
+#else
+    struct timespec ts;
+    clock_gettime(CLOCK_MONOTONIC, &ts);
+    return (uint64_t)ts.tv_sec * 1000ULL + (uint64_t)(ts.tv_nsec / 1000000L);
+#endif
+}
+
 static void sleep_ms(unsigned ms) {
 #ifdef _WIN32
     Sleep(ms);
@@ -324,13 +334,26 @@ static int cmd_listen(int argc, char **argv) {
         printf("listening on %s:%u (TLS 1.3)\n", ep.host, (unsigned)port);
         fflush(stdout);
 
-        st = secnet_listener_accept(listener, (uint32_t)seconds * 1000u, &conn);
+        {
+            uint64_t deadline = now_ms() + (uint64_t)seconds * 1000u;
+            st = SECNET_ERR_TIMEOUT;
+            while (!g_stop && now_ms() < deadline) {
+                uint64_t now = now_ms();
+                uint32_t slice = (uint32_t)((deadline - now) > 200u ? 200u : (deadline - now));
+                st = secnet_listener_accept(listener, slice, &conn);
+                if (st != SECNET_ERR_TIMEOUT) {
+                    break;
+                }
+            }
+        }
         if (st != SECNET_OK) {
-            fprintf(stderr, "secnet: accept failed: %s\n", secnet_status_string(st));
+            if (!g_stop) {
+                fprintf(stderr, "secnet: accept failed: %s\n", secnet_status_string(st));
+            }
             secnet_listener_close(listener);
             secnet_tls_context_destroy(sctx);
             secnet_destroy(ctx);
-            return 1;
+            return g_stop ? 0 : 1;
         }
     }
     memset(&ep, 0, sizeof(ep));
