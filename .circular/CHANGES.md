@@ -107,3 +107,5 @@
   - Pause/resume now enforced: paused transfers reject send/recv with INVALID_STATE until resumed; pause is idempotent; resume requires paused state.
   - Receiver now handles duplicate chunks (seq < next_seq): re-acks the duplicate and returns SECNET_ERR_AGAIN with transfer returning to IDLE instead of failing the transfer.
   - secnet_transfer_destroy accepts any state (force cleanup safe for context teardown).
+
+- Documentation accuracy: rewrote SECURITY.md (no longer claims "no network I/O exists"); updated docs/ROADMAP.md milestone statuses to match implementation and verification.

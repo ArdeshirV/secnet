@@ -151,3 +151,7 @@
 - Implemented paused flag enforcement in send/recv; pause idempotent; resume validates paused.
 - Added duplicate chunk re-ACK returning SECNET_ERR_AGAIN (transfer remains usable).
 - Verified 12/12 main, 12/12 ASan/UBSan, 6/6 TLS-off.
+
+## 2026-12-19 — Documentation accuracy: SECURITY.md and ROADMAP.md
+- SECURITY.md previously stated no network I/O existed; rewrote to describe actual TLS/mTLS/pinning/file/discovery/relay semantics and limitations.
+- ROADMAP.md milestone statuses updated to reflect verified implementation and partial items.

@@ -1,16 +1,17 @@
 # Roadmap
 
-- **M0 Foundation — COMPLETE (Linux, VERIFIED by local build/test):** CMake, warnings-as-errors, static/shared targets, unit test, docs, `.circular/` records.
-- **M1 Core runtime and public API — PARTIAL:** version, status, config, context lifecycle, synchronous event callback done. Thread-safety rules, asynchronous event loop, cancellation, timeouts remain.
-- **M2 TCP transport — PLANNED**
-- **M3 TLS 1.3 secure transport — PLANNED**
-- **M4 Peers and sessions — PLANNED**
-- **M5 Generic data transfer — PLANNED**
-- **M6 File transfer — PLANNED**
-- **M7 LAN discovery — PLANNED**
-- **M8 NAT traversal and relay — PLANNED**
-- **M9 Cross-platform build/verification — PLANNED**
-- **M10 Reliability/security hardening — PLANNED**
-- **M11 Release preparation — PLANNED**
+- **M0 Foundation — COMPLETE (Linux VERIFIED):** CMake, warnings-as-errors, static/shared targets, unit test, docs, `.circular/` records.
+- **M1 Core runtime and public API — COMPLETE (VERIFIED):** context lifecycle, events, async poll/send/cancel, deadlines, backpressure, registry limits.
+- **M2 TCP transport — COMPLETE (POSIX VERIFIED; Windows layer cross-built only):** non-blocking IPv4/IPv6 connect/listen/accept, partial I/O, timeouts.
+- **M3 Framing — COMPLETE (VERIFIED):** 8-byte header codec, 64 MiB hard limit.
+- **M3b TLS 1.3 — COMPLETE (Linux loopback VERIFIED):** OpenSSL 3.x, verification, SNI, non-blocking handshake/shutdown, framed I/O; optional mTLS and fingerprint pinning.
+- **M4 Peers and sessions — COMPLETE (VERIFIED):** lifecycle, registry, establish/close transitions, certificate fingerprint binding.
+- **M5 Generic data transfer — COMPLETE (VERIFIED):** framed DATA/ACK chunking, progress, cancel/pause/resume, duplicate re-ACK.
+- **M6 File transfer — COMPLETE (VERIFIED):** META/RESUME/DATA/FIN/ERR, safe names, no overwrite, `.part` resume.
+- **M7 LAN discovery — COMPLETE (loopback VERIFIED):** IPv4 UDP broadcast SNPD, TTL/dedupe.
+- **M8 Relay readiness — COMPLETE (loopback VERIFIED boundary):** opaque room-pairing relay; STUN/ICE/TURN deferred (D-001).
+- **M9 Cross-platform build/verification — PARTIAL:** MinGW Windows + aarch64 Linux cross-builds (TLS off); runtime verification NOT VERIFIED.
+- **M10 Reliability/security hardening — PARTIAL:** lifecycle/reference-safety fixes, ASan/UBSan clean; TSan/thread-safety and real LAN/WAN NOT VERIFIED.
+- **M11 Release preparation — NOT STARTED:** version remains 0.1.0 UNRELEASED.
 
-Versions remain 0.x until acceptance criteria are met and verified.
+Versions remain 0.x until release acceptance criteria are met and verified.

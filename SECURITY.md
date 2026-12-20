@@ -1,15 +1,23 @@
 # Security
 
-## Current scope (0.1.0)
-No network I/O or cryptography exists yet. The library only manages configuration, context lifecycle, and callbacks.
+## Current scope (0.1.0, unreleased)
+Implemented transport and security features, verified on Linux loopback only:
+- TLS 1.3 via OpenSSL 3.x, TLS1.3 min/max, verification enabled by default (chain, hostname, IP SAN, SNI). Verification is never disabled.
+- Optional mutual TLS: client certificate/key; server `require_client_cert` with explicit CA trust (SSL_VERIFY_PEER|SSL_VERIFY_FAIL_IF_NO_PEER_CERT).
+- Optional SHA-256 certificate fingerprint pinning (`pinned_fingerprint`); mismatch fails handshake with `SECNET_ERR_AUTH`.
+- Peer authentication state is bound only when a verified peer certificate fingerprint was captured; otherwise the peer remains unauthenticated.
+- File transfer safety: caller-provided destination directory, filename validation (no path separators, control chars, `.`/`..`), no silent overwrite, `.part` temp file + atomic rename, max-size and chunk-size limits.
+- LAN discovery is NOT authentication: announcements are unauthenticated UDP broadcasts; discovered endpoints must go through normal connect + TLS session establishment.
+- Relay forwards opaque encrypted bytes only; TLS remains end-to-end. Relay rooms are unauthenticated (see `.circular/DECISIONS.md` D-001).
+- Single-threaded per Context; no concurrent access support (`docs/THREADING.md`).
 
 ## Responsibilities
-- Transport security (planned): TLS 1.3 via a mature library, with certificate verification enabled by default. Verification must never be disabled to make a test pass.
-- Peer authentication: discovered peers are not trusted. Applications are responsible for identity verification and trust decisions through the documented authentication boundary.
-- Content encryption: belongs to applications and the separate `libbenc` project. `libsecnet` will not implement application-level content encryption or custom cryptographic primitives.
+- Applications decide trust policy (CA, pinning, mTLS); libsecnet exposes mechanisms but does not invent identity protocols.
+- Content encryption belongs to applications and the independent `libbenc` project; libsecnet does not implement application-level content encryption or custom cryptographic primitives.
+- STUN/ICE/TURN and full NAT traversal are deferred; do not expose relays to untrusted networks without application-level room authentication.
 
 ## Reporting
 Report suspected vulnerabilities privately to the repository maintainers; do not open public issues with exploit data.
 
 ## Limitations
-No security audit has been performed. Do not claim cryptographic assurance beyond what tests and review evidence in `.circular/TESTS.md` supports.
+No security audit has been performed. Loopback tests only; real network/WAN, Windows/macOS/mobile runtimes, thread-safety/TSan not verified. Claim only what `.circular/TESTS.md` and `docs/PLATFORM_SUPPORT.md` support.
