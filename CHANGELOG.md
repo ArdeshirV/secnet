@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.19 — 2026-12-20
+- Transfer lifecycle: an unfinished transfer now transitions to FAILED when its session/connection is no longer established, instead of returning INVALID_STATE while keeping stale state.
+
 ## 0.2.18 — 2026-12-20
 - Relay validation: backpressure (bounded buffering blocks a writer when the reader stalls) and ordered lossless drain scenario added to relay_tests.
 

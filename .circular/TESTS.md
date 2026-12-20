@@ -312,3 +312,7 @@ Windows/macOS/mobile; network operations (none implemented); threads/concurrency
 ## T0-58 Relay backpressure + ordered drain (2026-12-20)
 - relay_tests backpressure scenario: sender blocks after bounded buffering (total_sent > 0), drain via relay returns every byte in order (total_recv == total_sent).
 - Main 16/16; ASan/UBSan 16/16; TSan 16/16; TLS-off 7/7 PASS.
+
+## T0-59 Transfer failure on lost connection (2026-12-20)
+- transfer_tests: unfinished receiver transfer after connection close returns SECNET_ERR_INVALID_STATE and reports state FAILED; session/connection teardown succeeds.
+- Main 16/16; ASan/UBSan 16/16; TSan 16/16; TLS-off 7/7; MinGW PASS.

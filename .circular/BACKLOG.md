@@ -48,3 +48,5 @@ Status: OPEN / INVESTIGATING / PLANNED / IMPLEMENTING / BLOCKED / FIXED / VERIFI
 | X-31 | Session remained ESTABLISHED after peer connection closed | P1 | VERIFIED | Fixed: connection_close transitions sessions to CLOSED; session_close_tests PASS |
 
 | X-32 | Failed/cancelled file transfer could be re-run on an indeterminate session | P2 | VERIFIED | Fixed: secnet_file_run rejects completed/failed/cancelled; tests PASS |
+
+| X-33 | Transfer stayed IDLE/SENDING after connection/session loss | P2 | VERIFIED | Fixed: send/recv mark FAILED when session not ESTABLISHED; test PASS |

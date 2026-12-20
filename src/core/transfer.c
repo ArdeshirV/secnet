@@ -244,7 +244,11 @@ secnet_status_t secnet_transfer_send(secnet_transfer_t *transfer,
         return SECNET_ERR_INVALID_STATE;
     }
     if (transfer->session == NULL || transfer->session->peer == NULL ||
-        transfer->session->peer->conn == NULL) {
+        transfer->session->peer->conn == NULL ||
+        transfer->session->state != SECNET_SESSION_ESTABLISHED) {
+        transfer->state = SECNET_XFER_FAILED;
+        notify_progress(transfer);
+        *out_sent = 0;
         return SECNET_ERR_INVALID_STATE;
     }
     if (transfer->transferred + len > transfer->total_size) {
@@ -308,7 +312,11 @@ secnet_status_t secnet_transfer_recv(secnet_transfer_t *transfer,
         return SECNET_ERR_INVALID_STATE;
     }
     if (transfer->session == NULL || transfer->session->peer == NULL ||
-        transfer->session->peer->conn == NULL) {
+        transfer->session->peer->conn == NULL ||
+        transfer->session->state != SECNET_SESSION_ESTABLISHED) {
+        transfer->state = SECNET_XFER_FAILED;
+        notify_progress(transfer);
+        *out_received = 0;
         return SECNET_ERR_INVALID_STATE;
     }
     conn = transfer->session->peer->conn;

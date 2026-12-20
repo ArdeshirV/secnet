@@ -224,7 +224,21 @@ int main(int argc, char **argv) {
     assert(WIFEXITED(status) && WEXITSTATUS(status) == 0);
 
     secnet_transfer_destroy(rx);
-    secnet_connection_close(server);
+
+    /* After the connection is lost, an unfinished transfer fails explicitly. */
+    {
+        secnet_transfer_t *rx2 = NULL;
+        secnet_transfer_info_t info2;
+        char b[16];
+        size_t got = 0;
+        assert(secnet_transfer_create(ctx, server_session, SECNET_XFER_RECEIVER,
+                                      16, 16, NULL, NULL, &rx2) == SECNET_OK);
+        secnet_connection_close(server);
+        assert(secnet_transfer_recv(rx2, b, sizeof(b), 100, &got) == SECNET_ERR_INVALID_STATE);
+        assert(secnet_transfer_get_info(rx2, &info2) == SECNET_OK);
+        assert(info2.state == SECNET_XFER_FAILED);
+        assert(secnet_transfer_destroy(rx2) == SECNET_OK);
+    }
     secnet_session_destroy(server_session);
     secnet_peer_destroy(server_peer);
     secnet_tls_context_destroy(sctx);

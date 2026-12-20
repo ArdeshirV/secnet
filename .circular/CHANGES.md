@@ -237,3 +237,5 @@
 - Validation (no code change): relay auth rejects wrong-secret and legacy clients cleanly; sender SIGKILL mid 200 MB transfer leaves resumable `.part`, receiver exits with SECNET_ERR_IO error message, restart resumes and matches source SHA-256.
 
 - Relay validation: added backpressure scenario (writer blocked when receiver does not read; draining delivers all bytes in order with no loss after resume).
+
+- Transfer lifecycle: secnet_transfer_send/recv now mark the transfer FAILED (and report progress) when the session/connection is no longer established, instead of returning INVALID_STATE while leaving the old state. Asserted in transfer_tests (connection closed with an unfinished receiver transfer -> FAILED).
