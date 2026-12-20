@@ -1,4 +1,4 @@
-# Wire Protocol (0.2.12)
+# Wire Protocol (0.2.13)
 
 All multi-byte integers are big-endian. Frames use the 8-byte header
 (`secnet_frame_encode`): version(1), flags(1), payload length(u32), reserved.

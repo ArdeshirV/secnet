@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.13 — 2026-12-20
+- CLI discover prints each newly discovered peer once (callback-driven) instead of repeating every poll tick.
+
 ## 0.2.12 — 2026-12-20
 - secnet_peer_set_connection: rejects connections from another Context; permits replacing a previous connection that is already CLOSED/FAILED.
 

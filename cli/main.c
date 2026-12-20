@@ -643,6 +643,17 @@ static int cmd_connect(int argc, char **argv) {
     return 0;
 }
 
+static void on_discovered(void *user_data,
+                          const secnet_discovered_peer_t *peer,
+                          int is_new) {
+    (void)user_data;
+    if (is_new) {
+        printf("peer %s %s:%u\n", peer->peer_id, peer->endpoint.host,
+               (unsigned)peer->endpoint.port);
+        fflush(stdout);
+    }
+}
+
 static int cmd_discover(int argc, char **argv) {
     const char *peer_id = arg_value(argc, argv, "--peer-id");
     const char *port_s = arg_value(argc, argv, "--port");
@@ -681,7 +692,7 @@ static int cmd_discover(int argc, char **argv) {
     dc.discovery_port = port;
     dc.service_port = svc;
     dc.peer_id = peer_id;
-    if (secnet_discovery_start(ctx, &dc, NULL, NULL, &d) != SECNET_OK) {
+    if (secnet_discovery_start(ctx, &dc, on_discovered, NULL, &d) != SECNET_OK) {
         fprintf(stderr, "secnet: discovery start failed\n");
         secnet_destroy(ctx);
         return 1;
@@ -690,17 +701,8 @@ static int cmd_discover(int argc, char **argv) {
            (unsigned)port, (unsigned)svc);
     fflush(stdout);
     for (int i = 0; i < seconds * 10 && !g_stop; i++) {
-        secnet_discovered_peer_t peers[SECNET_DISCOVERY_MAX_PEERS];
-        size_t count = 0;
-        secnet_discovery_poll(d, 100);
-        if (secnet_discovery_get_peers(d, peers, SECNET_DISCOVERY_MAX_PEERS, &count) == SECNET_OK) {
-            for (size_t k = 0; k < count; k++) {
-                printf("peer %s %s:%u\n", peers[k].peer_id,
-                       peers[k].endpoint.host, (unsigned)peers[k].endpoint.port);
-            }
-            if (count > 0) {
-                fflush(stdout);
-            }
+        if (secnet_discovery_poll(d, 100) != SECNET_OK) {
+            break;
         }
     }
     secnet_discovery_stop(d);

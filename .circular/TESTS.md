@@ -286,3 +286,6 @@ Windows/macOS/mobile; network operations (none implemented); threads/concurrency
 
 ## T0-51 Peer connection setter robustness (2026-12-20)
 - Main 16/16; ASan/UBSan 16/16; TSan 16/16; TLS-off 7/7; MinGW/aarch64 cross-builds PASS.
+
+## T0-52 CLI discover deduplicated output (2026-12-20)
+- Two discover processes: each peer printed exactly once (lines=1); main 16/16 PASS; MinGW cross-build PASS.
