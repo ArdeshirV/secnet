@@ -200,3 +200,8 @@
 ## 2026-12-20 — SIGPIPE defect found via interruption test
 - Real-world interruption test (kill peer mid file transfer) exposed SIGPIPE death (exit 141) through OpenSSL socket BIO.
 - Added per-thread SIGPIPE guard around SSL calls on Linux; retest yields clean SECNET_ERR_IO exit.
+
+## 2026-12-20 — Release 0.1.1
+- Version 0.1.1 across header/CMake/pkg-config/docs; test_core uses SECNET_VERSION_STRING.
+- Full matrix green (13 tests main/ASan/TSan/Release/Debug; TLS-off 6/6; install+consumer; cross-builds).
+- Tag v0.1.1 pushed; GitHub source release published.

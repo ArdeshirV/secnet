@@ -1,7 +1,7 @@
 # ABI and Public API Compatibility Policy (0.1.x)
 
 ## Versioning
-- Library version: `0.1.0` (`SECNET_VERSION_*` in `secnet/secnet.h`, CMake `project(VERSION)`).
+- Library version: `0.1.1` (`SECNET_VERSION_*` in `secnet/secnet.h`, CMake `project(VERSION)`).
 - ABI version: `SECNET_ABI_VERSION` (currently `1`); reported by `secnet_abi_version()`.
 - During the unreleased `0.1.x` series no binary compatibility guarantee is made,
   but changes are made deliberately and documented in `CHANGELOG.md`.

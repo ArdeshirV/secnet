@@ -5,8 +5,8 @@
 - **Location**: `/home/asohishn/Documents/Projects/C-C++/Plain C++/secnet`
 - **Primary Branch**: `main`
 - **Remote**: `origin` → `https://github.com/ArdeshirV/secnet.git`
-- **Current Version**: `0.1.0` (released, tag `v0.1.0`)
-- **Latest Verified Commit**: release commit (see `git log -1`), tagged `v0.1.0`.
+- **Current Version**: `0.1.1` (released, tag `v0.1.1`; v0.1.0 superseded)
+- **Latest Verified Commit**: release 0.1.1 commit (see `git log -1`), tagged `v0.1.1`.
 
 ## Milestone Status
 - **M0 Foundation**: COMPLETE
@@ -26,7 +26,7 @@
 - **Stage 10 Build/CI/Packaging/Docs**: COMPLETE (CI workflow, Persian README, changelog, final verification)
 
 ## Current Stage
-**0.1.0 released.** Remaining work is deferred/verification items only (see Known Failures/Limitations and RELEASE_CHECKLIST.md).
+**0.1.1 released.** Remaining work is deferred/verification items only (see Known Failures/Limitations and RELEASE_CHECKLIST.md).
 
 ## Active Implementation Task
 None — roadmap stages 1-10 complete for initial scope. Deferred/verification items:

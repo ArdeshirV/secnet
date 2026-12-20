@@ -1,5 +1,5 @@
 # State
-- Version: 0.1.0 (released 2026-12-20, annotated tag v0.1.0)
+- Version: 0.1.1 (released 2026-12-20, annotated tag v0.1.1; v0.1.0 superseded)
 - Stage: Stages 1-10 COMPLETE (all roadmap stages through CI/packaging/docs); M1/M2/M3/T-007 VERIFIED.
 - Implemented: core API, POSIX + Windows socket layers, framing codec, async poll/send/cancel/backpressure/deadlines/registry limits, TLS 1.3 via OpenSSL 3.x, Peer/Session lifecycle with registry, proper resource cleanup, generic framed transfer engine (DATA/ACK, chunking, progress, cancel/pause/resume).
 - Verified (clean rebuild 2026-12-20): Linux GCC -Werror CTest 12/12 PASS; ASan/UBSan 12/12 PASS; TSan 12/12 PASS; TLS-off 6/6 PASS; install+consumer PASS; MinGW/aarch64 cross-builds PASS.

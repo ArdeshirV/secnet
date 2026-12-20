@@ -193,3 +193,8 @@ Windows/macOS/mobile; network operations (none implemented); threads/concurrency
 
 ## T0-30 SIGPIPE regression test
 - sigpipe_tests: PASS; main 13/13 PASS; ASan/UBSan 13/13 PASS; TSan 13/13 PASS; TLS-off 6/6 PASS.
+
+## T0-31 Release 0.1.1 verification (2026-12-20)
+- Main 13/13 PASS; ASan/UBSan 13/13 PASS; TSan 13/13 PASS; Release 13/13 PASS; Debug 13/13 PASS; TLS-off 6/6 PASS.
+- Install: pkg-config Version 0.1.1; shared lib exports 69 symbols; external consumer PASS.
+- Cross-builds: MinGW Windows x86_64 (TLS off) PASS; aarch64 Linux (TLS off) PASS.

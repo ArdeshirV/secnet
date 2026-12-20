@@ -151,3 +151,5 @@
 - Added `--slow-ms` option to tools/netcheck.c for reproducible interrupted-transfer testing.
 
 - Added tests/unit/test_sigpipe.c + CMake target sigpipe_tests: after abruptly destroying server-side connection, repeated TLS sends must return an error without terminating the process.
+
+- Release 0.1.1 (patch): version bumped consistently (header macros, CMake project, package config, pkg-config, docs); CHANGELOG entry; test_core version check uses SECNET_VERSION_STRING macro. Includes SIGPIPE fix (P1), atomic link-based file publish, peer-destroy transfer guard, 13 tests, pkg-config, netcheck, ABI/security/integration docs.

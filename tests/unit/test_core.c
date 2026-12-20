@@ -20,7 +20,7 @@ int main(void) {
     secnet_context_t *ctx = NULL;
     int events = 0;
 
-    assert(strcmp(secnet_version(), "0.1.0") == 0);
+    assert(strcmp(secnet_version(), SECNET_VERSION_STRING) == 0);
     assert(secnet_abi_version() == 1u);
     assert(strcmp(secnet_status_string(SECNET_OK), "ok") == 0);
     assert(secnet_status_string((secnet_status_t)999) != NULL);

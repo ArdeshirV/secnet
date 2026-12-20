@@ -1,6 +1,6 @@
-# Security Review — 0.1.0 (internal, not a third-party audit)
+# Security Review — 0.1.1 (internal, not a third-party audit)
 
-Scope: review of libsecnet 0.1.0 sources with sanitizers (ASan/UBSan, TSan),
+Scope: review of libsecnet 0.1.1 sources with sanitizers (ASan/UBSan, TSan),
 GCC `-fanalyzer`, clang-tidy (`clang-analyzer-*`, `bugprone-*`), and manual code
 reading. Not a substitute for an independent security audit or certification.
 

@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.1.1 — 2026-12-20
+- Security/lifecycle fixes from post-0.1.0 validation:
+  - Fix SIGPIPE process kill when a peer disappears during TLS writes (OpenSSL socket BIO): Linux per-thread SIGPIPE guard around SSL calls; macOS uses SO_NOSIGPIPE.
+  - Fix SECNET_ERR_EXISTS race in file publish: POSIX now uses link()+unlink() for atomic no-overwrite publish.
+  - Fix secnet_peer_destroy freeing sessions still referenced by transfers/file transfers (now rejects with SECNET_ERR_INVALID_STATE).
+  - Add sigpipe_tests and expanded file-transfer edge-case coverage (empty, large, UTF-8 name, resume, invalid paths, missing source).
+  - Add pkg-config file, netcheck validation tool, docs: ABI_POLICY, REAL_WORLD_VALIDATION, SECURITOR_INTEGRATION, SECURITY_REVIEW, RELEASE_CHECKLIST.
+  - Shared library symbol visibility restricted to the 69 public SECNET_API functions.
+
 ## 0.1.0 — 2026-12-20
 - Initial library foundation: public C ABI header, version/status API, config validation, context lifecycle, event callbacks.
 - CMake build with static and shared targets, install rules, unit test via CTest.
