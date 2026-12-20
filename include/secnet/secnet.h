@@ -21,10 +21,10 @@ extern "C" {
 #endif
 
 #define SECNET_VERSION_MAJOR 0
-#define SECNET_VERSION_MINOR 1
+#define SECNET_VERSION_MINOR 2
 #define SECNET_VERSION_PATCH 1
-#define SECNET_VERSION_STRING "0.1.1"
-#define SECNET_ABI_VERSION 1u
+#define SECNET_VERSION_STRING "0.2.0"
+#define SECNET_ABI_VERSION 2u
 
 typedef enum secnet_status {
     SECNET_OK = 0,
@@ -40,7 +40,8 @@ typedef enum secnet_status {
     SECNET_ERR_AUTH = 10,
     SECNET_ERR_UNSUPPORTED = 11,
     SECNET_ERR_INTERNAL = 12,
-    SECNET_ERR_EXISTS = 13
+    SECNET_ERR_EXISTS = 13,
+    SECNET_ERR_INTEGRITY = 14
 } secnet_status_t;
 
 typedef enum secnet_state {
@@ -351,6 +352,8 @@ typedef struct secnet_file_config {
     uint32_t timeout_ms;
     secnet_file_progress_cb progress_cb;
     void *user_data;
+    /* Optional lowercase SHA-256 hex (64 chars) pin for received file. */
+    const char *expected_sha256;
 } secnet_file_config_t;
 
 typedef struct secnet_file_info {
@@ -360,6 +363,8 @@ typedef struct secnet_file_info {
     uint64_t total_size;
     int completed;
     int cancelled;
+    /* SHA-256 hex of the file content (empty if unavailable). */
+    char sha256[65];
 } secnet_file_info_t;
 
 SECNET_API void secnet_file_config_init(secnet_file_config_t *config);
@@ -427,6 +432,9 @@ typedef struct secnet_relay_config {
     const char *bind_host;
     uint16_t port;
     uint32_t max_pairs;
+    /* Optional shared secret; when set, clients must authenticate with the
+     * same secret (HMAC-SHA256 keyed by room). NULL keeps legacy pairing. */
+    const char *auth_secret;
 } secnet_relay_config_t;
 
 SECNET_API void secnet_relay_config_init(secnet_relay_config_t *config);
@@ -442,6 +450,12 @@ SECNET_API secnet_status_t secnet_connection_connect_relay(secnet_context_t *ctx
                                                             const char *room,
                                                             uint32_t timeout_ms,
                                                             secnet_connection_t **out_conn);
+SECNET_API secnet_status_t secnet_connection_connect_relay_auth(secnet_context_t *ctx,
+                                                                const secnet_endpoint_t *relay_endpoint,
+                                                                const char *room,
+                                                                const char *auth_secret,
+                                                                uint32_t timeout_ms,
+                                                                secnet_connection_t **out_conn);
 
 #ifdef __cplusplus
 }

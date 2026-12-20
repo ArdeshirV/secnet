@@ -94,24 +94,26 @@ typedef struct scenario {
     int preseed_part;
     secnet_status_t sender_expect;
     secnet_status_t receiver_expect;
+    int pin_wrong;
 } scenario_t;
 
 static const scenario_t g_scenarios[] = {
-    { "payload.bin", 1024, 0, 0, SECNET_OK, SECNET_OK },
-    { "payload.bin", 1024, 0, 0, SECNET_ERR_EXISTS, SECNET_ERR_EXISTS },
-    { "empty.bin", 0, 0, 0, SECNET_OK, SECNET_OK },
-    { "caf\xc3\xa9-\xe6\x97\xa5\xe6\x9c\xac\xe8\xaa\x9e.txt", 1000, 0, 0, SECNET_OK, SECNET_OK },
-    { "big.bin", 300000, 0, 0, SECNET_OK, SECNET_OK },
-    { "resume.bin", 1024, 0, 1, SECNET_OK, SECNET_OK },
-    { "payload.bin", 1024, 1, 0, SECNET_ERR_INVALID_ARGUMENT, SECNET_ERR_INVALID_ARGUMENT },
-    { "missing.bin", 1024, 0, 0, SECNET_ERR_IO, SECNET_ERR_IO },
+    { "payload.bin", 1024, 0, 0, SECNET_OK, SECNET_OK, 0 },
+    { "payload.bin", 1024, 0, 0, SECNET_ERR_EXISTS, SECNET_ERR_EXISTS, 0 },
+    { "empty.bin", 0, 0, 0, SECNET_OK, SECNET_OK, 0 },
+    { "caf\xc3\xa9-\xe6\x97\xa5\xe6\x9c\xac\xe8\xaa\x9e.txt", 1000, 0, 0, SECNET_OK, SECNET_OK, 0 },
+    { "big.bin", 300000, 0, 0, SECNET_OK, SECNET_OK, 0 },
+    { "resume.bin", 1024, 0, 1, SECNET_OK, SECNET_OK, 0 },
+    { "payload.bin", 1024, 1, 0, SECNET_ERR_INVALID_ARGUMENT, SECNET_ERR_INVALID_ARGUMENT, 0 },
+    { "missing.bin", 1024, 0, 0, SECNET_ERR_IO, SECNET_ERR_IO, 0 },
+    { "pin.bin", 512, 0, 0, SECNET_ERR_INTEGRITY, SECNET_ERR_INTEGRITY, 1 },
 };
 
 #define SCENARIO_COUNT (sizeof(g_scenarios) / sizeof(g_scenarios[0]))
 
 static void ensure_source_files(const char *dir, const scenario_t *sc) {
     char path[768];
-    if (strcmp(sc->src_name, "missing.bin") == 0) {
+    if (strcmp(sc->src_name, "missing.bin") == 0 || strcmp(sc->src_name, "pin.bin") == 0) {
         return;
     }
     snprintf(path, sizeof(path), "%s/%s", dir, sc->src_name);
@@ -243,6 +245,11 @@ int main(int argc, char **argv) {
     for (i = 0; i < SCENARIO_COUNT; i++) {
         ensure_source_files(sender_dir, &g_scenarios[i]);
     }
+    {
+        char pin_path[768];
+        snprintf(pin_path, sizeof(pin_path), "%s/pin.bin", sender_dir);
+        write_pattern_file(pin_path, 512);
+    }
     /* Pre-seed half of resume.bin.part with the correct first half. */
     snprintf(preseed_path, sizeof(preseed_path), "%s/resume.bin.part", recv_dir);
     {
@@ -300,6 +307,9 @@ int main(int argc, char **argv) {
         fc.chunk_size = (sc->size > 100000) ? (64u * 1024u) : 256u;
         fc.timeout_ms = (sc->receiver_expect == SECNET_ERR_TIMEOUT) ? 800u : 4000u;
         fc.progress_cb = progress_cb;
+        if (sc->pin_wrong) {
+            fc.expected_sha256 = "0000000000000000000000000000000000000000000000000000000000000000";
+        }
         assert(secnet_file_create(ctx, server_session, &fc, &ft) == SECNET_OK);
         g_progress_calls = 0;
         st = secnet_file_run(ft);
@@ -310,6 +320,7 @@ int main(int argc, char **argv) {
             assert(strcmp(info.name, sc->src_name) == 0);
             assert(info.total_size == (uint64_t)sc->size);
             assert(info.transferred == (uint64_t)sc->size);
+            assert(strlen(info.sha256) == 64);
             if (strcmp(sc->src_name, "resume.bin") == 0) {
                 assert(g_progress_calls >= 1);
             }
@@ -347,6 +358,13 @@ int main(int argc, char **argv) {
     }
     remove(preseed_path);
     remove(not_a_dir);
+    {
+        char pin_path[768];
+        snprintf(pin_path, sizeof(pin_path), "%s/pin.bin", sender_dir);
+        remove(pin_path);
+        snprintf(pin_path, sizeof(pin_path), "%s/pin.bin", recv_dir);
+        remove(pin_path);
+    }
     rmdir(sender_dir);
     rmdir(recv_dir);
 

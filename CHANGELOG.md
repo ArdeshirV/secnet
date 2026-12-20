@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.0 — 2026-12-20
+- Added final-file integrity verification: sender computes SHA-256 (OpenSSL EVP) of the complete file and sends it in the FIN frame (40 bytes: total u64 + 32-byte digest); receiver hashes the written content (resume-aware) and rejects mismatches with `SECNET_ERR_INTEGRITY`; optional `expected_sha256` pin in `secnet_file_config_t`; `secnet_file_info_t.sha256` exposes the digest. ABI version bumped to 2.
+- Added authenticated relay rooms: `auth_secret` in `secnet_relay_config_t` and `secnet_connection_connect_relay_auth`; `SNRA` handshake carries HMAC-SHA256 tag keyed by the secret over room length + room; wrong-secret/legacy clients are rejected when auth is enabled; legacy unauthenticated pairing retained when no secret is set.
+- Added the `secnet` command-line executable (public API only, installed to `bin/`): `version`, `interfaces`, `listen`, `connect`, `discover`, `relay`; supports TLS 1.3 session, fingerprint display/pin, messaging frames, file transfer with SHA-256 output, LAN discovery, authenticated relay, signal handling and clear exit codes.
+- File sender now reports `SECNET_ERR_IO`/`SECNET_ERR_LIMIT` to the peer on open/size failures; receiver handles `ERR` in META stage.
+- CMake now requires OpenSSL Crypto even with `SECNET_WITH_TLS=OFF` (SHA-256/HMAC helper `src/core/hash.c`); package config propagates OpenSSL::Crypto.
+- Tests: file pin-mismatch scenario, authenticated relay scenario, CLI smoke validation.
+
 ## 0.1.1 — 2026-12-20
 - Security/lifecycle fixes from post-0.1.0 validation:
   - Fix SIGPIPE process kill when a peer disappears during TLS writes (OpenSSL socket BIO): Linux per-thread SIGPIPE guard around SSL calls; macOS uses SO_NOSIGPIPE.

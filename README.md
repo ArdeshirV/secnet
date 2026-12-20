@@ -1,6 +1,6 @@
 # libsecnet — Cross-Platform Secure Networking Library
 
-Independent C11 networking library (status: **0.1.1** — first release).
+Independent C11 networking library (status: **0.2.0** — first release).
 
 ## Current scope (implemented)
 - Public C ABI header: `include/secnet/secnet.h`; static and shared libraries; CMake package export (`find_package(secnet)` / `secnet::secnet`).
@@ -14,6 +14,18 @@ Independent C11 networking library (status: **0.1.1** — first release).
 - File transfer (`src/core/file.c`): framed META/RESUME/DATA/FIN/ERR protocol, caller-provided destination directory, safe filename validation (no separators/control/`.`/`..`), no silent overwrite, `.part` temp file with atomic rename, optional resume from existing `.part`, max-size and chunk limits.
 - LAN discovery (`src/core/discovery.c`): IPv4 UDP broadcast SNPD announcements, peer registry with dedupe/TTL/max peers, start/poll/announce/get_peers/stop. Discovery is not authentication.
 - Relay readiness (`src/core/relay.c`): opaque room-pairing relay that forwards encrypted bytes only; TLS remains end-to-end. STUN/ICE/TURN deferred (see `.circular/DECISIONS.md` D-001).
+
+## Command-line tool
+Building the project produces `secnet` (also installed to `bin/`):
+```sh
+secnet version
+secnet interfaces
+secnet listen --port 47700 --cert server.pem --key server.key --recv-dir /tmp/recv --message hi
+secnet connect --host 127.0.0.1 --port 47700 --ca ca.pem --sni localhost --message hello --send-file file.bin
+secnet discover --peer-id hostA --seconds 10
+secnet relay --port 47900 --auth shared-secret
+```
+Coordinates TLS 1.3 sessions, fingerprint display/pinning, messages, file transfer with SHA-256 verification, LAN discovery and authenticated relay pairing. `--help` lists all options.
 
 ## Documentation
 - `docs/ARCHITECTURE.md`, `docs/API_SPECIFICATION.md`, `docs/PLATFORM_SUPPORT.md`, `docs/THREADING.md`

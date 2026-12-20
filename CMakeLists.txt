@@ -9,6 +9,7 @@ option(SECNET_BUILD_TESTS "Build secnet tests" ON)
 option(SECNET_BUILD_SHARED "Build shared library" ON)
 option(SECNET_ENABLE_SANITIZERS "Enable ASan/UBSan for tests" OFF)
 option(SECNET_WITH_TLS "Enable TLS 1.3 transport via OpenSSL 3.x" ON)
+option(SECNET_BUILD_CLI "Build the secnet command-line executable" ON)
 
 add_library(secnet_objects OBJECT
     src/core/context.c
@@ -22,6 +23,7 @@ add_library(secnet_objects OBJECT
     src/core/file.c
     src/core/discovery.c
     src/core/relay.c
+    src/core/hash.c
 )
 if(WIN32)
     target_sources(secnet_objects PRIVATE src/transport/socket_windows.c)
@@ -38,6 +40,7 @@ target_compile_definitions(secnet_objects PRIVATE SECNET_BUILDING)
 if(NOT MSVC AND NOT WIN32)
     target_compile_options(secnet_objects PRIVATE -fvisibility=hidden)
 endif()
+find_package(OpenSSL 3.0 REQUIRED COMPONENTS Crypto)
 if(SECNET_WITH_TLS)
     find_package(OpenSSL 3.0 REQUIRED COMPONENTS SSL Crypto)
     target_compile_definitions(secnet_objects PRIVATE SECNET_WITH_TLS)
@@ -53,6 +56,7 @@ if(SECNET_ENABLE_SANITIZERS AND NOT MSVC)
 endif()
 
 add_library(secnet STATIC $<TARGET_OBJECTS:secnet_objects>)
+target_link_libraries(secnet PUBLIC OpenSSL::Crypto)
 if(SECNET_WITH_TLS)
     target_link_libraries(secnet PUBLIC OpenSSL::SSL OpenSSL::Crypto)
 endif()
@@ -76,6 +80,7 @@ if(SECNET_BUILD_SHARED)
         $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
         $<INSTALL_INTERFACE:include>
     )
+    target_link_libraries(secnet_shared PUBLIC OpenSSL::Crypto)
     if(SECNET_WITH_TLS)
         target_link_libraries(secnet_shared PUBLIC OpenSSL::SSL OpenSSL::Crypto)
     endif()
@@ -85,6 +90,25 @@ if(SECNET_BUILD_SHARED)
     if(SECNET_ENABLE_SANITIZERS AND NOT MSVC)
         target_link_options(secnet_shared PRIVATE -fsanitize=address,undefined)
     endif()
+endif()
+
+if(SECNET_BUILD_CLI)
+    add_executable(secnet_cli cli/main.c)
+    set_target_properties(secnet_cli PROPERTIES OUTPUT_NAME secnet)
+    target_link_libraries(secnet_cli PRIVATE secnet)
+    if(MSVC)
+        target_compile_options(secnet_cli PRIVATE /W4)
+    else()
+        target_compile_options(secnet_cli PRIVATE -Wall -Wextra -Wpedantic -Werror)
+    endif()
+    if(SECNET_WITH_TLS)
+        target_compile_definitions(secnet_cli PRIVATE SECNET_WITH_TLS)
+    endif()
+    if(SECNET_ENABLE_SANITIZERS AND NOT MSVC)
+        target_compile_options(secnet_cli PRIVATE -fsanitize=address,undefined -fno-omit-frame-pointer)
+        target_link_options(secnet_cli PRIVATE -fsanitize=address,undefined)
+    endif()
+    install(TARGETS secnet_cli RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 endif()
 
 option(SECNET_BUILD_TOOLS "Build netcheck validation tool" OFF)

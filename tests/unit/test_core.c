@@ -21,7 +21,7 @@ int main(void) {
     int events = 0;
 
     assert(strcmp(secnet_version(), SECNET_VERSION_STRING) == 0);
-    assert(secnet_abi_version() == 1u);
+    assert(secnet_abi_version() == SECNET_ABI_VERSION);
     assert(strcmp(secnet_status_string(SECNET_OK), "ok") == 0);
     assert(secnet_status_string((secnet_status_t)999) != NULL);
 

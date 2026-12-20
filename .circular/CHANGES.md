@@ -159,3 +159,10 @@
 - Additional validation coverage:
   - discovery_tests: added duplicate-announcement suppression check and TTL expiry check (peer removed after peer_ttl_ms without announcements).
   - Added tests/unit/test_transfer_dup.c: sender injects duplicate DATA frame; receiver re-ACKs and returns SECNET_ERR_AGAIN, transfer continues to completion with correct content.
+
+- Mission 0.2.0 (Phase B/C/E):
+  - File integrity: SHA-256 via OpenSSL EVP in src/core/hash.c; sender FIN carries 32-byte digest; receiver verifies after resume-aware hashing; expected_sha256 pin -> SECNET_ERR_INTEGRITY; info.sha256 exposed. ABI bumped to 2.
+  - Authenticated relay: auth_secret + secnet_connection_connect_relay_auth with SNRA + HMAC-SHA256 tag; rejects wrong secret and legacy clients when auth enabled.
+  - secnet CLI executable (cli/main.c) with version/interfaces/listen/connect/discover/relay; installed to bindir; verified via local TLS session, message, file sha256 match, discovery and relay auth.
+  - File sender reports IO/LIMIT errors to peer before META; receiver handles ERR frames in META and data loops.
+  - CMake: OpenSSL Crypto required even without TLS; CLI target added; sanitizer propagation fix for CLI.

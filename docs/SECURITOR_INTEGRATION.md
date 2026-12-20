@@ -34,7 +34,7 @@ Securitor's blocker **B-002** reported two dependency-side issues at older libse
   repository's installed `include/` and static library:
   `g++ -std=c++17 -DSECURITOR_HAVE_SECNET=1 -Iinclude -I<securitor>/include -c ...` → PASS.
 - Linked and ran a small driver calling `SecnetAdapter::status()`:
-  `compiled=1 version=0.1.1`.
+  `compiled=1 version=0.2.0`.
 
 ## Linkage guidance for Securitor's optional adapter
 Securitor's CMake currently does:

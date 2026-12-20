@@ -2,6 +2,7 @@
 #include "internal/secnet_internal.h"
 #include "internal/secnet_frame.h"
 #include "internal/secnet_frame_internal.h"
+#include "internal/secnet_hash.h"
 
 #include <errno.h>
 #include <stdio.h>
@@ -25,6 +26,24 @@
 #define XFER_FILE_DATA   0x05u
 #define XFER_FILE_FIN    0x06u
 #define XFER_FILE_ERR    0x07u
+
+static int hex64_to_bytes(const char *hex, uint8_t out[32]) {
+    size_t i;
+    if (hex == NULL || strlen(hex) != 64) {
+        return -1;
+    }
+    for (i = 0; i < 32; i++) {
+        int hi, lo;
+        char a = hex[i * 2], b = hex[i * 2 + 1];
+        hi = (a >= '0' && a <= '9') ? a - '0' : (a >= 'a' && a <= 'f') ? a - 'a' + 10 : -1;
+        lo = (b >= '0' && b <= '9') ? b - '0' : (b >= 'a' && b <= 'f') ? b - 'a' + 10 : -1;
+        if (hi < 0 || lo < 0) {
+            return -1;
+        }
+        out[i] = (uint8_t)((hi << 4) | lo);
+    }
+    return 0;
+}
 
 static void file_put_u16(uint8_t *p, uint16_t v) {
     p[0] = (uint8_t)(v >> 8);
@@ -177,6 +196,7 @@ static secnet_status_t sender_run(secnet_file_transfer_t *ft) {
 
     fp = fopen(ft->path, "rb");
     if (fp == NULL) {
+        (void)send_error(conn, SECNET_ERR_IO, ft->timeout_ms);
         return SECNET_ERR_IO;
     }
     if (secnet_fseek(fp, 0, SEEK_END) != 0) {
@@ -186,12 +206,44 @@ static secnet_status_t sender_run(secnet_file_transfer_t *ft) {
     file_size = (long long)secnet_ftell(fp);
     if (file_size < 0 || (uint64_t)file_size > ft->max_size) {
         fclose(fp);
+        (void)send_error(conn, SECNET_ERR_LIMIT, ft->timeout_ms);
         return SECNET_ERR_LIMIT;
     }
     ft->total_size = (uint64_t)file_size;
     if (secnet_fseek(fp, 0, SEEK_SET) != 0) {
         fclose(fp);
         return SECNET_ERR_IO;
+    }
+
+    /* Pre-pass: SHA-256 of full file content (independent of resume offset). */
+    {
+        secnet_sha256_t h;
+        uint8_t *hb = (uint8_t *)malloc(ft->chunk_size);
+        if (hb == NULL) {
+            fclose(fp);
+            return SECNET_ERR_NOMEM;
+        }
+        if (secnet_sha256_init(&h) != SECNET_OK) {
+            free(hb);
+            fclose(fp);
+            return SECNET_ERR_INTERNAL;
+        }
+        for (;;) {
+            size_t got = fread(hb, 1, ft->chunk_size, fp);
+            if (got == 0) {
+                break;
+            }
+            secnet_sha256_update(&h, hb, got);
+        }
+        free(hb);
+        if (secnet_sha256_final_hex(&h, ft->sha256) != SECNET_OK) {
+            fclose(fp);
+            return SECNET_ERR_INTERNAL;
+        }
+        if (secnet_fseek(fp, 0, SEEK_SET) != 0) {
+            fclose(fp);
+            return SECNET_ERR_IO;
+        }
     }
 
     name_len = strlen(ft->name);
@@ -279,8 +331,13 @@ static secnet_status_t sender_run(secnet_file_transfer_t *ft) {
     fclose(fp);
 
     {
-        uint8_t fin[8];
+        uint8_t fin[8 + 32];
+        uint8_t raw[32];
         file_put_u64(fin, ft->total_size);
+        if (hex64_to_bytes(ft->sha256, raw) != 0) {
+            return SECNET_ERR_INTERNAL;
+        }
+        memcpy(fin + 8, raw, 32);
         st = send_frame(conn, XFER_FILE_FIN, fin, sizeof(fin), ft->timeout_ms);
         if (st != SECNET_OK) {
             return st;
@@ -321,6 +378,7 @@ static secnet_status_t receiver_run(secnet_file_transfer_t *ft) {
     FILE *fp = NULL;
     int resuming = 0;
     uint64_t offset = 0;
+    secnet_sha256_t hasher;
 
     frame_buf = (uint8_t *)malloc(2 + 8 + SECNET_FILE_NAME_MAX);
     if (frame_buf == NULL) {
@@ -331,6 +389,11 @@ static secnet_status_t receiver_run(secnet_file_transfer_t *ft) {
     if (st != SECNET_OK) {
         free(frame_buf);
         return st;
+    }
+    if (flags == XFER_FILE_ERR && len == 4) {
+        secnet_status_t code = (secnet_status_t)file_get_u32(frame_buf);
+        free(frame_buf);
+        return code == SECNET_OK ? SECNET_ERR_IO : code;
     }
     if (flags != XFER_FILE_META || len < 10) {
         send_error(conn, SECNET_ERR_INVALID_STATE, ft->timeout_ms);
@@ -422,6 +485,54 @@ static secnet_status_t receiver_run(secnet_file_transfer_t *ft) {
             return SECNET_ERR_IO;
         }
     }
+    if (secnet_sha256_init(&hasher) != SECNET_OK) {
+        fclose(fp);
+        send_error(conn, SECNET_ERR_INTERNAL, ft->timeout_ms);
+        free(dest);
+        free(temp);
+        return SECNET_ERR_INTERNAL;
+    }
+    if (resuming && offset > 0) {
+        uint8_t *hb = (uint8_t *)malloc(ft->chunk_size);
+        uint64_t left = offset;
+        if (hb == NULL) {
+            secnet_sha256_free(&hasher);
+            fclose(fp);
+            free(dest);
+            free(temp);
+            return SECNET_ERR_NOMEM;
+        }
+        if (secnet_fseek(fp, 0, SEEK_SET) != 0) {
+            free(hb);
+            secnet_sha256_free(&hasher);
+            fclose(fp);
+            free(dest);
+            free(temp);
+            return SECNET_ERR_IO;
+        }
+        while (left > 0) {
+            size_t want = left > ft->chunk_size ? ft->chunk_size : (size_t)left;
+            size_t got = fread(hb, 1, want, fp);
+            if (got != want) {
+                free(hb);
+                secnet_sha256_free(&hasher);
+                fclose(fp);
+                free(dest);
+                free(temp);
+                return SECNET_ERR_IO;
+            }
+            secnet_sha256_update(&hasher, hb, got);
+            left -= got;
+        }
+        free(hb);
+        if (secnet_fseek(fp, (long long)offset, SEEK_SET) != 0) {
+            secnet_sha256_free(&hasher);
+            fclose(fp);
+            free(dest);
+            free(temp);
+            return SECNET_ERR_IO;
+        }
+    }
     ft->transferred = offset;
     {
         uint8_t resume[8];
@@ -449,6 +560,7 @@ static secnet_status_t receiver_run(secnet_file_transfer_t *ft) {
         size_t data_len;
 
         if (ft->cancelled) {
+            secnet_sha256_free(&hasher);
             fclose(fp);
             free(frame_buf);
             free(dest);
@@ -459,26 +571,75 @@ static secnet_status_t receiver_run(secnet_file_transfer_t *ft) {
                         ft->timeout_ms);
         if (st != SECNET_OK) {
             send_error(conn, st, ft->timeout_ms);
+            secnet_sha256_free(&hasher);
             fclose(fp);
             free(frame_buf);
             free(dest);
             free(temp);
             return st;
         }
-        if (flags == XFER_FILE_FIN && len == 8) {
+        if (flags == XFER_FILE_ERR && len == 4) {
+            secnet_status_t code = (secnet_status_t)file_get_u32(frame_buf);
+            secnet_sha256_free(&hasher);
+            fclose(fp);
+            free(frame_buf);
+            free(dest);
+            free(temp);
+            return code == SECNET_OK ? SECNET_ERR_IO : code;
+        }
+        if (flags == XFER_FILE_FIN && len == 8 + 32) {
             uint64_t fin_total = file_get_u64(frame_buf);
+            char fin_hex[65];
+            char got_hex[65];
             if (fin_total != ft->total_size || ft->transferred != ft->total_size) {
                 send_error(conn, SECNET_ERR_INVALID_STATE, ft->timeout_ms);
+                secnet_sha256_free(&hasher);
                 fclose(fp);
                 free(frame_buf);
                 free(dest);
                 free(temp);
                 return SECNET_ERR_INVALID_STATE;
             }
+            {
+                size_t i;
+                for (i = 0; i < 32; i++) {
+                    snprintf(fin_hex + i * 2, 3, "%02x", frame_buf[8 + i]);
+                }
+                fin_hex[64] = '\0';
+            }
+            if (secnet_sha256_final_hex(&hasher, got_hex) != SECNET_OK) {
+                send_error(conn, SECNET_ERR_INTERNAL, ft->timeout_ms);
+                fclose(fp);
+                free(frame_buf);
+                free(dest);
+                free(temp);
+                return SECNET_ERR_INTERNAL;
+            }
+            if (strcmp(fin_hex, got_hex) != 0 ||
+                (ft->expected_sha256[0] != '\0' &&
+                 strcmp(fin_hex, ft->expected_sha256) != 0)) {
+                send_error(conn, SECNET_ERR_INTEGRITY, ft->timeout_ms);
+                fclose(fp);
+                free(frame_buf);
+                free(dest);
+                free(temp);
+                return SECNET_ERR_INTEGRITY;
+            }
+            memcpy(ft->sha256, fin_hex, sizeof(ft->sha256));
             break;
+        }
+        if (flags == XFER_FILE_FIN) {
+            send_error(conn, SECNET_ERR_INVALID_STATE, ft->timeout_ms);
+            secnet_sha256_free(&hasher);
+            fclose(fp);
+            free(frame_buf);
+            free(dest);
+            free(temp);
+            return SECNET_ERR_INVALID_STATE;
         }
         if (flags != XFER_FILE_DATA || len < 8) {
             send_error(conn, SECNET_ERR_INVALID_STATE, ft->timeout_ms);
+            secnet_sha256_free(&hasher);
             fclose(fp);
             free(frame_buf);
             free(dest);
@@ -493,6 +654,7 @@ static secnet_status_t receiver_run(secnet_file_transfer_t *ft) {
         }
         if (chunk_off != ft->transferred) {
             send_error(conn, SECNET_ERR_INVALID_STATE, ft->timeout_ms);
+            secnet_sha256_free(&hasher);
             fclose(fp);
             free(frame_buf);
             free(dest);
@@ -501,6 +663,7 @@ static secnet_status_t receiver_run(secnet_file_transfer_t *ft) {
         }
         if (ft->transferred + data_len > ft->total_size) {
             send_error(conn, SECNET_ERR_LIMIT, ft->timeout_ms);
+            secnet_sha256_free(&hasher);
             fclose(fp);
             free(frame_buf);
             free(dest);
@@ -509,11 +672,15 @@ static secnet_status_t receiver_run(secnet_file_transfer_t *ft) {
         }
         if (data_len > 0 && fwrite(frame_buf + 8, 1, data_len, fp) != data_len) {
             send_error(conn, SECNET_ERR_IO, ft->timeout_ms);
+            secnet_sha256_free(&hasher);
             fclose(fp);
             free(frame_buf);
             free(dest);
             free(temp);
             return SECNET_ERR_IO;
+        }
+        if (data_len > 0) {
+            secnet_sha256_update(&hasher, frame_buf + 8, data_len);
         }
         ft->transferred += data_len;
         report_progress(ft);
@@ -647,6 +814,28 @@ secnet_status_t secnet_file_create(secnet_context_t *ctx,
     ft->max_size = config->max_size;
     ft->chunk_size = config->chunk_size;
     ft->timeout_ms = config->timeout_ms == 0 ? 5000 : config->timeout_ms;
+    if (config->expected_sha256 != NULL) {
+        char tmp[65];
+        if (strlen(config->expected_sha256) != 64) {
+            free(ft->path);
+            free(ft);
+            return SECNET_ERR_INVALID_ARGUMENT;
+        }
+        {
+            size_t i;
+            for (i = 0; i < 64; i++) {
+                char c = config->expected_sha256[i];
+                if (!((c >= '0' && c <= '9') || (c >= 'a' && c <= 'f'))) {
+                    free(ft->path);
+                    free(ft);
+                    return SECNET_ERR_INVALID_ARGUMENT;
+                }
+                tmp[i] = c;
+            }
+            tmp[64] = '\0';
+        }
+        memcpy(ft->expected_sha256, tmp, sizeof(ft->expected_sha256));
+    }
     ft->progress_cb = config->progress_cb;
     ft->user_data = config->user_data;
     secnet_file_register(ctx, ft);
@@ -703,6 +892,7 @@ secnet_status_t secnet_file_get_info(const secnet_file_transfer_t *ft,
     out_info->total_size = ft->total_size;
     out_info->completed = ft->completed;
     out_info->cancelled = ft->cancelled;
+    snprintf(out_info->sha256, sizeof(out_info->sha256), "%s", ft->sha256);
     return SECNET_OK;
 }
 

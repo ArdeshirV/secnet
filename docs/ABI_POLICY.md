@@ -1,8 +1,8 @@
 # ABI and Public API Compatibility Policy (0.1.x)
 
 ## Versioning
-- Library version: `0.1.1` (`SECNET_VERSION_*` in `secnet/secnet.h`, CMake `project(VERSION)`).
-- ABI version: `SECNET_ABI_VERSION` (currently `1`); reported by `secnet_abi_version()`.
+- Library version: `0.2.0` (`SECNET_VERSION_*` in `secnet/secnet.h`, CMake `project(VERSION)`).
+- ABI version: `SECNET_ABI_VERSION` (currently `2`); reported by `secnet_abi_version()`.
 - During the unreleased `0.1.x` series no binary compatibility guarantee is made,
   but changes are made deliberately and documented in `CHANGELOG.md`.
 
@@ -35,7 +35,7 @@
    thread.
 
 ## Export policy
-- Shared library exports exactly the 69 `SECNET_API` functions declared in
+- Shared library exports exactly the 70+ `SECNET_API` functions declared in
   `include/secnet/secnet.h` (verified with `nm -D` after `-fvisibility=hidden`
   and MinGW DLL export checks).
 - Static library contains internal symbols as normal archive members; consumers

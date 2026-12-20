@@ -20,6 +20,7 @@ const char *secnet_status_string(secnet_status_t status) {
     case SECNET_ERR_UNSUPPORTED: return "unsupported";
     case SECNET_ERR_INTERNAL: return "internal error";
     case SECNET_ERR_EXISTS: return "already exists";
+    case SECNET_ERR_INTEGRITY: return "integrity check failed";
     }
     return "unknown error";
 }

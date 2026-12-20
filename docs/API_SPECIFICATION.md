@@ -1,4 +1,4 @@
-# API Specification (0.1.1)
+# API Specification (0.2.0)
 
 ## Conventions
 - Prefix `secnet_`; types `secnet_*_t`; macros `SECNET_*`.
@@ -25,7 +25,7 @@
 ## Specified modules
 Transport, connection, async runtime, TLS 1.3 (including optional mTLS + fingerprint pinning), peer/session, transfer, file transfer, discovery, and relay APIs are declared in `include/secnet/secnet.h`. See `examples/README.md` for usage and `docs/THREADING.md` for the concurrency contract.
 
-## TLS 1.3 transport (0.1.1, OpenSSL 3.x backend)
+## TLS 1.3 transport (0.2.0, OpenSSL 3.x backend)
 - `secnet_tls_config_init(secnet_tls_config_t *)` — defaults (handshake 10000 ms, shutdown 5000 ms). No-op on NULL.
 - `secnet_tls_context_create(const secnet_tls_config_t *, secnet_tls_context_t **)` — validates struct/ABI/mode; client requires trust store (explicit `ca_file`/`ca_path` or system default paths, never trust-all); server requires `cert_file` + `key_file` and verifies key match (returns `SECNET_ERR_AUTH` on load/key mismatch). Forces TLS 1.3 min and max. `SECNET_ERR_NOT_FOUND` if CA file cannot be loaded.
 - `secnet_tls_context_destroy(secnet_tls_context_t *)` — frees context; NULL safe. Caller must close connections using it first.
@@ -39,7 +39,7 @@ Transport, connection, async runtime, TLS 1.3 (including optional mTLS + fingerp
 - Not implemented: custom trust callbacks, session resumption APIs, per-cipher policy selection.
 
 
-## Transfer engine (0.1.1)
+## Transfer engine (0.2.0)
 Frames over `secnet_connection_send_frame`/`recv_frame`:
 - DATA flag `0x01`: payload `[seq:u32be][data]`; ACK flag `0x02`: payload `[seq:u32be]`.
 - `secnet_transfer_create` requires an ESTABLISHED session; roles SENDER/RECEIVER;
@@ -53,7 +53,7 @@ Frames over `secnet_connection_send_frame`/`recv_frame`:
 - Progress callback is invoked on state change and after each chunk.
 - `secnet_transfer_destroy` accepts any state (force cleanup; safe in context teardown).
 
-## File transfer (0.1.1)
+## File transfer (0.2.0)
 - Config: `role`, `path` (sender = source file path; receiver = existing destination
   directory), `max_size` (default 1 GiB), `chunk_size` (default 64 KiB, max 1 MiB),
   `timeout_ms`, optional progress callback.
@@ -68,7 +68,7 @@ Frames over `secnet_connection_send_frame`/`recv_frame`:
 - No content integrity hash is provided; applications needing integrity must
   hash independently. TLS provides transport confidentiality/integrity only.
 
-## Discovery (0.1.1)
+## Discovery (0.2.0)
 - IPv4 UDP broadcast announcement `SNPD` + version(1) + flags(1) + service_port(u16) +
   name_len(1) + peer_id; configurable `discovery_port`, `service_port`, `peer_id`,
   `announce_interval_ms`, `peer_ttl_ms`, `enable_broadcast`.
@@ -78,7 +78,7 @@ Frames over `secnet_connection_send_frame`/`recv_frame`:
 - Discovery is NOT authentication. Discovered endpoints must go through normal
   connect + TLS session establishment.
 
-## Relay (0.1.1)
+## Relay (0.2.0)
 - `secnet_relay_start` listens on `bind_host:port`, accepts up to `max_pairs*2`
   connections; clients call `secnet_connection_connect_relay(..., room, ...)` which
   sends `SNRL` + room_len(1) + room (room length 1..32).

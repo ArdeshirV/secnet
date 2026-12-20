@@ -160,6 +160,8 @@ struct secnet_file_transfer {
     int completed;
     int cancelled;
     int failed;
+    char expected_sha256[65];
+    char sha256[65];
     secnet_file_progress_cb progress_cb;
     void *user_data;
     struct secnet_file_transfer *prev;
@@ -212,6 +214,9 @@ struct secnet_relay {
     secnet_socket_t listener;
     uint32_t max_halves;
     struct secnet_relay_half *halves;
+    int has_auth;
+    uint8_t auth_key[64];
+    size_t auth_key_len;
     struct secnet_relay *prev;
     struct secnet_relay *next;
 };

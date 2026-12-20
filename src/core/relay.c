@@ -1,12 +1,15 @@
 #include "internal/secnet_internal.h"
 #include "internal/secnet_socket.h"
+#include "internal/secnet_hash.h"
 
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
 #define RELAY_HS_MAGIC "SNRL"
-#define RELAY_HS_MAX (5u + SECNET_RELAY_ROOM_MAX)
+#define RELAY_HS_AUTH_MAGIC "SNRA"
+#define RELAY_HS_TAG_LEN 32u
+#define RELAY_HS_MAX (5u + SECNET_RELAY_ROOM_MAX + RELAY_HS_TAG_LEN)
 
 static void relay_register(secnet_context_t *ctx, secnet_relay_t *r) {
     r->prev = NULL;
@@ -85,6 +88,7 @@ void secnet_relay_config_init(secnet_relay_config_t *config) {
     config->bind_host = "0.0.0.0";
     config->port = 47900;
     config->max_pairs = SECNET_RELAY_MAX_PAIRS;
+    config->auth_secret = NULL;
 }
 
 secnet_status_t secnet_relay_start(secnet_context_t *ctx,
@@ -132,6 +136,18 @@ secnet_status_t secnet_relay_start(secnet_context_t *ctx,
         r->halves[i].sock = SECNET_INVALID_SOCKET;
         r->halves[i].state = SECNET_RELAY_HALF_EMPTY;
         r->halves[i].peer = -1;
+    }
+    if (config->auth_secret != NULL) {
+        size_t sl = strlen(config->auth_secret);
+        if (sl == 0 || sl > sizeof(r->auth_key)) {
+            free(r->halves);
+            secnet_sock_close(listener);
+            free(r);
+            return SECNET_ERR_INVALID_ARGUMENT;
+        }
+        memcpy(r->auth_key, config->auth_secret, sl);
+        r->auth_key_len = sl;
+        r->has_auth = 1;
     }
     r->magic = SECNET_RELAY_MAGIC;
     r->ctx = ctx;
@@ -202,17 +218,48 @@ static int half_read(struct secnet_relay_half *h) {
     return 1;
 }
 
-static int half_parse_handshake(struct secnet_relay_half *h) {
+static int half_parse_handshake(secnet_relay_t *r, struct secnet_relay_half *h) {
     size_t room_len;
+    int auth = 0;
 
     if (h->in_len - h->in_off < 5) {
         return 0;
     }
-    if (memcmp(h->inbuf + h->in_off, RELAY_HS_MAGIC, 4) != 0) {
+    if (memcmp(h->inbuf + h->in_off, RELAY_HS_AUTH_MAGIC, 4) == 0) {
+        auth = 1;
+    } else if (memcmp(h->inbuf + h->in_off, RELAY_HS_MAGIC, 4) != 0) {
         return -1;
     }
     room_len = h->inbuf[h->in_off + 4];
     if (room_len == 0 || room_len > SECNET_RELAY_ROOM_MAX) {
+        return -1;
+    }
+    if (auth) {
+        if (!r->has_auth) {
+            return -1;
+        }
+        if (h->in_len - h->in_off < 5 + room_len + RELAY_HS_TAG_LEN) {
+            return 0;
+        }
+        {
+            uint8_t expected[32];
+            if (secnet_hmac_sha256(r->auth_key, r->auth_key_len,
+                                   h->inbuf + h->in_off, 5 + room_len,
+                                   expected) != SECNET_OK) {
+                return -1;
+            }
+            if (memcmp(expected, h->inbuf + h->in_off + 5 + room_len,
+                       RELAY_HS_TAG_LEN) != 0) {
+                return -1;
+            }
+        }
+        memcpy(h->room, h->inbuf + h->in_off + 5, room_len);
+        h->room[room_len] = '\0';
+        h->room_len = room_len;
+        h->in_off += 5 + room_len + RELAY_HS_TAG_LEN;
+        return 1;
+    }
+    if (r->has_auth) {
         return -1;
     }
     if (h->in_len - h->in_off < 5 + room_len) {
@@ -303,7 +350,7 @@ secnet_status_t secnet_relay_poll(secnet_relay_t *r, uint32_t timeout_ms) {
                 if (rc == 0) {
                     continue;
                 }
-                rc = half_parse_handshake(h);
+                rc = half_parse_handshake(r, h);
                 if (rc < 0) {
                     half_close(h);
                     did_work = 1;
@@ -397,6 +444,51 @@ secnet_status_t secnet_relay_poll(secnet_relay_t *r, uint32_t timeout_ms) {
 
 void secnet_relay_stop(secnet_relay_t *r) {
     secnet_relay_destroy_internal(r);
+}
+
+secnet_status_t secnet_connection_connect_relay_auth(secnet_context_t *ctx,
+                                                     const secnet_endpoint_t *relay_endpoint,
+                                                     const char *room,
+                                                     const char *auth_secret,
+                                                     uint32_t timeout_ms,
+                                                     secnet_connection_t **out_conn) {
+    uint8_t hs[RELAY_HS_MAX];
+    size_t sent = 0;
+    size_t room_len;
+    size_t hs_len;
+    secnet_status_t st;
+
+    if (ctx == NULL || ctx->magic != SECNET_CONTEXT_MAGIC ||
+        relay_endpoint == NULL || room == NULL ||
+        room[0] == '\0' || auth_secret == NULL ||
+        auth_secret[0] == '\0' || out_conn == NULL) {
+        return SECNET_ERR_INVALID_ARGUMENT;
+    }
+    room_len = strlen(room);
+    if (room_len > SECNET_RELAY_ROOM_MAX) {
+        return SECNET_ERR_INVALID_ARGUMENT;
+    }
+    st = secnet_connect(ctx, relay_endpoint, timeout_ms, out_conn);
+    if (st != SECNET_OK) {
+        return st;
+    }
+    memcpy(hs, RELAY_HS_AUTH_MAGIC, 4);
+    hs[4] = (uint8_t)room_len;
+    memcpy(hs + 5, room, room_len);
+    if (secnet_hmac_sha256(auth_secret, strlen(auth_secret), hs, 5 + room_len,
+                           hs + 5 + room_len) != SECNET_OK) {
+        secnet_connection_close(*out_conn);
+        *out_conn = NULL;
+        return SECNET_ERR_INTERNAL;
+    }
+    hs_len = 5 + room_len + RELAY_HS_TAG_LEN;
+    st = secnet_connection_send(*out_conn, hs, hs_len, timeout_ms, &sent);
+    if (st != SECNET_OK) {
+        secnet_connection_close(*out_conn);
+        *out_conn = NULL;
+        return st;
+    }
+    return SECNET_OK;
 }
 
 secnet_status_t secnet_connection_connect_relay(secnet_context_t *ctx,

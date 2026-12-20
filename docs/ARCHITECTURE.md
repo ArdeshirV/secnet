@@ -1,6 +1,6 @@
 # Architecture
 
-## Current (0.1.1, unreleased)
+## Current (0.2.0, unreleased)
 - `include/secnet/secnet.h` — public C ABI, opaque handles only.
 - `src/internal/secnet_internal.h` — private structs for context, connection, listener, peer, session, transfer, file transfer, discovery, relay and lists.
 - `src/internal/secnet_frame.h`, `secnet_frame_internal.h` — frame header constants; `secnet_socket.h` — platform socket abstraction; `secnet_tls_internal.h` — TLS internal API.
