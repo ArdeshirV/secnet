@@ -198,3 +198,7 @@ Windows/macOS/mobile; network operations (none implemented); threads/concurrency
 - Main 13/13 PASS; ASan/UBSan 13/13 PASS; TSan 13/13 PASS; Release 13/13 PASS; Debug 13/13 PASS; TLS-off 6/6 PASS.
 - Install: pkg-config Version 0.1.1; shared lib exports 69 symbols; external consumer PASS.
 - Cross-builds: MinGW Windows x86_64 (TLS off) PASS; aarch64 Linux (TLS off) PASS.
+
+## T0-32 TLS-through-relay validation (2026-12-20)
+- relay_tls_tests: two connections paired via relay "tlsroom"; TLS 1.3 session established on both sides; framed messages exchanged both directions; client peer authenticated=1 with 64-hex fingerprint.
+- Main 14/14 PASS; ASan/UBSan 14/14 PASS; TLS-off 6/6 PASS.

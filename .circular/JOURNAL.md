@@ -205,3 +205,6 @@
 - Version 0.1.1 across header/CMake/pkg-config/docs; test_core uses SECNET_VERSION_STRING.
 - Full matrix green (13 tests main/ASan/TSan/Release/Debug; TLS-off 6/6; install+consumer; cross-builds).
 - Tag v0.1.1 pushed; GitHub source release published.
+
+## 2026-12-20 — TLS-over-relay end-to-end validation
+- Added test proving TLS 1.3 and framed data work through the opaque pairing relay (relay forwards ciphertext only).
