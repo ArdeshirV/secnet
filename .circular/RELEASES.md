@@ -28,3 +28,4 @@ All releases published as source only (no platform binaries). Every tag annotate
 | 0.2.20 | v0.2.20 | File-transfer terminal state hardening (failure marking, cancel semantics) |
 | 0.2.21 | v0.2.21 | Relay poll honors zero/bounded timeout under traffic |
 | 0.2.22 | v0.2.22 | Malformed discovery packet validation |
+| 0.2.23 | v0.2.23 | Discovery poll zero-timeout non-blocking; transfer callback reentrancy (destroy reject, cancel/pause honoured) |

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.23 — 2026-12-20
+- Poll contract: `secnet_discovery_poll(d, 0)` is non-blocking (previously forced a 1 ms wait); unified poll timeout semantics documented for context/relay/discovery.
+- Callback reentrancy: transfer destroy from a progress callback returns `SECNET_ERR_INVALID_STATE`; cancel/pause from a progress callback are honoured by in-flight send/recv; terminal cancel does not re-notify from callbacks.
+- New tests: poll_tests, reentrancy_tests (18 tests total).
+
 ## 0.2.22 — 2026-12-20
 - Negative-input validation: malformed discovery packets (garbage, truncated, wrong version, bad lengths, embedded NUL, self id) rejected; valid packet accepted.
 

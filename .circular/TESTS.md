@@ -331,3 +331,8 @@ Windows/macOS/mobile; network operations (none implemented); threads/concurrency
 ## T0-63 Discovery malformed packet handling (2026-12-20)
 - discovery_tests: 7 malformed packets rejected (no peers registered); valid SNPD packet accepted (peer "ember", port 5031).
 - Main 16/16; ASan discovery_tests PASS; TLS-off 7/7; MinGW PASS.
+
+## T0-64 Poll contract + callback reentrancy (2026-12-20)
+- poll_tests: context_poll(0) x1000 < 500 ms; discovery_poll(0) x2000 < 500 ms; raw SNPD datagram ingested with timeout 0; positive timeout ~50 ms returns >= 40 ms.
+- reentrancy_tests: progress callback cancels transfer and tries destroy; destroy -> INVALID_STATE, send returns SECNET_ERR_CANCELLED with sent 0, state CANCELLED, callback fired once, second cancel INVALID_STATE.
+- Main 18/18; ASan/UBSan 18/18; TSan 18/18; TLS-off 8/8 PASS.

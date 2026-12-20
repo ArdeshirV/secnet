@@ -22,7 +22,9 @@ static void notify_progress(secnet_transfer_t *transfer) {
         info.transferred = transfer->transferred;
         info.chunk_size = transfer->chunk_size;
         info.completed = (transfer->state == SECNET_XFER_COMPLETED);
+        transfer->in_callback++;
         transfer->progress_cb(transfer->progress_user_data, &info);
+        transfer->in_callback--;
     }
 }
 
@@ -195,6 +197,9 @@ secnet_status_t secnet_transfer_destroy(secnet_transfer_t *transfer) {
     if (transfer == NULL || transfer->magic != SECNET_TRANSFER_MAGIC) {
         return SECNET_ERR_INVALID_ARGUMENT;
     }
+    if (transfer->in_callback > 0) {
+        return SECNET_ERR_INVALID_STATE;
+    }
     secnet_transfer_unregister(transfer);
     transfer->magic = 0;
     free(transfer);
@@ -258,6 +263,14 @@ secnet_status_t secnet_transfer_send(secnet_transfer_t *transfer,
 
     transfer->state = SECNET_XFER_SENDING;
     notify_progress(transfer);
+    if (transfer->state == SECNET_XFER_CANCELLED) {
+        *out_sent = 0;
+        return SECNET_ERR_CANCELLED;
+    }
+    if (transfer->paused) {
+        *out_sent = 0;
+        return SECNET_ERR_AGAIN;
+    }
 
     st = send_chunk(conn, transfer->next_seq, data, len, timeout_ms);
     if (st != SECNET_OK) {
@@ -323,6 +336,14 @@ secnet_status_t secnet_transfer_recv(secnet_transfer_t *transfer,
 
     transfer->state = SECNET_XFER_RECEIVING;
     notify_progress(transfer);
+    if (transfer->state == SECNET_XFER_CANCELLED) {
+        *out_received = 0;
+        return SECNET_ERR_CANCELLED;
+    }
+    if (transfer->paused) {
+        *out_received = 0;
+        return SECNET_ERR_AGAIN;
+    }
 
     st = recv_chunk(conn, &seq, buf, cap, timeout_ms, &len);
     if (st != SECNET_OK) {
@@ -377,7 +398,9 @@ secnet_status_t secnet_transfer_cancel(secnet_transfer_t *transfer) {
         return SECNET_ERR_INVALID_STATE;
     }
     transfer->state = SECNET_XFER_CANCELLED;
-    notify_progress(transfer);
+    if (transfer->in_callback == 0) {
+        notify_progress(transfer);
+    }
     return SECNET_OK;
 }
 

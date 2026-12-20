@@ -2,16 +2,16 @@
   "project": "libsecnet",
   "repository": "ArdeshirV/secnet",
   "branch": "main",
-  "version": "0.2.20",
+  "version": "0.2.23",
   "abi_version": 2,
-  "latest_tag": "v0.2.20",
-  "last_commit": "0373f4c",
+  "latest_tag": "v0.2.23",
+  "last_commit": "see git log -1",
   "working_tree": "clean",
   "build_status": {
-    "linux_x86_64_main": "PASS (16/16)",
-    "linux_x86_64_asan_ubsan": "PASS (16/16)",
-    "linux_x86_64_tsan": "PASS (16/16)",
-    "linux_x86_64_tls_off": "PASS (7/7)",
+    "linux_x86_64_main": "PASS (18/18)",
+    "linux_x86_64_asan_ubsan": "PASS (18/18)",
+    "linux_x86_64_tsan": "PASS (18/18)",
+    "linux_x86_64_tls_off": "PASS (8/8)",
     "mingw_windows_x86_64_cross_tls_off": "BUILT (runtime NOT TESTED)",
     "linux_aarch64_cross_tls_off": "BUILT (runtime NOT TESTED)",
     "macos_android_ios": "NOT VERIFIED",
@@ -21,6 +21,12 @@
     "No second physical device for real two-device validation",
     "No native Windows/macOS/Android/iOS runtime hosts"
   ],
-  "deferred": ["STUN/ICE/TURN", "async file-transfer API", "IPv6 discovery", "independent security audit", "extended fuzzing"],
-  "next_action": "Continue Stage 2/3/8 review: relay/discovery malformed-packet negative tests or object lifetime edge cases; then prepare documentation/release-readiness review for 0.2.x; keep 1.0 blocked until platform/two-device validation."
+  "deferred": [
+    "STUN/ICE/TURN",
+    "async file-transfer API",
+    "IPv6 discovery",
+    "independent security audit",
+    "extended fuzzing"
+  ],
+  "next_action": "Stage D: relay handshake malformed-input negative tests (truncated/oversized SNRA tags, repeated handshake, unexpected frames) and callback reentrancy review for context_poll/connection callbacks."
 }

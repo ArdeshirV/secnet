@@ -139,6 +139,7 @@ struct secnet_transfer {
     uint32_t next_seq;
     uint32_t acked_seq;
     int paused;
+    int in_callback;
     secnet_transfer_progress_cb progress_cb;
     void *progress_user_data;
     struct secnet_transfer *prev;
