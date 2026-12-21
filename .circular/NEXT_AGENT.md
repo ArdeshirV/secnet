@@ -4,7 +4,7 @@
 - Repository: `ArdeshirV/secnet` (only this repo may be modified; BENC/Securitor read-only).
 - Location: `/home/asohishn/Documents/Projects/C-C++/Plain C++/secnet`
 - Branch: `main`; remote `origin` → `https://github.com/ArdeshirV/secnet.git`
-- Version: `0.3.2` (tag `v0.3.2`, ABI 2, 77 `SECNET_API` functions); the mission target is `v1.0.0`.
+- Version: `1.0.0` (v1.0.0 release pending Stage 8 tag; ABI 2, 77 `SECNET_API` functions); previous tag `v0.3.2`.
 - Baseline commit: `e167b04`.
 
 ## Completed (v1.0.0 mission)
@@ -15,9 +15,9 @@
 - Stage 4: IPv6/IPv4 discovery regression tests added (malformed IPv6 sweep, multi-peer dedupe, repeated start/stop cycles, invalid config); docs expanded.
 - Stage 5: 77 symbols declared==exported verified; external C shared/static/pkg-config and external C++ consumer pass; CI extended (pure-C hash, TSan, aarch64, Wine, API check).
 - Stage 6: bounded fuzz test (`tests/unit/test_fuzz_bounded.c`), libFuzzer harnesses (`tests/fuzz/`, `SECNET_BUILD_FUZZ`), CI fuzz job. Main/ASan/TSan 25/25, TLS-off 10/10, pure-C 10/10.
+- Stage 7: version 1.0.0, docs EN/FA/CHANGELOG/RELEASE_CHECKLIST/SECURITY/ABI updated for v1.0.0 (ABI 2 unchanged).
 
 ## Remaining stages
-- Stage 7 Priority J: docs (README EN/FA, API, architecture, protocol, lifecycle, publication security, platform matrix, limitations) and Circular records; release candidate.
 - Stage 8: v1.0.0 release after acceptance criteria and release-blocking defects resolved.
 
 ## Blocked / Deferred

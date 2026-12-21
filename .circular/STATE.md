@@ -1,15 +1,14 @@
 # State
-- Version: 0.3.2 (released 2026-12-21, annotated tag v0.3.2; ABI 2), working toward v1.0.0.
-- Repository: ArdeshirV/secnet, branch main; Stage 0 baseline commit e167b04; working tree has Stage 1 changes to commit.
-- Stage 1 COMPLETE: async META/FIN-stage failure handling, state invariants, one-step polls, partial-frame retention, pause/resume state restore, cancel in all non-terminal states, lost-final-ACK handling, publish-once guard; docs updated; 23 tests.
-- Stage 2 COMPLETE: Windows handle-based publication security (reparse/containment check, atomic no-overwrite rename), POSIX O_NOFOLLOW; Windows publication test passes under Wine (symlink attrs hidden under Wine); SECNET_HASH_USE_OPENSSL cross-build fix.
-- Stage 3 COMPLETE: 64-bit/overflow-safe receiver offset arithmetic, zero-length async transfer, max_size limits, >4 GiB sparse sender size check (`tests/unit/test_file_limits.c`).
-- Stage 4 COMPLETE: IPv6/IPv4 discovery regression coverage (malformed IPv6 sweep, multi-peer dedupe, repeated start/stop, invalid config); docs expanded.
-- Stage 5 COMPLETE: 77 symbols declared==exported verified, ABI 2 unchanged; external C (shared/static/pkg-config) + new external C++ consumer pass; CI extended.
-- Stage 6 COMPLETE: bounded deterministic fuzz test (25 tests), optional Clang libFuzzer harnesses + CI fuzz job; docs updated.
-- Stage 5 COMPLETE: 77 symbols declared==exported verified, ABI 2 unchanged; external C (shared/static/pkg-config) + new external C++ consumer pass; CI extended.
-- Stage 6 COMPLETE: bounded deterministic fuzz test (25 tests), optional Clang libFuzzer harnesses + CI fuzz job; docs updated.
-- Verified: Linux x86_64 main 25/25; ASan/UBSan 25/25; TSan 25/25; TLS-off 10/10; TLS-off pure-C hash 10/10; MinGW TLS-off cross-build + Wine publication test PASS; aarch64 TLS-off cross-build BUILT.
-- Next stages: 7 docs/RC; 8 v1.0.0 release.
-- Blockers: two physical devices; native Windows/macOS/Android/iOS runtime hosts.
+- Version: 1.0.0 (release candidate; annotated tag pending); ABI 2.
+- Repository: ArdeshirV/secnet, branch main. v1.0.0 mission Stages 0-7 complete:
+  - Stage 1 async META/FIN state machine + tests/docs.
+  - Stage 2 Windows handle-based publication security + Wine test.
+  - Stage 3 large-file/offset robustness + tests.
+  - Stage 4 IPv6/IPv4 discovery regression tests.
+  - Stage 5 API/ABI 77 symbols verified, external C/C++ consumers, CI.
+  - Stage 6 bounded fuzz test + libFuzzer harnesses + CI fuzz job.
+  - Stage 7 docs/version 1.0.0/RC.
+- Verified: Linux x86_64 main/ASan/UBSan/TSan 25/25; TLS-off 10/10; TLS-off pure-C hash 10/10; install + external C and C++ consumers; MinGW TLS-off cross-build + Wine publication test PASS; aarch64 TLS-off cross-build BUILT.
+- Next: Stage 8 — fresh-checkout verification, annotated v1.0.0 tag, push, GitHub release, verify.
+- Blockers: native Windows/macOS/Android/iOS runtime hosts; two physical devices.
 - Deferred: STUN/ICE/TURN, independent audit, long-running fuzzing.

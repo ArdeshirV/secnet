@@ -12,7 +12,7 @@ int main() {
     secnet_config_init(&cfg);
     assert(secnet_create(&cfg, &ctx) == SECNET_OK);
     assert(secnet_start(ctx) == SECNET_OK);
-    assert(std::strcmp(secnet_version(), "0.3.2") == 0);
+    assert(std::strcmp(secnet_version(), SECNET_VERSION_STRING) == 0);
     assert(secnet_abi_version() == 2);
 
     /* C++ type-safety / enum and struct usage across the C ABI. */

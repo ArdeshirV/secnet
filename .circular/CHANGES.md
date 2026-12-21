@@ -294,3 +294,6 @@
 
 ## Stage 6 — security, fuzzing and CI
 - `tests/unit/test_fuzz_bounded.c` deterministic fuzz tests; libFuzzer harnesses under `tests/fuzz/` with `SECNET_BUILD_FUZZ`; CI fuzz job; docs updated.
+
+## Stage 7 — documentation and release candidate
+- Version 1.0.0; README EN/FA, CHANGELOG, RELEASE_CHECKLIST, SECURITY, ABI_POLICY, API/PROTOCOL/PLATFORM/THREADING/VALIDATION docs updated; compatibility and limitation notes.

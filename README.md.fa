@@ -1,30 +1,36 @@
 # libsecnet — کتابخانه شبکه‌ای امن چندسکویی
 
-کتابخانه مستقل C11 برای شبکه‌سازی (وضعیت: **نسخه ۰٫۱٫۰، منتشرنشده**).
+کتابخانه مستقل C11 برای شبکه‌سازی (نسخه فعلی: **1.0.0**، نسخه ABI: 2).
 
 ## قابلیت‌های پیاده‌سازی‌شده
-- هدر عمومی C ABI: `include/secnet/secnet.h`؛ کتابخانه‌های ثابت و اشتراکی؛ خروجی بسته CMake با `find_package(secnet)` و هدف `secnet::secnet`.
+- هدر عمومی C ABI: `include/secnet/secnet.h` (۷۷ تابع `SECNET_API`)؛ کتابخانه‌های ثابت و اشتراکی؛ خروجی بسته CMake با `find_package(secnet)` / `secnet::secnet`؛ pkg-config.
 - چرخه حیات Context (ایجاد/تخریب/شروع/توقف)، رویدادها، اعتبارسنجی ورودی و رشته‌های خطا.
-- انتقال TCP غیرمسدودکننده (IPv4/IPv6) با I/O جزئی و مهلت زمانی؛ POSIX تأییدشده، لایه Winsock ویندوز کامپایل متقابل شده ولی در زمان اجرا آزمون نشده.
+- انتقال TCP غیرمسدودکننده (IPv4/IPv6) با I/O جزئی و مهلت زمانی؛ POSIX تأییدشده؛ لایه Winsock ویندوز کامپایل متقابل شده و کمکی‌های انتشار فایل ویندوزی زیر Wine آزمون شده‌اند (اجرای کامل شبکه ویندوز تأیید نشده).
 - کدک سرآیند بسته ۸ بایتی (نسخه + سقف سخت ۶۴ مگابایت) و ارسال/دریافت بسته‌ای روی TCP/TLS.
 - عملیات ناهمگام: `secnet_connection_send_async`، لغو، مهلت، صف کران‌دار/پس‌فشار، `secnet_context_poll`.
 - TLS 1.3 با OpenSSL 3.x: تأیید زنجیره/نام میزبان/IP، SNI، دست‌دادن و خاموشی غیرمسدودکننده، I/O همگام/ناهمگام/بسته‌ای؛ TLS متقابل اختیاری (گواهی کلاینت + `require_client_cert` سرور با CA) و استخراج/پین اثر انگشت SHA-256 (`secnet_connection_tls_peer_fingerprint`).
 - چرخه حیات Peer و Session (`src/core/peer.c`): دسته‌های مبهم، رجیستری، اتصال به Connection/TLS، انتقال حالت‌های establish/close.
 - موتور انتقال عمومی (`src/core/transfer.c`): پیام‌های بسته‌بندی‌شده DATA/ACK، تکه‌تکه کردن، بررسی ترتیب، callback پیشرفت، لغو/توقف/ادامه.
-- انتقال فایل (`src/core/file.c`): پروتکل META/RESUME/DATA/FIN/ERR، پوشه مقصد تعیین‌شده توسط فراخوان، اعتبارسنجی نام فایل (بدون جداکننده/کنترل/`.`/`..`)، عدم بازنویسی خاموش، فایل موقت `.part` و تغییر نام اتمی، ادامه از `.part` موجود، محدودیت اندازه و تکه.
-- کشف LAN (`src/core/discovery.c`): اعلان‌های IPv4 UDP Broadcast با پیام SNPD، رجیستری همتا با حذف تکراری/TTL/حداکثر تعداد، start/poll/announce/get_peers/stop. کشف احراز هویت نیست.
-- آمادگی رله (`src/core/relay.c`): رله جفت‌سازی اتاقی که فقط بایت‌های رمزگذاری‌شده را عبور می‌دهد؛ TLS سرتاسری می‌ماند. STUN/ICE/TURN به تعویق افتاده (`.circular/DECISIONS.md` D-001).
+- انتقال فایل (`src/core/file.c`): پروتکل META/RESUME/DATA/FIN/ERR، پوشه مقصد تعیین‌شده توسط فراخوان، اعتبارسنجی نام فایل (بدون جداکننده/کنترل/`.`/`..`)، عدم بازنویسی، فایل موقت `.part`، انتشار اتمی بدون بازنویسی (POSIX: `openat(O_NOFOLLOW)`/`linkat`؛ ویندوز: بررسی هندل‌محور reparse/containment و `SetFileInformationByHandle`)، ادامه از `.part` موجود، محاسبات اندازه/آفست ۶۴ بیتی ایمن در برابر سرریز، محدودیت اندازه و تکه.
+- انتقال ناهمگام فایل: `secnet_file_start_async`، `secnet_file_poll_async`، `secnet_file_pause_async`، `secnet_file_resume_async`، `secnet_file_async_state_of`؛ شامل پوشش خرابی/قطع در مراحل META و FIN، poll کران‌دار یک‌مرحله‌ای، pause/resume با حفظ حالت، cancel در همه حالت‌های غیرپایانی و عدم انتشار فایل تأییدنشده.
+- کشف LAN (`src/core/discovery.c`): اعلان‌های IPv4 UDP Broadcast و IPv6 دوپشته (loopback `::1`، multicast `ff02::1`)، انتخاب رابط multicast، حفظ شناسه zone برای آدرس‌های link-local، رجیستری همتا با حذف تکراری/TTL/حداکثر تعداد. کشف احراز هویت نیست.
+- رله (`src/core/relay.c`): رله جفت‌سازی اتاقی که فقط بایت‌های رمزگذاری‌شده را عبور می‌دهد؛ TLS سرتاسری می‌ماند؛ احراز هویت اختیاری HMAC-SHA256. STUN/ICE/TURN به تعویق افتاده (`.circular/DECISIONS.md` D-001).
+- ابزار خط فرمان `secnet`: version/interfaces/listen/connect/discover/relay.
 
 ## مستندات
-- `docs/ARCHITECTURE.md`، `docs/API_SPECIFICATION.md`، `docs/PLATFORM_SUPPORT.md`، `docs/THREADING.md`
-- مثال‌ها و مصرف‌کننده بیرونی: `examples/README.md`، `examples/consumer/`
+- `docs/ARCHITECTURE.md`، `docs/API_SPECIFICATION.md`، `docs/PROTOCOL.md`، `docs/CLI_REFERENCE.md`، `docs/PLATFORM_SUPPORT.md`، `docs/THREADING.md`، `docs/SECURITY_REVIEW.md`
+- مثال‌ها و مصرف‌کننده‌های بیرونی: `examples/README.md`، `examples/consumer/` (C)، `examples/consumer_cpp/` (C++)
 - سوابق پروژه: `.circular/` (فایل `NEXT_AGENT.md` برای تحویل به عامل بعدی)
 
-## هنوز پیاده‌سازی/تأیید نشده
-- شبکه واقعی LAN/اینترنت (فقط loopback آزمون شده).
-- STUN/ICE/TURN کامل (نیازمند وابستگی بیرونی؛ به تعویق افتاده).
-- ایمنی چندریسمانی (تک‌ریسمانی برای هر Context؛ `docs/THREADING.md`)، TSan، بنچمارک.
-- اجرای واقعی ویندوز (فقط کامپایل متقابل بدون TLS)، مک‌اواس، اندروید، iOS.
+## یادداشت سازگاری 1.0.0
+- نسخه ABI همان 2 است؛ ۷۷ تابع عمومی و چیدمان ساختارها/شماره‌ها نسبت به 0.3.2 تغییر نکرده‌اند و مهاجرت لازم نیست.
+- پروتکل META/RESUME/DATA/FIN/ERR تغییر نکرده است؛ گیرنده اکنون تطابق `name_len + 10 == payload_len` را برای META الزامی می‌کند و `.part` کهنه بزرگ‌تر از اندازه کل اعلام‌شده را رد می‌کند.
+
+## هنوز تأیید نشده / محدودیت‌ها
+- اجرای بومی ویندوز، مک‌اواس، اندروید و iOS (فقط کامپایل متقابل و آزمون انتشار فایل ویندوزی زیر Wine).
+- آزمون دو دستگاه فیزیکی مستقل در LAN واقعی.
+- بازبینی امنیتی مستقل؛ فازینگ بلندمدت (فقط sweep کران‌دار و harness اختیاری libFuzzer).
+- STUN/ICE/TURN کامل (به تعویق افتاده).
 
 APIهای همگام TCP/TLS/انتقال/فایل فراخوان را تا اتمام یا مهلت متوقف می‌کنند؛ عملیات ناهمگام فقط با `secnet_context_poll` پیشرفت می‌کنند.
 
@@ -36,12 +42,11 @@ cmake --build build
 ctest --test-dir build --output-on-failure
 ```
 
-ساخت با سنیتایزر:
+ساخت با سنیتایزر یا بدون TLS:
 
 ```sh
 cmake -S . -B build-asan -DSECNET_ENABLE_SANITIZERS=ON
-cmake --build build-asan
-ctest --test-dir build-asan --output-on-failure
+cmake -S . -B build-notls -DSECNET_WITH_TLS=OFF
 ```
 
 ## مجوز

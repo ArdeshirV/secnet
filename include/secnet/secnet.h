@@ -20,10 +20,10 @@ extern "C" {
 #  define SECNET_API
 #endif
 
-#define SECNET_VERSION_MAJOR 0
-#define SECNET_VERSION_MINOR 3
-#define SECNET_VERSION_PATCH 2
-#define SECNET_VERSION_STRING "0.3.2"
+#define SECNET_VERSION_MAJOR 1
+#define SECNET_VERSION_MINOR 0
+#define SECNET_VERSION_PATCH 0
+#define SECNET_VERSION_STRING "1.0.0"
 #define SECNET_ABI_VERSION 2u
 
 typedef enum secnet_status {

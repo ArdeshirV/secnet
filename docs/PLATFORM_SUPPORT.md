@@ -1,11 +1,11 @@
 # Platform Support
 
-Status of libsecnet 0.3.2+ (v1.0.0 work) per platform. No platform is claimed
+Status of libsecnet 1.0.0 per platform. No platform is claimed
 supported beyond the evidence recorded here.
 
 | Platform | Configured | Built | Tested | Functionally Verified | Notes |
 |---|---|---|---|---|---|
-| Linux x86_64 | YES | YES | YES | YES | Primary development platform. GCC 15.2.0, CMake 4.2.3, OpenSSL 3.5.5. CTest 23/23 (main, ASan/UBSan, TSan), TLS-off 9/9, TLS-off pure-C hash 9/9; install + C/C++ consumer verified. |
+| Linux x86_64 | YES | YES | YES | YES | Primary development platform. GCC 15.2.0, CMake 4.2.3, OpenSSL 3.5.5. CTest 25/25 (main, ASan/UBSan, TSan), TLS-off 10/10, TLS-off pure-C hash 10/10; install + C/C++ consumer verified. |
 | Linux aarch64 | YES (cross) | YES (cross, TLS off, pure-C hash) | NO | NOT VERIFIED | Cross-compiled with `aarch64-linux-gnu-gcc`; no runtime execution. Cross builds default `SECNET_HASH_USE_OPENSSL=OFF` so the host OpenSSL cannot leak into the target. |
 | Windows x86_64 (MinGW) | YES (cross) | YES (cross, TLS off) | YES (Wine, one test) | PARTIAL | Cross-compiled with `x86_64-w64-mingw32-gcc` via CMake toolchain; `ws2_32` linked on library targets. OpenSSL 3 for MinGW not available on build host, so TLS build is NOT VERIFIED. `secnet_file_win_publish_tests.exe` (Windows filesystem publication security) passes under Wine (`wine build-mingw/secnet_file_win_publish_tests.exe`); Wine hides symlink reparse attributes, so symlink/junction enforcement is conditionally skipped there and must be re-run on native Windows. No other Windows runtime execution. |
 | macOS | NO | NO | NO | NOT VERIFIED | POSIX socket layer made portable (`SO_NOSIGPIPE` / `MSG_NOSIGNAL` fallback), but not built or tested on macOS. |

@@ -263,3 +263,9 @@
 - Added optional Clang libFuzzer harnesses `tests/fuzz/fuzz_frame.c`, `tests/fuzz/fuzz_file_parse.c` behind `-DSECNET_BUILD_FUZZ=ON` (host Linux clang lacks compiler-rt, so not run locally; CI job added with 60 s bounded runs).
 - CI added fuzz job; SECURITY_REVIEW and API_SPECIFICATION document bounded vs long-running fuzzing and explicitly disclaim an independent audit.
 - Verified main/ASan/TSan 25/25, TLS-off 10/10, pure-C hash 10/10.
+
+## 2026-12-21 — v1.0.0 Stage 7 documentation and release candidate
+- Version bumped to 1.0.0 (header macros, CMake project, docs, CLI reports `secnet 1.0.0 (abi 2)`); ABI stays 2.
+- Docs rewritten/updated: README (EN/FA) with v1.0.0 scope, compatibility notes, limitations; CHANGELOG 1.0.0; RELEASE_CHECKLIST for 1.0.0; SECURITY.md current scope and honest limitations; ABI_POLICY, API_SPECIFICATION, PROTOCOL, PLATFORM_SUPPORT, THREADING, REAL_WORLD_VALIDATION, SECURITOR_INTEGRATION counts/wording aligned.
+- Verified full matrix at 1.0.0: Linux main/ASan/TSan 25/25, TLS-off 10/10, pure-C hash 10/10; install + external C (find_package, TLS transfer) and C++ consumer PASS; MinGW TLS-off cross-build + Wine publication test PASS.
+- Release decision: IMPLEMENTATION COMPLETE — VALIDATION INCOMPLETE (native non-Linux runtime and two-device LAN blocked; independent audit/STUN deferred).

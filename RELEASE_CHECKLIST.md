@@ -1,36 +1,28 @@
-# Release Checklist — libsecnet 0.3.2
+# Release Checklist — libsecnet 1.0.0
 
-Version: `0.3.2` (first public 0.1.x, unreleased line). ABI version: `1`.
+Version: `1.0.0`. ABI version: `2` (unchanged from 0.3.2).
 
-## Gate status (2026-12-20)
-- [x] Public API declarations match implementations: 69/69 `SECNET_API` functions implemented; shared libs export exactly 69 symbols.
-- [x] Header compiles as C11 and C++17 with warnings-as-errors.
-- [x] Version string consistent: `SECNET_VERSION_STRING`, CMake `project(VERSION)`, package version file, pkg-config, docs.
-- [x] Static + shared builds; Debug + Release builds (tests keep assertions via `-UNDEBUG`).
-- [x] TLS-on and TLS-off (`-DSECNET_WITH_TLS=OFF`) builds.
-- [x] ASan/UBSan 19/19 PASS; TSan 19/19 PASS; TLS-off 9/9 PASS.
-- [x] Install layout verified (headers, libs, CMake config/version/targets, pkg-config).
-- [x] External consumer built/run from installed prefix with `find_package(secnet CONFIG REQUIRED)` + `secnet::secnet`.
-- [x] Packaging metadata propagates OpenSSL (`INTERFACE_LINK_LIBRARIES`, pkg-config `Requires.private: openssl`, `Libs.private: -lssl -lcrypto`).
-- [x] Docs updated to implemented state: README (EN/FA), CHANGELOG, SECURITY, docs/{ARCHITECTURE, API_SPECIFICATION, ABI_POLICY, REQUIREMENTS, ROADMAP, PLATFORM_SUPPORT, THREADING, REAL_WORLD_VALIDATION, SECURITOR_INTEGRATION, SECURITY_REVIEW}.
-- [x] Security review completed with findings fixed/documented (docs/SECURITY_REVIEW.md); no known critical defects.
-- [x] Securitor integration verified read-only (adapter compiles + runs; B-002 stringop-truncation fixed; linkage guidance documented).
-- [x] Out-of-tree export of HEAD builds clean and passes 19/19.
-- [x] Static analysis: GCC -fanalyzer clean; clang-tidy no high-signal findings.
-- [x] `git diff --check` clean; no generated artifacts or secrets committed.
-- [x] Cross-builds MinGW Windows x86_64 and aarch64 Linux (TLS off) PASS.
-- [ ] Two independent physical devices runtime validation — NOT AVAILABLE on this host; reproducible procedure documented (docs/REAL_WORLD_VALIDATION.md). Treated as documented limitation for 0.3.2, not a blocker for an unreleased-line first tag.
-- [ ] Windows/macOS/Android/iOS runtime — NOT VERIFIED; documented honestly.
-- [ ] Real LAN/WAN, STUN/ICE/TURN — deferred; documented.
+## Gate status (2026-12-21)
+- [x] Public API declarations match implementations and exports: 77/77 `SECNET_API` functions; `nm -D` shows no missing/extra symbols.
+- [x] Header compiles as C11 and C++17 with warnings-as-errors; external C and C++ consumers pass.
+- [x] Version string consistent: `SECNET_VERSION_STRING`, CMake `project(VERSION)`, package version file, pkg-config, docs, `secnet version`.
+- [x] Static + shared builds; TLS-on, TLS-off, and TLS-off pure-C hash builds.
+- [x] Linux x86_64: CTest 25/25 (main, ASan/UBSan, TSan); TLS-off 10/10; pure-C hash 10/10.
+- [x] Install layout verified (headers, libs, CMake config/targets, pkg-config); external C consumer via `find_package`/`secnet::secnet`, direct shared and static link, pkg-config, and external C++ consumer.
+- [x] Async META/FIN failure handling, state invariants and resource ownership documented and tested (`file_async_failures_tests`).
+- [x] Windows publication security implemented with handle-based validation and atomic no-overwrite rename; `secnet_file_win_publish_tests.exe` passes under Wine (symlink reparse attributes hidden by Wine; native Windows runtime still required for full confirmation).
+- [x] Large-file/size arithmetic verified (overflow-safe offsets, zero-length file, >4 GiB sparse sender limit) (`file_limits_tests`).
+- [x] IPv4 and IPv6 discovery regression tests; hot-interface multicast verified in 0.3.1 on host Wi-Fi.
+- [x] Bounded fuzz test in CTest; optional Clang libFuzzer harnesses and CI job present.
+- [x] Cross-builds: MinGW Windows x86_64 TLS-off, aarch64 Linux TLS-off (pure-C hash) PASS.
+- [x] CI workflow covers Linux TLS-on/off/pure-C, ASan, TSan, C/C++ consumers, C/API checks, MinGW cross, Wine test, aarch64 cross, bounded fuzz.
+- [x] `git diff --check` clean; no generated binaries, secrets, or temporary files committed.
+- [ ] Native Windows/macOS/Android/iOS runtime validation — BLOCKED (no hosts); documented.
+- [ ] Two independent physical devices LAN validation — BLOCKED (hardware unavailable); procedure documented.
+- [ ] Independent security audit / long-running fuzzing — DEFERRED.
+- [ ] STUN/ICE/TURN — DEFERRED for 1.0.0 (D-001).
 
-## Decision
-All mandatory technical gates pass. Release 0.3.2 as an annotated tag with
-source only; publish no platform-specific binary artifacts (none built/verified
-for the release beyond the Linux test host).
-
-## Post-release / future triggers
-- Re-open STUN/ICE/TURN when Securitor needs direct Internet P2P (DECISIONS D-001).
-- Re-open non-blocking file transfer when UI responsiveness or large-transfer
-  cancellation requires it.
-- Re-open mobile lifecycle when Android/iOS integration begins.
-- Run two-device validation when a second host is available.
+## Release decision
+IMPLEMENTATION COMPLETE — VALIDATION INCOMPLETE: all 16 acceptance criteria for implementation
+are met with local evidence; production validation on non-Linux native platforms and
+two-device LAN remains external/blocked and is documented as such.

@@ -1,25 +1,32 @@
 # libsecnet — Cross-Platform Secure Networking Library
 
-Independent C11 networking library (current release: **0.3.2**).
+Independent C11 networking library (current release: **1.0.0**, ABI version 2).
 
 ## Current scope (implemented)
 - Public messaging helpers: `secnet_connection_send_message` / `secnet_connection_recv_message` (flag 0x10 frames).
-- Released 0.3.2 features: file SHA-256 integrity and pin, authenticated relay rooms, `secnet` CLI executable, pure-C SHA-256/HMAC fallback.
-- Public C ABI header: `include/secnet/secnet.h`; static and shared libraries; CMake package export (`find_package(secnet)` / `secnet::secnet`).
+- File SHA-256 integrity and optional pin, authenticated relay rooms, `secnet` CLI executable, pure-C SHA-256/HMAC fallback.
+- Public C ABI header: `include/secnet/secnet.h` (77 `SECNET_API` functions); static and shared libraries; CMake package export (`find_package(secnet)` / `secnet::secnet`); pkg-config.
 - Context create/destroy/start/stop lifecycle, events, argument validation, error strings.
-- Non-blocking TCP transport (IPv4/IPv6) with partial I/O and timeouts; POSIX verified, Windows Winsock layer present (cross-built, not runtime-tested).
+- Non-blocking TCP transport (IPv4/IPv6) with partial I/O and timeouts; POSIX verified, Windows Winsock layer cross-built and Windows publication helpers run under Wine (full Windows network runtime not verified).
 - Generic 8-byte frame header codec (version + 64 MiB hard payload limit) and framed send/recv over TCP/TLS.
 - Async operations: `secnet_connection_send_async`, cancel, deadlines, bounded queue/backpressure, `secnet_context_poll`.
 - TLS 1.3 via OpenSSL 3.x: chain/hostname/IP verification, SNI, non-blocking handshake/shutdown, TLS-aware sync/async/framed I/O; optional mutual TLS (client cert/key + server `require_client_cert` with CA trust) and SHA-256 fingerprint extraction/pinning (`secnet_connection_tls_peer_fingerprint`).
 - Peer and Session lifecycle (`src/core/peer.c`): opaque peer/session handles, registries, connection/TLS association, establish/close state transitions.
 - Generic transfer engine (`src/core/transfer.c`): framed DATA/ACK messages, chunking, sequence checks, progress callbacks, cancel/pause/resume.
-- File transfer (`src/core/file.c`): framed META/RESUME/DATA/FIN/ERR protocol, caller-provided destination directory, safe filename validation (no separators/control/`.`/`..`), no silent overwrite, `.part` temp file with atomic rename, optional resume from existing `.part`, max-size and chunk limits.
+- File transfer (`src/core/file.c`): framed META/RESUME/DATA/FIN/ERR protocol, caller-provided destination directory, safe filename validation (no separators/control/`.`/`..`), no silent overwrite, `.part` temp file with atomic no-overwrite publication (POSIX `openat(O_NOFOLLOW)`/`linkat`; Windows handle-based reparse/containment checks + `SetFileInformationByHandle` rename), optional resume from existing `.part`, 64-bit overflow-safe size/offset handling, max-size and chunk limits.
+- Async file transfer failure semantics: META-stage and FIN-stage interrupt/malformed/lost-ACK handling, bounded one-step polls, pause/resume preserving state, cancel in all non-terminal states, no unverified publication (see `docs/API_SPECIFICATION.md` and `docs/PROTOCOL.md`).
 - Async file transfer API: `secnet_file_start_async`, `secnet_file_poll_async`, `secnet_file_pause_async`, `secnet_file_resume_async`, `secnet_file_async_state_of` (non-blocking, reuse same protocol/integrity/resume/publication).
 - LAN discovery (`src/core/discovery.c`): IPv4 UDP broadcast + dual-stack IPv6 (loopback `::1`, link-local `ff02::1` multicast) SNPD announcements, peer registry with dedupe/TTL/max peers, start/poll/announce/get_peers/stop. Discovery is not authentication.
 - Relay readiness (`src/core/relay.c`): opaque room-pairing relay that forwards encrypted bytes only; TLS remains end-to-end. STUN/ICE/TURN deferred (see `.circular/DECISIONS.md` D-001).
 
 ## Documentation
-- `docs/PROTOCOL.md` (wire formats), `docs/CLI_REFERENCE.md`, `docs/TROUBLESHOOTING.md`
+- `docs/PROTOCOL.md` (wire formats), `docs/API_SPECIFICATION.md`, `docs/CLI_REFERENCE.md`, `docs/TROUBLESHOOTING.md`, `docs/PLATFORM_SUPPORT.md`, `docs/THREADING.md`, `docs/SECURITY_REVIEW.md`
+
+## v1.0.0 compatibility notes
+- ABI version remains 2; all 77 public functions and public struct layouts/enums are unchanged from 0.3.2. No source or binary migration is required for existing 0.3.x consumers.
+- Wire protocol META/RESUME/DATA/FIN/ERR is unchanged. Receivers now enforce `name_len + 10 == payload_len` for META and reject stale `.part` larger than the declared total.
+- STUN/ICE/TURN remains deferred for 1.0.0; LAN discovery and direct/relay transfers are the supported networking paths.
+- Validation limits: Linux x86_64 main/ASan/TSan 25/25 and TLS-off 10/10 are verified; Windows publication test runs under Wine; native Windows/macOS/Android/iOS runtime, two physical devices, and an independent security audit are not available on this host.
 
 ## Command-line tool
 Building the project produces `secnet` (also installed to `bin/`):

@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.0.0 — 2026-12-21
+- Async transfer state machine completed and hardened: one bounded step per poll, partial-frame retention across timeouts, cancel in all non-terminal states, pause/resume restoring the exact state (NEGOTIATING/ACTIVE/VERIFYING), malformed META rejection (`name_len + 10 == payload_len`), stale oversized `.part` cleanup, publish-once guard, lost/failed final ACK after verified publication no longer rolls back COMPLETED.
+- Windows file publication security: handle-based validation (`CreateFileW` + `FILE_FLAG_OPEN_REPARSE_POINT`, `GetFinalPathNameByHandleW` containment, reparse/non-regular rejection, atomic no-overwrite rename via `SetFileInformationByHandle(FileRenameInfo)`), shared by blocking and async receivers; POSIX directory open uses `O_NOFOLLOW`.
+- Large-file robustness: 64-bit overflow-safe offset/total arithmetic, zero-length async transfer, max-size limits, >4 GiB sparse sender check.
+- Discovery: IPv6 malformed-packet sweep, multi-peer dedupe, repeated start/stop regression coverage.
+- API/ABI: 77 `SECNET_API` functions unchanged, ABI version 2; external C (shared/static/pkg-config) and new external C++ consumer verified.
+- Security/CI: bounded deterministic fuzz test, optional Clang libFuzzer harnesses, extended CI (pure-C hash, TSan, aarch64 cross, Windows+Wine publication test, API check).
+- Build fix: `SECNET_HASH_USE_OPENSSL` option (default OFF when cross-compiling) prevents host OpenSSL include leak in cross builds.
+- Documentation: async lifecycle/invariants/failure semantics, size/offset contract, Windows publication security, platform status; STUN/ICE/TURN remains deferred.
+
 ## 0.3.2 — 2026-12-21
 - Added async interrupted-transfer + resume test (`file_async_resume_tests`): cancel at 256 KiB, `.part` preserved, fresh async transfer resumes and completes byte-equal with SHA-256.
 
