@@ -10,9 +10,9 @@
 ## Completed (v1.0.0 mission)
 - Stage 0: baseline verified (clean tree, origin/main synced, main 22/22, ASan 22/22, TSan 22/22, TLS-off 9/9).
 - Stage 1: async transfer state machine completed and hardened (`src/core/file_async.c`), new `tests/unit/test_file_async_failures.c`; docs (API_SPECIFICATION, PROTOCOL) updated. Main 23/23, ASan 23/23, TSan 23/23, TLS-off 9/9.
+- Stage 2: Windows handle-based file publication (reparse/containment, atomic no-overwrite rename), POSIX O_NOFOLLOW, `tests/unit/test_file_win_publish.c` passing under Wine; `SECNET_HASH_USE_OPENSSL` option (OFF for cross builds).
 
 ## Remaining stages
-- Stage 2 Priority B: Windows filesystem publication security (handle-based validation, reparse point/junction rejection, no-overwrite atomic publish, containment; native Windows tests if possible; MinGW cross-build is compile-only).
 - Stage 3 Priority C: large-file/offset arithmetic audit (empty file, >4 GiB arithmetic checks, bounded memory, backpressure, short reads/writes, EINTR).
 - Stage 4 Priority D: IPv6/IPv4 discovery regression (multiple interfaces, interface disappearance, scope IDs, repeated discovery, duplicate announcements).
 - Stage 5 Priority E/G: cross-platform matrix, API/ABI inventory, external C/C++ consumers, packaging.

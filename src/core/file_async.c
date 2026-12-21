@@ -578,11 +578,7 @@ static void async_remove_part(secnet_file_transfer_t *ft) {
     if (a->part_name[0] == '\0') {
         return;
     }
-#ifndef _WIN32
     secnet_file_remove_part_file(ft->path, a->part_name);
-#else
-    (void)remove(a->temp);
-#endif
 }
 
 static secnet_status_t receiver_fail(secnet_file_transfer_t *ft,
@@ -654,7 +650,6 @@ static secnet_status_t receiver_step(secnet_file_transfer_t *ft,
             return SECNET_ERR_NOMEM;
         }
         snprintf(a->part_name, sizeof(a->part_name), "%s.part", ft->name);
-#ifndef _WIN32
         {
             secnet_status_t dst = secnet_file_dest_absent(ft->path, ft->name);
             uint64_t offset = 0;
@@ -674,39 +669,6 @@ static secnet_status_t receiver_step(secnet_file_transfer_t *ft,
             }
             ft->transferred = offset;
         }
-#else
-        {
-            size_t tl = strlen(a->temp);
-            char *with_ext = (char *)malloc(tl + 6);
-            struct stat stbuf;
-            if (with_ext == NULL) {
-                return SECNET_ERR_NOMEM;
-            }
-            memcpy(with_ext, a->temp, tl);
-            memcpy(with_ext + tl, ".part", 6);
-            free(a->temp);
-            a->temp = with_ext;
-            if (secnet_file_path_exists(a->dest)) {
-                return receiver_fail(ft, SECNET_ERR_EXISTS, 1);
-            }
-            if (secnet_file_path_exists(a->temp)) {
-                if (stat(a->temp, &stbuf) != 0 || stbuf.st_size < 0) {
-                    return receiver_fail(ft, SECNET_ERR_IO, 1);
-                }
-                ft->transferred = (uint64_t)stbuf.st_size;
-                if (ft->transferred > ft->total_size) {
-                    return receiver_fail(ft, SECNET_ERR_INVALID_STATE, 1);
-                }
-                a->ofp = fopen(a->temp, "r+b");
-                a->resuming = 1;
-            } else {
-                a->ofp = fopen(a->temp, "wb");
-            }
-            if (a->ofp == NULL) {
-                return receiver_fail(ft, SECNET_ERR_IO, 1);
-            }
-        }
-#endif
         if (a->resuming && ft->transferred > 0) {
             if (xf_seek(a->ofp, (long long)ft->transferred, SEEK_SET) != 0) {
                 return receiver_fail(ft, SECNET_ERR_IO, 1);
@@ -856,7 +818,6 @@ static secnet_status_t receiver_step(secnet_file_transfer_t *ft,
             return receiver_fail(ft, SECNET_ERR_INTEGRITY, 1);
         }
         memcpy(ft->sha256, a->fin_hex, sizeof(ft->sha256));
-#ifndef _WIN32
         {
             secnet_status_t pst = secnet_file_publish_part_file(ft->path,
                                                                 a->part_name,
@@ -866,14 +827,6 @@ static secnet_status_t receiver_step(secnet_file_transfer_t *ft,
                 return receiver_fail(ft, pst, 1);
             }
         }
-#else
-        if (secnet_file_path_exists(a->dest)) {
-            return receiver_fail(ft, SECNET_ERR_EXISTS, 1);
-        }
-        if (rename(a->temp, a->dest) != 0) {
-            return receiver_fail(ft, SECNET_ERR_IO, 1);
-        }
-#endif
         {
             uint8_t fin[8];
             secnet_file_put_u64(fin, ft->total_size);

@@ -237,3 +237,10 @@
 - Added tests/unit/test_file_async_failures.c (META: close-before-META, partial META, malformed META, existing dest, stale oversized .part, cancel/pause during negotiation; FIN: hash mismatch, partial FIN, lost final ACK). 23 tests.
 - Added async lifecycle/invariants/failure docs to docs/API_SPECIFICATION.md and docs/PROTOCOL.md.
 - Verified main 23/23, ASan/UBSan 23/23, TSan 23/23, TLS-off 9/9.
+
+## 2026-12-21 — v1.0.0 Stage 2 Windows filesystem publication security
+- Replaced Windows check-then-rename/fopen path with handle-based helpers in file.c shared by blocking and async receivers: `CreateFileW` + `FILE_FLAG_OPEN_REPARSE_POINT`, `GetFinalPathNameByHandleW` containment check, reparse-point and non-regular rejection, UTF-8→UTF-16 conversion, atomic no-overwrite publish via `SetFileInformationByHandle(FileRenameInfo, ReplaceIfExists=FALSE)`, cleanup via `FileDispositionInfo`.
+- PATH hardening: POSIX `secnet_file_open_dir_fd` now uses `O_NOFOLLOW`; PUBLISH failures clean up `.part` without hiding the original error; stale oversized `.part` removed in blocking path too.
+- New tests/unit/test_file_win_publish.c (existing dest no overwrite, resume offset, directory destination, junction/symlink rejection, cleanup) — runs under Wine (`wine build-mingw/secnet_file_win_publish_tests.exe`: PASS; Wine hides symlink reparse attrs so those checks are conditional).
+- CMake: new `SECNET_HASH_USE_OPENSSL` option (default OFF when cross-compiling) fixes a real cross-compile defect where Linux aarch64 TLS-off builds pulled host `/usr/include` OpenSSL.
+- Verified: main/ASan/TSan 23/23, TLS-off 9/9, TLS-off pure-C hash 9/9, MinGW TLS-off cross-build + Wine publication test PASS, aarch64 TLS-off cross-build BUILT.

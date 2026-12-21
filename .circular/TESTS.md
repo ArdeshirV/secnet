@@ -376,3 +376,7 @@ Windows/macOS/mobile; network operations (none implemented); threads/concurrency
 
 ## T0-73 v1.0.0 Stage 1 async failure tests (2026-12-21)
 - `file_async_failures_tests` (23rd test): META-stage (close before META, partial META, malformed META, destination exists, stale oversized `.part`, cancel/pause during negotiation) and FIN-stage (SHA-256 mismatch removed `.part`/no publish, partial FIN retained `.part`, lost final ACK completes after verified publish). Main 23/23, ASan/UBSan 23/23, TSan 23/23, TLS-off 9/9 PASS.
+
+## T0-74 v1.0.0 Stage 2 Windows publication security (2026-12-21)
+- `secnet_file_win_publish_tests.exe` (MinGW x86_64, TLS off): existing destination refuses overwrite (`SECNET_ERR_EXISTS`), resume offset, directory destination refused, junction rejected, symlink `.part` rejected (conditional on reparse attributes exposed), cleanup via FileDispositionInfo. Result: PASS under Wine (symlink attr checks skipped by Wine); native Windows runtime still BLOCKED.
+- Linux main/ASan/TSan 23/23, TLS-off 9/9, TLS-off pure-C hash (`-DSECNET_HASH_USE_OPENSSL=OFF`) 9/9; aarch64 TLS-off cross-build BUILT.

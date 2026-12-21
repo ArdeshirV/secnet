@@ -12,6 +12,11 @@
 #ifndef _WIN32
 #include <fcntl.h>
 #include <unistd.h>
+#else
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
+#include <fcntl.h>
+#include <io.h>
 #endif
 
 #ifdef _WIN32
@@ -111,7 +116,7 @@ static const char *path_basename(const char *path) {
 
 #ifndef _WIN32
 int secnet_file_open_dir_fd(const char *dir) {
-    int fd = open(dir, O_RDONLY | O_DIRECTORY | O_CLOEXEC);
+    int fd = open(dir, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
     struct stat stbuf;
     if (fd < 0) {
         return -1;
@@ -205,14 +210,385 @@ void secnet_file_remove_part_file(const char *dir, const char *part) {
         close(dirfd);
     }
 }
+#else
+/* ---- Windows: handle-based validation helpers ---- */
+
+static wchar_t *win_utf8_to_wide(const char *s) {
+    int n;
+    wchar_t *out;
+    if (s == NULL) {
+        return NULL;
+    }
+    n = MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, s, -1, NULL, 0);
+    if (n <= 0) {
+        return NULL;
+    }
+    out = (wchar_t *)malloc((size_t)n * sizeof(wchar_t));
+    if (out == NULL) {
+        return NULL;
+    }
+    if (MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, s, -1, out, n) <= 0) {
+        free(out);
+        return NULL;
+    }
+    return out;
+}
+
+static wchar_t *win_join_wide(const char *dir, const char *name) {
+    wchar_t *wd = win_utf8_to_wide(dir);
+    wchar_t *wn = win_utf8_to_wide(name);
+    wchar_t *out;
+    size_t dl, nl, need_sep;
+    if (wd == NULL || wn == NULL) {
+        free(wd);
+        free(wn);
+        return NULL;
+    }
+    dl = wcslen(wd);
+    nl = wcslen(wn);
+    need_sep = (dl > 0 && wd[dl - 1] != L'\\' && wd[dl - 1] != L'/') ? 1 : 0;
+    out = (wchar_t *)malloc((dl + need_sep + nl + 1) * sizeof(wchar_t));
+    if (out == NULL) {
+        free(wd);
+        free(wn);
+        return NULL;
+    }
+    memcpy(out, wd, dl * sizeof(wchar_t));
+    if (need_sep) {
+        out[dl] = L'\\';
+    }
+    memcpy(out + dl + need_sep, wn, (nl + 1) * sizeof(wchar_t));
+    free(wd);
+    free(wn);
+    return out;
+}
+
+/* Opens the destination directory without following a reparse point. */
+static HANDLE win_open_dir(const char *dir) {
+    wchar_t *wd = win_utf8_to_wide(dir);
+    HANDLE h;
+    BY_HANDLE_FILE_INFORMATION info;
+    if (wd == NULL) {
+        return INVALID_HANDLE_VALUE;
+    }
+    h = CreateFileW(wd, FILE_READ_ATTRIBUTES | SYNCHRONIZE,
+                    FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
+                    NULL, OPEN_EXISTING,
+                    FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OPEN_REPARSE_POINT,
+                    NULL);
+    free(wd);
+    if (h == INVALID_HANDLE_VALUE) {
+        return h;
+    }
+    if (!GetFileInformationByHandle(h, &info) ||
+        (info.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) == 0 ||
+        (info.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT) != 0) {
+        CloseHandle(h);
+        return INVALID_HANDLE_VALUE;
+    }
+    return h;
+}
+
+/* Returns malloc'd final normalized path of handle, or NULL. */
+static wchar_t *win_final_path(HANDLE h) {
+    DWORD cap = GetFinalPathNameByHandleW(h, NULL, 0, FILE_NAME_NORMALIZED);
+    wchar_t *buf;
+    DWORD n;
+    if (cap == 0) {
+        return NULL;
+    }
+    buf = (wchar_t *)malloc((size_t)(cap + 1) * sizeof(wchar_t));
+    if (buf == NULL) {
+        return NULL;
+    }
+    n = GetFinalPathNameByHandleW(h, buf, cap + 1, FILE_NAME_NORMALIZED);
+    if (n == 0 || n > cap) {
+        free(buf);
+        return NULL;
+    }
+    return buf;
+}
+
+/* Checks that file handle's final path has dir final path as its parent. */
+static int win_handle_contained(HANDLE fh, const wchar_t *dir_final) {
+    wchar_t *fp = win_final_path(fh);
+    size_t dl;
+    int ok = 0;
+    if (fp == NULL || dir_final == NULL) {
+        free(fp);
+        return 0;
+    }
+    dl = wcslen(dir_final);
+    while (dl > 1 && (dir_final[dl - 1] == L'\\' || dir_final[dl - 1] == L'/')) {
+        dl--;
+    }
+    if (_wcsnicmp(fp, dir_final, dl) == 0 &&
+        (fp[dl] == L'\\' || fp[dl] == L'/')) {
+        const wchar_t *rest = fp + dl + 1;
+        ok = (rest[0] != L'\0' && wcschr(rest, L'\\') == NULL &&
+              wcschr(rest, L'/') == NULL);
+    }
+    free(fp);
+    return ok;
+}
+
+static int win_is_regular_handle(HANDLE h, uint64_t *size_out,
+                                 BY_HANDLE_FILE_INFORMATION *out_info) {
+    BY_HANDLE_FILE_INFORMATION info;
+    if (!GetFileInformationByHandle(h, &info)) {
+        return 0;
+    }
+    if ((info.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) != 0 ||
+        (info.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT) != 0) {
+        return 0;
+    }
+    if (size_out != NULL) {
+        *size_out = ((uint64_t)info.nFileSizeHigh << 32) | (uint64_t)info.nFileSizeLow;
+    }
+    if (out_info != NULL) {
+        *out_info = info;
+    }
+    return 1;
+}
+
+secnet_status_t secnet_file_dest_absent(const char *dir, const char *name) {
+    HANDLE dh;
+    HANDLE fh;
+    wchar_t *path;
+    secnet_status_t st;
+
+    dh = win_open_dir(dir);
+    if (dh == INVALID_HANDLE_VALUE) {
+        return SECNET_ERR_INVALID_ARGUMENT;
+    }
+    path = win_join_wide(dir, name);
+    if (path == NULL) {
+        CloseHandle(dh);
+        return SECNET_ERR_NOMEM;
+    }
+    fh = CreateFileW(path, FILE_READ_ATTRIBUTES,
+                     FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
+                     NULL, OPEN_EXISTING,
+                     FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OPEN_REPARSE_POINT,
+                     NULL);
+    free(path);
+    CloseHandle(dh);
+    if (fh != INVALID_HANDLE_VALUE) {
+        CloseHandle(fh);
+        return SECNET_ERR_EXISTS;
+    }
+    {
+        DWORD err = GetLastError();
+        if (err == ERROR_FILE_NOT_FOUND || err == ERROR_PATH_NOT_FOUND) {
+            st = SECNET_OK;
+        } else {
+            st = SECNET_ERR_IO;
+        }
+    }
+    return st;
+}
+
+FILE *secnet_file_open_part_file(const char *dir, const char *part,
+                                 int *out_resuming, uint64_t *out_offset) {
+    HANDLE dh;
+    HANDLE fh;
+    wchar_t *path;
+    wchar_t *dir_final;
+    uint64_t size = 0;
+    int fd;
+    FILE *fp;
+
+    dh = win_open_dir(dir);
+    if (dh == INVALID_HANDLE_VALUE) {
+        return NULL;
+    }
+    dir_final = win_final_path(dh);
+    CloseHandle(dh);
+    if (dir_final == NULL) {
+        return NULL;
+    }
+    path = win_join_wide(dir, part);
+    if (path == NULL) {
+        free(dir_final);
+        return NULL;
+    }
+    fh = CreateFileW(path, GENERIC_READ | GENERIC_WRITE, FILE_SHARE_READ,
+                     NULL, OPEN_ALWAYS,
+                     FILE_ATTRIBUTE_NORMAL | FILE_FLAG_OPEN_REPARSE_POINT,
+                     NULL);
+    free(path);
+    if (fh == INVALID_HANDLE_VALUE) {
+        free(dir_final);
+        return NULL;
+    }
+    if (!win_is_regular_handle(fh, &size, NULL) ||
+        !win_handle_contained(fh, dir_final)) {
+        CloseHandle(fh);
+        free(dir_final);
+        return NULL;
+    }
+    free(dir_final);
+    fd = _open_osfhandle((intptr_t)fh, _O_RDWR | _O_BINARY);
+    if (fd < 0) {
+        CloseHandle(fh);
+        return NULL;
+    }
+    fp = _fdopen(fd, "r+b");
+    if (fp == NULL) {
+        _close(fd);
+        return NULL;
+    }
+    if (out_resuming != NULL) {
+        *out_resuming = size > 0;
+    }
+    if (out_offset != NULL) {
+        *out_offset = size;
+    }
+    return fp;
+}
+
+secnet_status_t secnet_file_publish_part_file(const char *dir, const char *part,
+                                              const char *name) {
+    HANDLE dh;
+    HANDLE fh;
+    wchar_t *part_path;
+    wchar_t *dest_path;
+    wchar_t *dir_final;
+    FILE_RENAME_INFO *ri = NULL;
+    size_t dest_len;
+    size_t ri_size;
+    secnet_status_t st = SECNET_ERR_IO;
+
+    dh = win_open_dir(dir);
+    if (dh == INVALID_HANDLE_VALUE) {
+        return SECNET_ERR_IO;
+    }
+    dir_final = win_final_path(dh);
+    CloseHandle(dh);
+    if (dir_final == NULL) {
+        return SECNET_ERR_IO;
+    }
+    part_path = win_join_wide(dir, part);
+    dest_path = win_join_wide(dir, name);
+    if (part_path == NULL || dest_path == NULL) {
+        free(part_path);
+        free(dest_path);
+        free(dir_final);
+        return SECNET_ERR_NOMEM;
+    }
+    fh = CreateFileW(part_path, DELETE | SYNCHRONIZE | FILE_READ_ATTRIBUTES,
+                     FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
+                     NULL, OPEN_EXISTING,
+                     FILE_ATTRIBUTE_NORMAL | FILE_FLAG_OPEN_REPARSE_POINT,
+                     NULL);
+    free(part_path);
+    if (fh == INVALID_HANDLE_VALUE) {
+        st = SECNET_ERR_IO;
+        goto out;
+    }
+    if (!win_is_regular_handle(fh, NULL, NULL) ||
+        !win_handle_contained(fh, dir_final)) {
+        st = SECNET_ERR_IO;
+        goto out;
+    }
+    dest_len = wcslen(dest_path);
+    ri_size = sizeof(FILE_RENAME_INFO) + (dest_len + 1) * sizeof(wchar_t);
+    ri = (FILE_RENAME_INFO *)calloc(1, ri_size);
+    if (ri == NULL) {
+        st = SECNET_ERR_NOMEM;
+        goto out;
+    }
+    ri->ReplaceIfExists = FALSE;
+    ri->RootDirectory = NULL;
+    ri->FileNameLength = (DWORD)(dest_len * sizeof(wchar_t));
+    memcpy(ri->FileName, dest_path, (dest_len + 1) * sizeof(wchar_t));
+    if (!SetFileInformationByHandle(fh, FileRenameInfo, ri, (DWORD)ri_size)) {
+        DWORD err = GetLastError();
+        if (err == ERROR_ALREADY_EXISTS || err == ERROR_FILE_EXISTS ||
+            err == ERROR_ACCESS_DENIED) {
+            st = SECNET_ERR_EXISTS;
+        } else {
+            st = SECNET_ERR_IO;
+        }
+        goto out;
+    }
+    st = SECNET_OK;
+out:
+    if (fh != INVALID_HANDLE_VALUE) {
+        CloseHandle(fh);
+    }
+    free(ri);
+    free(dest_path);
+    free(dir_final);
+    return st;
+}
+
+void secnet_file_remove_part_file(const char *dir, const char *part) {
+    HANDLE dh;
+    HANDLE fh;
+    wchar_t *path;
+    wchar_t *dir_final;
+
+    dh = win_open_dir(dir);
+    if (dh == INVALID_HANDLE_VALUE) {
+        return;
+    }
+    dir_final = win_final_path(dh);
+    CloseHandle(dh);
+    if (dir_final == NULL) {
+        return;
+    }
+    path = win_join_wide(dir, part);
+    if (path == NULL) {
+        free(dir_final);
+        return;
+    }
+    fh = CreateFileW(path, DELETE | FILE_READ_ATTRIBUTES,
+                     FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
+                     NULL, OPEN_EXISTING,
+                     FILE_ATTRIBUTE_NORMAL | FILE_FLAG_OPEN_REPARSE_POINT,
+                     NULL);
+    free(path);
+    if (fh != INVALID_HANDLE_VALUE) {
+        if (win_is_regular_handle(fh, NULL, NULL) &&
+            win_handle_contained(fh, dir_final)) {
+            FILE_DISPOSITION_INFO di;
+            di.DeleteFile = TRUE;
+            (void)SetFileInformationByHandle(fh, FileDispositionInfo, &di,
+                                             sizeof(di));
+        }
+        CloseHandle(fh);
+    }
+    free(dir_final);
+}
 #endif
 
 int secnet_file_path_is_dir(const char *path) {
+#ifndef _WIN32
     struct stat st;
     if (path == NULL || stat(path, &st) != 0) {
         return 0;
     }
     return S_ISDIR(st.st_mode);
+#else
+    HANDLE h;
+    BY_HANDLE_FILE_INFORMATION info;
+    int ok = 0;
+    if (path == NULL) {
+        return 0;
+    }
+    h = win_open_dir(path);
+    if (h == INVALID_HANDLE_VALUE) {
+        return 0;
+    }
+    if (GetFileInformationByHandle(h, &info) &&
+        (info.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) != 0 &&
+        (info.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT) == 0) {
+        ok = 1;
+    }
+    CloseHandle(h);
+    return ok;
+#endif
 }
 
 #ifdef _WIN32
@@ -543,7 +919,6 @@ static secnet_status_t receiver_run(secnet_file_transfer_t *ft) {
         return SECNET_ERR_NOMEM;
     }
     snprintf(part_name, sizeof(part_name), "%s.part", ft->name);
-#ifndef _WIN32
     {
         secnet_status_t dst = secnet_file_dest_absent(ft->path, ft->name);
         if (dst != SECNET_OK) {
@@ -561,59 +936,13 @@ static secnet_status_t receiver_run(secnet_file_transfer_t *ft) {
         }
         if (offset > total_size) {
             fclose(fp);
+            secnet_file_remove_part_file(ft->path, part_name);
             secnet_file_send_error(conn, SECNET_ERR_INVALID_STATE, ft->timeout_ms);
             free(dest);
             free(temp);
             return SECNET_ERR_INVALID_STATE;
         }
     }
-#else
-    {
-        size_t tl = strlen(temp);
-        char *with_ext = (char *)malloc(tl + 6);
-        if (with_ext == NULL) {
-            free(dest);
-            free(temp);
-            return SECNET_ERR_NOMEM;
-        }
-        memcpy(with_ext, temp, tl);
-        memcpy(with_ext + tl, ".part", 6);
-        free(temp);
-        temp = with_ext;
-    }
-    if (secnet_file_path_exists(dest)) {
-        secnet_file_send_error(conn, SECNET_ERR_EXISTS, ft->timeout_ms);
-        free(dest);
-        free(temp);
-        return SECNET_ERR_EXISTS;
-    }
-    if (secnet_file_path_exists(temp)) {
-        struct stat stbuf;
-        if (stat(temp, &stbuf) != 0 || stbuf.st_size < 0) {
-            secnet_file_send_error(conn, SECNET_ERR_IO, ft->timeout_ms);
-            free(dest);
-            free(temp);
-            return SECNET_ERR_IO;
-        }
-        offset = (uint64_t)stbuf.st_size;
-        if (offset > total_size) {
-            secnet_file_send_error(conn, SECNET_ERR_INVALID_STATE, ft->timeout_ms);
-            free(dest);
-            free(temp);
-            return SECNET_ERR_INVALID_STATE;
-        }
-        fp = fopen(temp, "r+b");
-        resuming = 1;
-    } else {
-        fp = fopen(temp, "wb");
-    }
-    if (fp == NULL) {
-        secnet_file_send_error(conn, SECNET_ERR_IO, ft->timeout_ms);
-        free(dest);
-        free(temp);
-        return SECNET_ERR_IO;
-    }
-#endif
     if (resuming) {
         if (secnet_fseek(fp, (long long)offset, SEEK_SET) != 0) {
             fclose(fp);
@@ -758,11 +1087,7 @@ static secnet_status_t receiver_run(secnet_file_transfer_t *ft) {
                  strcmp(fin_hex, ft->expected_sha256) != 0)) {
                 secnet_file_send_error(conn, SECNET_ERR_INTEGRITY, ft->timeout_ms);
                 fclose(fp);
-#ifndef _WIN32
                 secnet_file_remove_part_file(ft->path, part_name); /* corrupt .part must not be resumed */
-#else
-                (void)remove(temp);
-#endif
                 free(frame_buf);
                 free(dest);
                 free(temp);
@@ -837,30 +1162,16 @@ static secnet_status_t receiver_run(secnet_file_transfer_t *ft) {
         return SECNET_ERR_IO;
     }
     fclose(fp);
-#ifndef _WIN32
     {
         secnet_status_t pst = secnet_file_publish_part_file(ft->path, part_name, ft->name);
         if (pst != SECNET_OK) {
+            secnet_file_remove_part_file(ft->path, part_name);
             secnet_file_send_error(conn, pst, ft->timeout_ms);
             free(dest);
             free(temp);
             return pst;
         }
     }
-#else
-    if (secnet_file_path_exists(dest)) {
-        secnet_file_send_error(conn, SECNET_ERR_EXISTS, ft->timeout_ms);
-        free(dest);
-        free(temp);
-        return SECNET_ERR_EXISTS;
-    }
-    if (rename(temp, dest) != 0) {
-        secnet_file_send_error(conn, SECNET_ERR_IO, ft->timeout_ms);
-        free(dest);
-        free(temp);
-        return SECNET_ERR_IO;
-    }
-#endif
     free(temp);
     free(dest);
 

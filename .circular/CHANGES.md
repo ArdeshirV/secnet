@@ -273,3 +273,9 @@
 - `tests/unit/test_file_async_failures.c`: new focused META/FIN failure regression suite.
 - Docs: async lifecycle invariants, ownership, callback and failure semantics in API_SPECIFICATION.md and PROTOCOL.md.
 - Verified: main 23/23, ASan/UBSan 23/23, TSan 23/23, TLS-off 9/9.
+
+## Stage 2 — Windows filesystem publication security
+- `src/core/file.c`: Windows helpers use `CreateFileW`, `GetFinalPathNameByHandleW`, `SetFileInformationByHandle` (atomic no-overwrite rename, reparse-point rejection, handle containment); blocking and async receivers now share the same helpers on all platforms. POSIX dir open uses `O_NOFOLLOW`.
+- `tests/unit/test_file_win_publish.c` + CMake WIN32 target; ran under Wine (PASS) with symlink/junction checks conditional where Wine hides reparse attributes.
+- `CMakeLists.txt`: `SECNET_HASH_USE_OPENSSL` option (OFF for cross builds) to prevent host OpenSSL include leak on cross-compiled TLS-off builds.
+- Docs: PROTOCOL.md, PLATFORM_SUPPORT.md, SECURITY_REVIEW.md updated.

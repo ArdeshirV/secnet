@@ -7,7 +7,7 @@ reading. Not a substitute for an independent security audit or certification.
 ## Findings and status
 | Severity | Area | Finding | Status |
 |---|---|---|---|
-| Medium | File transfer | Check-then-rename race allowed overwriting/racing a destination created between check and rename | Fixed: POSIX publishes `<name>.part` with `link()` (fails `EEXIST`); Windows retains check-then-rename (documented `ponytail` note) |
+| Medium | File transfer | Check-then-rename race allowed overwriting/racing a destination created between check and rename | Fixed: POSIX publishes `<name>.part` with `link()` (fails `EEXIST`); Windows publishes via `SetFileInformationByHandle(FileRenameInfo)` with `ReplaceIfExists=FALSE` after handle-based reparse/containment validation (`CreateFileW` + `FILE_FLAG_OPEN_REPARSE_POINT` + `GetFinalPathNameByHandleW`) |
 | High | TLS/process safety | Peer disappearing mid-TLS write killed the calling process via SIGPIPE (OpenSSL socket BIO uses plain send) | Fixed: per-thread SIGPIPE block/consume around SSL_do_handshake/SSL_write/SSL_read/SSL_shutdown on Linux; SO_NOSIGPIPE on macOS; verified client exits cleanly with SECNET_ERR_IO |
 | Medium | Peer/Session lifetime | `secnet_peer_destroy` freed an ESTABLISHED session even when a transfer/file transfer referenced it, leaving dangling `session` pointers | Fixed: destroy now rejects when any transfer/file transfer references a session of that peer; regression assert in `transfer_tests` |
 | Medium | Cancel/TLS | Cancelling a TLS handshake left TLS attached to the connection, blocking future TLS/session use | Fixed: cancel frees TLS object; callback NULL-guarded |
@@ -38,6 +38,6 @@ reading. Not a substitute for an independent security audit or certification.
 
 ## Residual risks (documented)
 - No independent audit or fuzzing campaign.
-- Windows runtime behavior untested (including the check-then-rename window).
+- Windows publication helpers are handle-based and pass under Wine; native Windows symlink/junction runtime validation is still BLOCKED (Wine hides reparse attributes).
 - No rate limiting beyond connection/queue/peer caps; a trusted-peer DoS (slow receiver) can hold a blocked synchronous call until timeout.
 - Discovery is unauthenticated; legacy relay pairing (no `auth_secret`) is unauthenticated. Use relay `auth_secret` and normal TLS session establishment.

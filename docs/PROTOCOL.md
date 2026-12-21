@@ -23,7 +23,16 @@ Frames over `secnet_connection_send_frame`/`recv_frame`:
   (including the pre-existing `.part` prefix when resuming), verifies FIN total
   and SHA-256 (mismatch -> `SECNET_ERR_INTEGRITY`, corrupt `.part` removed), and
   publishes with `linkat()`+`unlinkat()` on POSIX (atomic no-overwrite); Windows
-  uses check-then-rename.
+  opens the `.part` and destination directory with `CreateFileW` +
+  `FILE_FLAG_OPEN_REPARSE_POINT`, rejects reparse points and non-regular files,
+  verifies the `.part` final path is contained directly in the destination
+  directory, and publishes via `SetFileInformationByHandle(FileRenameInfo)` with
+  `ReplaceIfExists = FALSE` (atomic no-overwrite; `ERROR_ALREADY_EXISTS` /
+  `ERROR_FILE_EXISTS` / `ERROR_ACCESS_DENIED` map to `SECNET_ERR_EXISTS`).
+  `CreateFileW` for the destination directory requires it to be a real
+  directory (not a junction/symlink). Cleanup uses `FileDispositionInfo` after
+  the same handle validation; all names are UTF-8 to UTF-16 converted and
+  validated by `secnet_file_filename_safe` (no separators/traversal).
 - Optional `expected_sha256` pin: receiver also rejects files whose digest does
   not match the pin (`SECNET_ERR_INTEGRITY`).
 - SHA-256 uses OpenSSL EVP when available, otherwise the bundled FIPS 180-4
