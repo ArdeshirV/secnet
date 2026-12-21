@@ -163,10 +163,6 @@ jobs:
       - name: Build
         shell: powershell
         run: cmake --build build --config Release -j
-      - name: Run surface tests
+      - name: Run tests
         shell: powershell
-        run: |
-          ctest --test-dir build -C Release -R "core_unit|fuzz_bounded_tests|file_win_publish_tests" --output-on-failure
-          .\build\Release\secnet_file_win_publish_tests.exe
-          .\build\Release\secnet_unit_tests.exe
-          .\build\Release\secnet_fuzz_bounded_tests.exe
+        run: ctest --test-dir build -C Release --output-on-failure
