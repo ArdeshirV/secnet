@@ -823,6 +823,11 @@ static secnet_status_t sender_run(secnet_file_transfer_t *ft) {
         }
         ft->transferred += got;
         secnet_file_report_progress(ft);
+        if (ft->cancelled) {
+            free(ctrl);
+            fclose(fp);
+            return SECNET_ERR_CANCELLED;
+        }
     }
     free(ctrl);
     fclose(fp);

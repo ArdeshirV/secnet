@@ -408,6 +408,9 @@ secnet_status_t secnet_sock_udp_open(uint16_t port, secnet_socket_t *out) {
         return SECNET_ERR_IO;
     }
     setsockopt(sock, SOL_SOCKET, SO_REUSEADDR, &one, sizeof(one));
+#ifdef SO_REUSEPORT
+    setsockopt(sock, SOL_SOCKET, SO_REUSEPORT, &one, sizeof(one));
+#endif
     setsockopt(sock, SOL_SOCKET, SO_BROADCAST, &one, sizeof(one));
     memset(&addr, 0, sizeof(addr));
     addr.sin_family = AF_INET;
@@ -580,6 +583,9 @@ secnet_status_t secnet_sock_udp6_open(uint16_t port, secnet_socket_t *out) {
         return SECNET_ERR_IO;
     }
     setsockopt(sock, SOL_SOCKET, SO_REUSEADDR, &one, sizeof(one));
+#ifdef SO_REUSEPORT
+    setsockopt(sock, SOL_SOCKET, SO_REUSEPORT, &one, sizeof(one));
+#endif
     setsockopt(sock, IPPROTO_IPV6, IPV6_V6ONLY, &one, sizeof(one));
     memset(&addr, 0, sizeof(addr));
     addr.sin6_family = AF_INET6;
