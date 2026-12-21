@@ -159,6 +159,10 @@ static void sender_proc(const char *cert_dir, uint16_t port) {
         assert(secnet_file_create(ctx, session, &fc, &ft) == SECNET_OK);
         fcb.ft = ft;
         fst = secnet_file_run(ft);
+        if (fst != SECNET_ERR_CANCELLED) {
+            fprintf(stderr, "DIAG reentrancy fst=%d calls=%d cancel_rc=%d\n",
+                    (int)fst, fcb.calls, fcb.cancel_rc);
+        }
         assert(fst == SECNET_ERR_CANCELLED);
         assert(fcb.calls >= 1);
         assert(fcb.cancel_rc == SECNET_OK);

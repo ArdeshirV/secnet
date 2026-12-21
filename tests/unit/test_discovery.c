@@ -68,6 +68,9 @@ int main(void) {
         assert(secnet_discovery_poll(db, 20) == SECNET_OK);
         sleep_ms(10);
     }
+    if (fb.calls < 1) {
+        fprintf(stderr, "DIAG discovery fa.calls=%d fb.calls=%d\n", fa.calls, fb.calls);
+    }
     assert(fb.calls >= 1);
     assert(strcmp(fb.last.peer_id, "peer-a") == 0);
     assert(fb.last.endpoint.port == 5001);
