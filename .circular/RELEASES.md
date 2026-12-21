@@ -35,3 +35,10 @@ All releases published as source only (no platform binaries). Every tag annotate
 | 0.3.0 | v0.3.0 | Dual-stack IPv6 discovery; async file-transfer API (poll/pause/resume) |
 | 0.3.1 | v0.3.1 | IPv6 interface selection + link-local scope suffix; 16 MiB async transfer test |
 | 0.3.2 | v0.3.2 | Async interrupted-transfer resume test |
+
+## v1.0.0 — 2026-12-21
+- Commit: 4636918 (Stage 7); annotated tag v1.0.0 pushed (tag object 494c1eb).
+- GitHub release: https://github.com/ArdeshirV/secnet/releases/tag/v1.0.0 (published, not draft/prerelease).
+- ABI: 2 (unchanged); 77 SECNET_API functions.
+- Verification: Linux x86_64 main/ASan/UBSan/TSan 25/25; TLS-off 10/10; TLS-off pure-C hash 10/10; fresh clone 25/25; install + external C/C++ consumers PASS; MinGW TLS-off cross-build + Wine publication test PASS; aarch64 TLS-off cross-build BUILT.
+- Classification: v1.0.0 RELEASED — PRODUCTION VALIDATION INCOMPLETE (native non-Linux runtime, two-device LAN, independent audit, STUN/ICE/TURN deferred/blocked).

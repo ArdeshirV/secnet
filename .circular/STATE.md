@@ -1,6 +1,7 @@
 # State
-- Version: 1.0.0 (release candidate; annotated tag pending); ABI 2.
-- Repository: ArdeshirV/secnet, branch main. v1.0.0 mission Stages 0-7 complete:
+- Version: 1.0.0 RELEASED (annotated tag v1.0.0 pushed; GitHub release published 2026-12-21); ABI 2.
+- Repository: ArdeshirV/secnet, branch main, origin/main synchronized (records commit follows the tag).
+- v1.0.0 mission Stages 0-8 complete:
   - Stage 1 async META/FIN state machine + tests/docs.
   - Stage 2 Windows handle-based publication security + Wine test.
   - Stage 3 large-file/offset robustness + tests.
@@ -8,7 +9,8 @@
   - Stage 5 API/ABI 77 symbols verified, external C/C++ consumers, CI.
   - Stage 6 bounded fuzz test + libFuzzer harnesses + CI fuzz job.
   - Stage 7 docs/version 1.0.0/RC.
+  - Stage 8 fresh-clone build + tests 25/25, annotated tag v1.0.0, GitHub release published and verified.
 - Verified: Linux x86_64 main/ASan/UBSan/TSan 25/25; TLS-off 10/10; TLS-off pure-C hash 10/10; install + external C and C++ consumers; MinGW TLS-off cross-build + Wine publication test PASS; aarch64 TLS-off cross-build BUILT.
-- Next: Stage 8 — fresh-checkout verification, annotated v1.0.0 tag, push, GitHub release, verify.
+- Classification: v1.0.0 RELEASED — PRODUCTION VALIDATION INCOMPLETE.
 - Blockers: native Windows/macOS/Android/iOS runtime hosts; two physical devices.
 - Deferred: STUN/ICE/TURN, independent audit, long-running fuzzing.

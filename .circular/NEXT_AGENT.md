@@ -4,7 +4,7 @@
 - Repository: `ArdeshirV/secnet` (only this repo may be modified; BENC/Securitor read-only).
 - Location: `/home/asohishn/Documents/Projects/C-C++/Plain C++/secnet`
 - Branch: `main`; remote `origin` → `https://github.com/ArdeshirV/secnet.git`
-- Version: `1.0.0` (v1.0.0 release pending Stage 8 tag; ABI 2, 77 `SECNET_API` functions); previous tag `v0.3.2`.
+- Version: `1.0.0` (tag `v1.0.0` pushed 2026-12-21, GitHub release published; ABI 2, 77 `SECNET_API` functions); previous tag `v0.3.2`.
 - Baseline commit: `e167b04`.
 
 ## Completed (v1.0.0 mission)
@@ -18,7 +18,7 @@
 - Stage 7: version 1.0.0, docs EN/FA/CHANGELOG/RELEASE_CHECKLIST/SECURITY/ABI updated for v1.0.0 (ABI 2 unchanged).
 
 ## Remaining stages
-- Stage 8: v1.0.0 release after acceptance criteria and release-blocking defects resolved.
+- Stage 8: fresh-clone build/tests 25/25; annotated tag v1.0.0 pushed; GitHub release published and verified. Release assessment: v1.0.0 RELEASED — PRODUCTION VALIDATION INCOMPLETE.
 
 ## Blocked / Deferred
 - BLOCKED: native Windows/macOS/Android/iOS runtime hosts; two physical devices.
@@ -28,3 +28,11 @@
 - Quote the repo path (contains spaces and `C++`). The `read` tool with `offset` misbehaves on this path — use `bash sed -n 'A,Bp'`.
 - Never commit `fprintf` debug instrumentation.
 - Build/test: `cmake -S . -B build && cmake --build build -j$(nproc) && ctest --test-dir build --output-on-failure`; sanitizer dirs `build-asan`/`build-tsan`; TLS-off `build-notls -DSECNET_WITH_TLS=OFF`.
+
+## Release status (final)
+- v1.0.0 is released and published: https://github.com/ArdeshirV/secnet/releases/tag/v1.0.0
+- Classification: v1.0.0 RELEASED — PRODUCTION VALIDATION INCOMPLETE.
+- Remaining work is external validation/delivery only (no known release-blocking implementation defects):
+  - BLOCKED: native Windows/macOS/Android/iOS runtime; two physical devices.
+  - DEFERRED: STUN/ICE/TURN, independent security audit, long-running fuzzing.
+- Commands for external validation are documented in docs/PLATFORM_SUPPORT.md and docs/REAL_WORLD_VALIDATION.md.

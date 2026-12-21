@@ -2,20 +2,22 @@
   "project": "libsecnet",
   "repository": "ArdeshirV/secnet",
   "branch": "main",
-  "version": "0.3.2 (working toward 1.0.0)",
+  "version": "1.0.0",
   "abi_version": 2,
-  "latest_tag": "v0.3.2",
-  "last_commit": "see git log -1",
-  "working_tree": "dirty (Stage 1 async hardening pending commit)",
+  "latest_tag": "v1.0.0",
+  "last_commit": "4636918 (tag v1.0.0); records commit follows",
+  "working_tree": "clean after records commit",
   "build_status": {
-    "linux_x86_64_main": "PASS (23/23)",
-    "linux_x86_64_asan_ubsan": "PASS (23/23)",
-    "linux_x86_64_tsan": "PASS (23/23)",
-    "linux_x86_64_tls_off": "PASS (9/9)",
-    "mingw_windows_x86_64_cross_tls_off": "BUILT (runtime NOT TESTED)",
+    "linux_x86_64_main": "PASS (25/25)",
+    "linux_x86_64_asan_ubsan": "PASS (25/25)",
+    "linux_x86_64_tsan": "PASS (25/25)",
+    "linux_x86_64_tls_off": "PASS (10/10)",
+    "mingw_windows_x86_64_cross_tls_off": "BUILT + Wine publication test PASS",
     "linux_aarch64_cross_tls_off": "BUILT (runtime NOT TESTED)",
     "macos_android_ios": "NOT VERIFIED",
-    "two_physical_devices": "NOT TESTED"
+    "two_physical_devices": "NOT TESTED",
+    "linux_x86_64_tls_off_pure_c_hash": "PASS (10/10)",
+    "windows_x86_64_wine_publication_test": "PASS (symlink attrs hidden by Wine; native runtime blocked)"
   },
   "blockers": [
     "No second physical device for real two-device validation",
@@ -24,8 +26,10 @@
   "deferred": [
     "STUN/ICE/TURN",
     "independent security audit",
-    "extended fuzzing"
+    "long-running fuzzing"
   ],
-  "next_action": "Stage 2: Windows filesystem publication security (reparse points, handle validation, tests). Stage 3 large-file robustness; Stage 4 IPv6 regression; Stage 5 cross-platform/API; Stage 6 fuzz/CI; Stage 7 docs; Stage 8 v1.0.0 release.",
-  "stage": "Stage 1 complete (pending commit)"
+  "next_action": "v1.0.0 released. Remaining work is external-validation only: native Windows/macOS/Android/iOS runtime, two physical devices LAN, independent audit, long-running fuzzing, STUN/ICE/TURN.",
+  "stage": "v1.0.0 released",
+  "release_url": "https://github.com/ArdeshirV/secnet/releases/tag/v1.0.0",
+  "release_assessment": "v1.0.0 RELEASED \u2014 PRODUCTION VALIDATION INCOMPLETE"
 }
