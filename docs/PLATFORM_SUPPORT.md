@@ -12,6 +12,13 @@ supported beyond the evidence recorded here.
 | Android | NO | NO | NO | NOT VERIFIED | Not attempted; requires NDK toolchain and Android app harness. |
 | iOS | NO | NO | NO | NOT VERIFIED | Not attempted; requires Xcode toolchain and device/simulator harness. |
 
+## Platform behavior notes
+- macOS/BSD: two discovery instances bound to the same UDP port use
+  `SO_REUSEPORT`; loopback broadcast/unicast is load-balanced by the kernel, so
+  same-host dual-instance discovery is not guaranteed (single receiver + raw
+  packet tests cover discovery delivery). Linux delivers to all bound sockets.
+- macOS: `interfaces` CLI listing uses POSIX `getifaddrs` (no Linux-only gate).
+
 ## Portability notes
 - `src/transport/socket_posix.c` is POSIX-only (`poll`, `fcntl`, `getaddrinfo`), expected to work on Linux/macOS/BSD. SIGPIPE is suppressed via `MSG_NOSIGNAL` when available, otherwise `SO_NOSIGPIPE` on sockets created by the socket layer.
 - `src/transport/socket_windows.c` implements the Winsock layer (non-blocking `select`, Winsock startup/cleanup, UDP helpers). It compiles and links under MinGW cross-compilation; runtime behavior is NOT TESTED.

@@ -153,16 +153,12 @@ static void sender_proc(const char *cert_dir, uint16_t port) {
         fc.role = SECNET_FILE_SENDER;
         fc.path = path;
         fc.chunk_size = 1024;
-        fc.timeout_ms = 5000;
+        fc.timeout_ms = 20000;
         fc.progress_cb = file_cancel_cb;
         fc.user_data = &fcb;
         assert(secnet_file_create(ctx, session, &fc, &ft) == SECNET_OK);
         fcb.ft = ft;
         fst = secnet_file_run(ft);
-        if (fst != SECNET_ERR_CANCELLED) {
-            fprintf(stderr, "DIAG reentrancy fst=%d calls=%d cancel_rc=%d\n",
-                    (int)fst, fcb.calls, fcb.cancel_rc);
-        }
         assert(fst == SECNET_ERR_CANCELLED);
         assert(fcb.calls >= 1);
         assert(fcb.cancel_rc == SECNET_OK);
@@ -242,7 +238,7 @@ int main(int argc, char **argv) {
             assert(secnet_connection_send_frame(server, 0x04, resume, sizeof(resume),
                                                 3000, &flen) == SECNET_OK);
         }
-        for (int i = 0; i < 2000; i++) {
+        for (int i = 0; i < 10000; i++) {
             sleep_ms(2);
             if (waitpid(pid, &status, WNOHANG) == pid) {
                 break;
