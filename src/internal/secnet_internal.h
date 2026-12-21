@@ -107,6 +107,7 @@ void secnet_session_unregister(secnet_session_t *session);
 void secnet_session_destroy_internal(secnet_session_t *session);
 
 int secnet_session_is_busy(const secnet_session_t *session);
+void secnet_file_async_free(secnet_file_transfer_t *ft);
 void secnet_transfer_register(secnet_context_t *ctx, secnet_transfer_t *transfer);
 void secnet_transfer_unregister(secnet_transfer_t *transfer);
 
@@ -146,6 +147,8 @@ struct secnet_transfer {
     struct secnet_transfer *next;
 };
 
+struct secnet_file_async;
+
 struct secnet_file_transfer {
     uint32_t magic;
     secnet_context_t *ctx;
@@ -167,6 +170,7 @@ struct secnet_file_transfer {
     char sha256[65];
     secnet_file_progress_cb progress_cb;
     void *user_data;
+    struct secnet_file_async *async;
     struct secnet_file_transfer *prev;
     struct secnet_file_transfer *next;
 };
@@ -175,6 +179,7 @@ struct secnet_discovery {
     uint32_t magic;
     secnet_context_t *ctx;
     secnet_socket_t sock;
+    secnet_socket_t sock6;
     char local_peer_id[SECNET_PEER_ID_MAX];
     uint16_t discovery_port;
     uint16_t service_port;

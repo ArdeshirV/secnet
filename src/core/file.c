@@ -28,7 +28,7 @@
 #define XFER_FILE_FIN    0x06u
 #define XFER_FILE_ERR    0x07u
 
-static int hex64_to_bytes(const char *hex, uint8_t out[32]) {
+int secnet_file_hex64_to_bytes(const char *hex, uint8_t out[32]) {
     size_t i;
     if (hex == NULL || strlen(hex) != 64) {
         return -1;
@@ -46,34 +46,34 @@ static int hex64_to_bytes(const char *hex, uint8_t out[32]) {
     return 0;
 }
 
-static void file_put_u16(uint8_t *p, uint16_t v) {
+void secnet_file_put_u16(uint8_t *p, uint16_t v) {
     p[0] = (uint8_t)(v >> 8);
     p[1] = (uint8_t)v;
 }
 
-static uint16_t file_get_u16(const uint8_t *p) {
+uint16_t secnet_file_get_u16(const uint8_t *p) {
     return (uint16_t)(((uint16_t)p[0] << 8) | (uint16_t)p[1]);
 }
 
-static void file_put_u32(uint8_t *p, uint32_t v) {
+void secnet_file_put_u32(uint8_t *p, uint32_t v) {
     p[0] = (uint8_t)(v >> 24);
     p[1] = (uint8_t)(v >> 16);
     p[2] = (uint8_t)(v >> 8);
     p[3] = (uint8_t)v;
 }
 
-static uint32_t file_get_u32(const uint8_t *p) {
+uint32_t secnet_file_get_u32(const uint8_t *p) {
     return ((uint32_t)p[0] << 24) | ((uint32_t)p[1] << 16) |
            ((uint32_t)p[2] << 8) | (uint32_t)p[3];
 }
 
-static void file_put_u64(uint8_t *p, uint64_t v) {
+void secnet_file_put_u64(uint8_t *p, uint64_t v) {
     for (int i = 7; i >= 0; i--) {
         p[7 - i] = (uint8_t)(v >> (i * 8));
     }
 }
 
-static uint64_t file_get_u64(const uint8_t *p) {
+uint64_t secnet_file_get_u64(const uint8_t *p) {
     uint64_t v = 0;
     for (int i = 0; i < 8; i++) {
         v = (v << 8) | (uint64_t)p[i];
@@ -81,7 +81,7 @@ static uint64_t file_get_u64(const uint8_t *p) {
     return v;
 }
 
-static int filename_safe(const char *name, size_t len) {
+int secnet_file_filename_safe(const char *name, size_t len) {
     if (name == NULL || len == 0 || len > SECNET_FILE_NAME_MAX) {
         return 0;
     }
@@ -110,7 +110,7 @@ static const char *path_basename(const char *path) {
 
 
 #ifndef _WIN32
-static int open_dir_fd(const char *dir) {
+int secnet_file_open_dir_fd(const char *dir) {
     int fd = open(dir, O_RDONLY | O_DIRECTORY | O_CLOEXEC);
     struct stat stbuf;
     if (fd < 0) {
@@ -125,8 +125,8 @@ static int open_dir_fd(const char *dir) {
 
 /* Returns SECNET_OK when absent, SECNET_ERR_EXISTS when any entry exists,
  * SECNET_ERR_IO on directory errors (including symlinked directory). */
-static secnet_status_t dest_absent(const char *dir, const char *name) {
-    int dirfd = open_dir_fd(dir);
+secnet_status_t secnet_file_dest_absent(const char *dir, const char *name) {
+    int dirfd = secnet_file_open_dir_fd(dir);
     struct stat stbuf;
 
     if (dirfd < 0) {
@@ -145,9 +145,9 @@ static secnet_status_t dest_absent(const char *dir, const char *name) {
 }
 
 /* Opens <dir>/<part> without following symlinks. Returns FILE* or NULL. */
-static FILE *open_part_file(const char *dir, const char *part,
+FILE *secnet_file_open_part_file(const char *dir, const char *part,
                             int *out_resuming, uint64_t *out_offset) {
-    int dirfd = open_dir_fd(dir);
+    int dirfd = secnet_file_open_dir_fd(dir);
     int fd;
     struct stat stbuf;
     FILE *fp;
@@ -181,9 +181,9 @@ static FILE *open_part_file(const char *dir, const char *part,
 }
 
 /* Publishes <dir>/<part> to <dir>/<name> atomically without overwrite. */
-static secnet_status_t publish_part_file(const char *dir, const char *part,
+secnet_status_t secnet_file_publish_part_file(const char *dir, const char *part,
                                          const char *name) {
-    int dirfd = open_dir_fd(dir);
+    int dirfd = secnet_file_open_dir_fd(dir);
     secnet_status_t st = SECNET_OK;
 
     if (dirfd < 0) {
@@ -198,8 +198,8 @@ static secnet_status_t publish_part_file(const char *dir, const char *part,
     return st;
 }
 
-static void remove_part_file(const char *dir, const char *part) {
-    int dirfd = open_dir_fd(dir);
+void secnet_file_remove_part_file(const char *dir, const char *part) {
+    int dirfd = secnet_file_open_dir_fd(dir);
     if (dirfd >= 0) {
         (void)unlinkat(dirfd, part, 0);
         close(dirfd);
@@ -207,7 +207,7 @@ static void remove_part_file(const char *dir, const char *part) {
 }
 #endif
 
-static int path_is_dir(const char *path) {
+int secnet_file_path_is_dir(const char *path) {
     struct stat st;
     if (path == NULL || stat(path, &st) != 0) {
         return 0;
@@ -216,13 +216,13 @@ static int path_is_dir(const char *path) {
 }
 
 #ifdef _WIN32
-static int path_exists(const char *path) {
+int secnet_file_path_exists(const char *path) {
     struct stat st;
     return stat(path, &st) == 0;
 }
 #endif
 
-static char *join_path(const char *dir, const char *name) {
+char *secnet_file_join_path(const char *dir, const char *name) {
     size_t dl = strlen(dir);
     size_t nl = strlen(name);
     char *out;
@@ -240,7 +240,7 @@ static char *join_path(const char *dir, const char *name) {
     return out;
 }
 
-static void report_progress(secnet_file_transfer_t *ft) {
+void secnet_file_report_progress(secnet_file_transfer_t *ft) {
     if (ft->progress_cb != NULL) {
         ft->in_callback++;
         ft->progress_cb(ft->user_data, ft->transferred, ft->total_size);
@@ -269,14 +269,14 @@ static secnet_status_t recv_frame(secnet_connection_t *conn, void *payload,
     return SECNET_OK;
 }
 
-static secnet_status_t send_error(secnet_connection_t *conn, secnet_status_t code,
+secnet_status_t secnet_file_send_error(secnet_connection_t *conn, secnet_status_t code,
                                   uint32_t timeout_ms) {
     uint8_t payload[4];
-    file_put_u32(payload, (uint32_t)code);
+    secnet_file_put_u32(payload, (uint32_t)code);
     return send_frame(conn, XFER_FILE_ERR, payload, sizeof(payload), timeout_ms);
 }
 
-static secnet_connection_t *file_conn(const secnet_file_transfer_t *ft) {
+secnet_connection_t *secnet_file_conn(const secnet_file_transfer_t *ft) {
     if (ft->session == NULL || ft->session->peer == NULL) {
         return NULL;
     }
@@ -284,7 +284,7 @@ static secnet_connection_t *file_conn(const secnet_file_transfer_t *ft) {
 }
 
 static secnet_status_t sender_run(secnet_file_transfer_t *ft) {
-    secnet_connection_t *conn = file_conn(ft);
+    secnet_connection_t *conn = secnet_file_conn(ft);
     FILE *fp = NULL;
     long long file_size;
     uint8_t name_len_bytes[2];
@@ -300,7 +300,7 @@ static secnet_status_t sender_run(secnet_file_transfer_t *ft) {
 
     fp = fopen(ft->path, "rb");
     if (fp == NULL) {
-        (void)send_error(conn, SECNET_ERR_IO, ft->timeout_ms);
+        (void)secnet_file_send_error(conn, SECNET_ERR_IO, ft->timeout_ms);
         return SECNET_ERR_IO;
     }
     if (secnet_fseek(fp, 0, SEEK_END) != 0) {
@@ -310,7 +310,7 @@ static secnet_status_t sender_run(secnet_file_transfer_t *ft) {
     file_size = (long long)secnet_ftell(fp);
     if (file_size < 0 || (uint64_t)file_size > ft->max_size) {
         fclose(fp);
-        (void)send_error(conn, SECNET_ERR_LIMIT, ft->timeout_ms);
+        (void)secnet_file_send_error(conn, SECNET_ERR_LIMIT, ft->timeout_ms);
         return SECNET_ERR_LIMIT;
     }
     ft->total_size = (uint64_t)file_size;
@@ -363,8 +363,8 @@ static secnet_status_t sender_run(secnet_file_transfer_t *ft) {
         fclose(fp);
         return SECNET_ERR_NOMEM;
     }
-    file_put_u16(name_len_bytes, (uint16_t)name_len);
-    file_put_u64(total_bytes, ft->total_size);
+    secnet_file_put_u16(name_len_bytes, (uint16_t)name_len);
+    secnet_file_put_u64(total_bytes, ft->total_size);
     memcpy(meta, name_len_bytes, 2);
     memcpy(meta + 2, total_bytes, 8);
     memcpy(meta + 10, ft->name, name_len);
@@ -388,7 +388,7 @@ static secnet_status_t sender_run(secnet_file_transfer_t *ft) {
         return st;
     }
     if (flags == XFER_FILE_ERR && len == 4) {
-        st = (secnet_status_t)file_get_u32(ctrl);
+        st = (secnet_status_t)secnet_file_get_u32(ctrl);
         free(ctrl);
         fclose(fp);
         return st == SECNET_OK ? SECNET_ERR_IO : st;
@@ -398,7 +398,7 @@ static secnet_status_t sender_run(secnet_file_transfer_t *ft) {
         fclose(fp);
         return SECNET_ERR_INVALID_STATE;
     }
-    offset = file_get_u64(ctrl);
+    offset = secnet_file_get_u64(ctrl);
     if (offset > ft->total_size) {
         free(ctrl);
         fclose(fp);
@@ -427,7 +427,7 @@ static secnet_status_t sender_run(secnet_file_transfer_t *ft) {
             fclose(fp);
             return SECNET_ERR_IO;
         }
-        file_put_u64(ctrl, ft->transferred);
+        secnet_file_put_u64(ctrl, ft->transferred);
         st = send_frame(conn, XFER_FILE_DATA, ctrl, (uint32_t)(got + 8), ft->timeout_ms);
         if (st != SECNET_OK) {
             free(ctrl);
@@ -435,7 +435,7 @@ static secnet_status_t sender_run(secnet_file_transfer_t *ft) {
             return st;
         }
         ft->transferred += got;
-        report_progress(ft);
+        secnet_file_report_progress(ft);
     }
     free(ctrl);
     fclose(fp);
@@ -443,8 +443,8 @@ static secnet_status_t sender_run(secnet_file_transfer_t *ft) {
     {
         uint8_t fin[8 + 32];
         uint8_t raw[32];
-        file_put_u64(fin, ft->total_size);
-        if (hex64_to_bytes(ft->sha256, raw) != 0) {
+        secnet_file_put_u64(fin, ft->total_size);
+        if (secnet_file_hex64_to_bytes(ft->sha256, raw) != 0) {
             return SECNET_ERR_INTERNAL;
         }
         memcpy(fin + 8, raw, 32);
@@ -461,13 +461,13 @@ static secnet_status_t sender_run(secnet_file_transfer_t *ft) {
             return st;
         }
         if (flags == XFER_FILE_ERR && len == 4) {
-            secnet_status_t code = (secnet_status_t)file_get_u32(ack);
+            secnet_status_t code = (secnet_status_t)secnet_file_get_u32(ack);
             return code == SECNET_OK ? SECNET_ERR_IO : code;
         }
         if (flags != XFER_FILE_FIN || len != 8) {
             return SECNET_ERR_INVALID_STATE;
         }
-        if (file_get_u64(ack) != ft->total_size) {
+        if (secnet_file_get_u64(ack) != ft->total_size) {
             return SECNET_ERR_INVALID_STATE;
         }
     }
@@ -476,7 +476,7 @@ static secnet_status_t sender_run(secnet_file_transfer_t *ft) {
 }
 
 static secnet_status_t receiver_run(secnet_file_transfer_t *ft) {
-    secnet_connection_t *conn = file_conn(ft);
+    secnet_connection_t *conn = secnet_file_conn(ft);
     uint8_t *frame_buf;
     uint8_t flags = 0;
     uint32_t len = 0;
@@ -502,25 +502,25 @@ static secnet_status_t receiver_run(secnet_file_transfer_t *ft) {
         return st;
     }
     if (flags == XFER_FILE_ERR && len == 4) {
-        secnet_status_t code = (secnet_status_t)file_get_u32(frame_buf);
+        secnet_status_t code = (secnet_status_t)secnet_file_get_u32(frame_buf);
         free(frame_buf);
         return code == SECNET_OK ? SECNET_ERR_IO : code;
     }
     if (flags != XFER_FILE_META || len < 10) {
-        send_error(conn, SECNET_ERR_INVALID_STATE, ft->timeout_ms);
+        secnet_file_send_error(conn, SECNET_ERR_INVALID_STATE, ft->timeout_ms);
         free(frame_buf);
         return SECNET_ERR_INVALID_STATE;
     }
-    name_len = file_get_u16(frame_buf);
-    total_size = file_get_u64(frame_buf + 2);
+    name_len = secnet_file_get_u16(frame_buf);
+    total_size = secnet_file_get_u64(frame_buf + 2);
     if (name_len == 0 || (uint32_t)name_len + 10 > len ||
-        !filename_safe((const char *)frame_buf + 10, name_len)) {
-        send_error(conn, SECNET_ERR_INVALID_ARGUMENT, ft->timeout_ms);
+        !secnet_file_filename_safe((const char *)frame_buf + 10, name_len)) {
+        secnet_file_send_error(conn, SECNET_ERR_INVALID_ARGUMENT, ft->timeout_ms);
         free(frame_buf);
         return SECNET_ERR_INVALID_ARGUMENT;
     }
     if (total_size > ft->max_size) {
-        send_error(conn, SECNET_ERR_LIMIT, ft->timeout_ms);
+        secnet_file_send_error(conn, SECNET_ERR_LIMIT, ft->timeout_ms);
         free(frame_buf);
         return SECNET_ERR_LIMIT;
     }
@@ -529,15 +529,15 @@ static secnet_status_t receiver_run(secnet_file_transfer_t *ft) {
     ft->total_size = total_size;
     free(frame_buf);
 
-    if (!path_is_dir(ft->path)) {
-        send_error(conn, SECNET_ERR_INVALID_ARGUMENT, ft->timeout_ms);
+    if (!secnet_file_path_is_dir(ft->path)) {
+        secnet_file_send_error(conn, SECNET_ERR_INVALID_ARGUMENT, ft->timeout_ms);
         return SECNET_ERR_INVALID_ARGUMENT;
     }
-    dest = join_path(ft->path, ft->name);
+    dest = secnet_file_join_path(ft->path, ft->name);
     if (dest == NULL) {
         return SECNET_ERR_NOMEM;
     }
-    temp = join_path(ft->path, ft->name);
+    temp = secnet_file_join_path(ft->path, ft->name);
     if (temp == NULL) {
         free(dest);
         return SECNET_ERR_NOMEM;
@@ -545,23 +545,23 @@ static secnet_status_t receiver_run(secnet_file_transfer_t *ft) {
     snprintf(part_name, sizeof(part_name), "%s.part", ft->name);
 #ifndef _WIN32
     {
-        secnet_status_t dst = dest_absent(ft->path, ft->name);
+        secnet_status_t dst = secnet_file_dest_absent(ft->path, ft->name);
         if (dst != SECNET_OK) {
-            send_error(conn, dst, ft->timeout_ms);
+            secnet_file_send_error(conn, dst, ft->timeout_ms);
             free(dest);
             free(temp);
             return dst;
         }
-        fp = open_part_file(ft->path, part_name, &resuming, &offset);
+        fp = secnet_file_open_part_file(ft->path, part_name, &resuming, &offset);
         if (fp == NULL) {
-            send_error(conn, SECNET_ERR_IO, ft->timeout_ms);
+            secnet_file_send_error(conn, SECNET_ERR_IO, ft->timeout_ms);
             free(dest);
             free(temp);
             return SECNET_ERR_IO;
         }
         if (offset > total_size) {
             fclose(fp);
-            send_error(conn, SECNET_ERR_INVALID_STATE, ft->timeout_ms);
+            secnet_file_send_error(conn, SECNET_ERR_INVALID_STATE, ft->timeout_ms);
             free(dest);
             free(temp);
             return SECNET_ERR_INVALID_STATE;
@@ -581,23 +581,23 @@ static secnet_status_t receiver_run(secnet_file_transfer_t *ft) {
         free(temp);
         temp = with_ext;
     }
-    if (path_exists(dest)) {
-        send_error(conn, SECNET_ERR_EXISTS, ft->timeout_ms);
+    if (secnet_file_path_exists(dest)) {
+        secnet_file_send_error(conn, SECNET_ERR_EXISTS, ft->timeout_ms);
         free(dest);
         free(temp);
         return SECNET_ERR_EXISTS;
     }
-    if (path_exists(temp)) {
+    if (secnet_file_path_exists(temp)) {
         struct stat stbuf;
         if (stat(temp, &stbuf) != 0 || stbuf.st_size < 0) {
-            send_error(conn, SECNET_ERR_IO, ft->timeout_ms);
+            secnet_file_send_error(conn, SECNET_ERR_IO, ft->timeout_ms);
             free(dest);
             free(temp);
             return SECNET_ERR_IO;
         }
         offset = (uint64_t)stbuf.st_size;
         if (offset > total_size) {
-            send_error(conn, SECNET_ERR_INVALID_STATE, ft->timeout_ms);
+            secnet_file_send_error(conn, SECNET_ERR_INVALID_STATE, ft->timeout_ms);
             free(dest);
             free(temp);
             return SECNET_ERR_INVALID_STATE;
@@ -608,7 +608,7 @@ static secnet_status_t receiver_run(secnet_file_transfer_t *ft) {
         fp = fopen(temp, "wb");
     }
     if (fp == NULL) {
-        send_error(conn, SECNET_ERR_IO, ft->timeout_ms);
+        secnet_file_send_error(conn, SECNET_ERR_IO, ft->timeout_ms);
         free(dest);
         free(temp);
         return SECNET_ERR_IO;
@@ -617,7 +617,7 @@ static secnet_status_t receiver_run(secnet_file_transfer_t *ft) {
     if (resuming) {
         if (secnet_fseek(fp, (long long)offset, SEEK_SET) != 0) {
             fclose(fp);
-            send_error(conn, SECNET_ERR_IO, ft->timeout_ms);
+            secnet_file_send_error(conn, SECNET_ERR_IO, ft->timeout_ms);
             free(dest);
             free(temp);
             return SECNET_ERR_IO;
@@ -625,7 +625,7 @@ static secnet_status_t receiver_run(secnet_file_transfer_t *ft) {
     }
     if (secnet_sha256_init(&hasher) != SECNET_OK) {
         fclose(fp);
-        send_error(conn, SECNET_ERR_INTERNAL, ft->timeout_ms);
+        secnet_file_send_error(conn, SECNET_ERR_INTERNAL, ft->timeout_ms);
         free(dest);
         free(temp);
         return SECNET_ERR_INTERNAL;
@@ -674,7 +674,7 @@ static secnet_status_t receiver_run(secnet_file_transfer_t *ft) {
     ft->transferred = offset;
     {
         uint8_t resume[8];
-        file_put_u64(resume, offset);
+        secnet_file_put_u64(resume, offset);
         st = send_frame(conn, XFER_FILE_RESUME, resume, sizeof(resume), ft->timeout_ms);
         if (st != SECNET_OK) {
             fclose(fp);
@@ -683,7 +683,7 @@ static secnet_status_t receiver_run(secnet_file_transfer_t *ft) {
             return st;
         }
     }
-    report_progress(ft);
+    secnet_file_report_progress(ft);
 
     frame_buf = (uint8_t *)malloc(ft->chunk_size + 8);
     if (frame_buf == NULL) {
@@ -708,7 +708,7 @@ static secnet_status_t receiver_run(secnet_file_transfer_t *ft) {
         st = recv_frame(conn, frame_buf, ft->chunk_size + 8, &flags, &len,
                         ft->timeout_ms);
         if (st != SECNET_OK) {
-            send_error(conn, st, ft->timeout_ms);
+            secnet_file_send_error(conn, st, ft->timeout_ms);
             secnet_sha256_free(&hasher);
             fclose(fp);
             free(frame_buf);
@@ -717,7 +717,7 @@ static secnet_status_t receiver_run(secnet_file_transfer_t *ft) {
             return st;
         }
         if (flags == XFER_FILE_ERR && len == 4) {
-            secnet_status_t code = (secnet_status_t)file_get_u32(frame_buf);
+            secnet_status_t code = (secnet_status_t)secnet_file_get_u32(frame_buf);
             secnet_sha256_free(&hasher);
             fclose(fp);
             free(frame_buf);
@@ -726,11 +726,11 @@ static secnet_status_t receiver_run(secnet_file_transfer_t *ft) {
             return code == SECNET_OK ? SECNET_ERR_IO : code;
         }
         if (flags == XFER_FILE_FIN && len == 8 + 32) {
-            uint64_t fin_total = file_get_u64(frame_buf);
+            uint64_t fin_total = secnet_file_get_u64(frame_buf);
             char fin_hex[65];
             char got_hex[65];
             if (fin_total != ft->total_size || ft->transferred != ft->total_size) {
-                send_error(conn, SECNET_ERR_INVALID_STATE, ft->timeout_ms);
+                secnet_file_send_error(conn, SECNET_ERR_INVALID_STATE, ft->timeout_ms);
                 secnet_sha256_free(&hasher);
                 fclose(fp);
                 free(frame_buf);
@@ -746,7 +746,7 @@ static secnet_status_t receiver_run(secnet_file_transfer_t *ft) {
                 fin_hex[64] = '\0';
             }
             if (secnet_sha256_final_hex(&hasher, got_hex) != SECNET_OK) {
-                send_error(conn, SECNET_ERR_INTERNAL, ft->timeout_ms);
+                secnet_file_send_error(conn, SECNET_ERR_INTERNAL, ft->timeout_ms);
                 fclose(fp);
                 free(frame_buf);
                 free(dest);
@@ -756,10 +756,10 @@ static secnet_status_t receiver_run(secnet_file_transfer_t *ft) {
             if (strcmp(fin_hex, got_hex) != 0 ||
                 (ft->expected_sha256[0] != '\0' &&
                  strcmp(fin_hex, ft->expected_sha256) != 0)) {
-                send_error(conn, SECNET_ERR_INTEGRITY, ft->timeout_ms);
+                secnet_file_send_error(conn, SECNET_ERR_INTEGRITY, ft->timeout_ms);
                 fclose(fp);
 #ifndef _WIN32
-                remove_part_file(ft->path, part_name); /* corrupt .part must not be resumed */
+                secnet_file_remove_part_file(ft->path, part_name); /* corrupt .part must not be resumed */
 #else
                 (void)remove(temp);
 #endif
@@ -772,7 +772,7 @@ static secnet_status_t receiver_run(secnet_file_transfer_t *ft) {
             break;
         }
         if (flags == XFER_FILE_FIN) {
-            send_error(conn, SECNET_ERR_INVALID_STATE, ft->timeout_ms);
+            secnet_file_send_error(conn, SECNET_ERR_INVALID_STATE, ft->timeout_ms);
             secnet_sha256_free(&hasher);
             fclose(fp);
             free(frame_buf);
@@ -781,7 +781,7 @@ static secnet_status_t receiver_run(secnet_file_transfer_t *ft) {
             return SECNET_ERR_INVALID_STATE;
         }
         if (flags != XFER_FILE_DATA || len < 8) {
-            send_error(conn, SECNET_ERR_INVALID_STATE, ft->timeout_ms);
+            secnet_file_send_error(conn, SECNET_ERR_INVALID_STATE, ft->timeout_ms);
             secnet_sha256_free(&hasher);
             fclose(fp);
             free(frame_buf);
@@ -789,14 +789,14 @@ static secnet_status_t receiver_run(secnet_file_transfer_t *ft) {
             free(temp);
             return SECNET_ERR_INVALID_STATE;
         }
-        chunk_off = file_get_u64(frame_buf);
+        chunk_off = secnet_file_get_u64(frame_buf);
         data_len = (size_t)len - 8;
         if (chunk_off < ft->transferred &&
             chunk_off + data_len <= ft->transferred) {
             continue;
         }
         if (chunk_off != ft->transferred) {
-            send_error(conn, SECNET_ERR_INVALID_STATE, ft->timeout_ms);
+            secnet_file_send_error(conn, SECNET_ERR_INVALID_STATE, ft->timeout_ms);
             secnet_sha256_free(&hasher);
             fclose(fp);
             free(frame_buf);
@@ -805,7 +805,7 @@ static secnet_status_t receiver_run(secnet_file_transfer_t *ft) {
             return SECNET_ERR_INVALID_STATE;
         }
         if (ft->transferred + data_len > ft->total_size) {
-            send_error(conn, SECNET_ERR_LIMIT, ft->timeout_ms);
+            secnet_file_send_error(conn, SECNET_ERR_LIMIT, ft->timeout_ms);
             secnet_sha256_free(&hasher);
             fclose(fp);
             free(frame_buf);
@@ -814,7 +814,7 @@ static secnet_status_t receiver_run(secnet_file_transfer_t *ft) {
             return SECNET_ERR_LIMIT;
         }
         if (data_len > 0 && fwrite(frame_buf + 8, 1, data_len, fp) != data_len) {
-            send_error(conn, SECNET_ERR_IO, ft->timeout_ms);
+            secnet_file_send_error(conn, SECNET_ERR_IO, ft->timeout_ms);
             secnet_sha256_free(&hasher);
             fclose(fp);
             free(frame_buf);
@@ -826,12 +826,12 @@ static secnet_status_t receiver_run(secnet_file_transfer_t *ft) {
             secnet_sha256_update(&hasher, frame_buf + 8, data_len);
         }
         ft->transferred += data_len;
-        report_progress(ft);
+        secnet_file_report_progress(ft);
     }
     free(frame_buf);
     if (fflush(fp) != 0) {
         fclose(fp);
-        send_error(conn, SECNET_ERR_IO, ft->timeout_ms);
+        secnet_file_send_error(conn, SECNET_ERR_IO, ft->timeout_ms);
         free(dest);
         free(temp);
         return SECNET_ERR_IO;
@@ -839,23 +839,23 @@ static secnet_status_t receiver_run(secnet_file_transfer_t *ft) {
     fclose(fp);
 #ifndef _WIN32
     {
-        secnet_status_t pst = publish_part_file(ft->path, part_name, ft->name);
+        secnet_status_t pst = secnet_file_publish_part_file(ft->path, part_name, ft->name);
         if (pst != SECNET_OK) {
-            send_error(conn, pst, ft->timeout_ms);
+            secnet_file_send_error(conn, pst, ft->timeout_ms);
             free(dest);
             free(temp);
             return pst;
         }
     }
 #else
-    if (path_exists(dest)) {
-        send_error(conn, SECNET_ERR_EXISTS, ft->timeout_ms);
+    if (secnet_file_path_exists(dest)) {
+        secnet_file_send_error(conn, SECNET_ERR_EXISTS, ft->timeout_ms);
         free(dest);
         free(temp);
         return SECNET_ERR_EXISTS;
     }
     if (rename(temp, dest) != 0) {
-        send_error(conn, SECNET_ERR_IO, ft->timeout_ms);
+        secnet_file_send_error(conn, SECNET_ERR_IO, ft->timeout_ms);
         free(dest);
         free(temp);
         return SECNET_ERR_IO;
@@ -866,7 +866,7 @@ static secnet_status_t receiver_run(secnet_file_transfer_t *ft) {
 
     {
         uint8_t fin[8];
-        file_put_u64(fin, ft->total_size);
+        secnet_file_put_u64(fin, ft->total_size);
         st = send_frame(conn, XFER_FILE_FIN, fin, sizeof(fin), ft->timeout_ms);
         if (st != SECNET_OK) {
             return st;
@@ -927,7 +927,7 @@ secnet_status_t secnet_file_create(secnet_context_t *ctx,
     if (config->role == SECNET_FILE_SENDER) {
         base = path_basename(config->path);
         base_len = strlen(base);
-        if (!filename_safe(base, base_len)) {
+        if (!secnet_file_filename_safe(base, base_len)) {
             return SECNET_ERR_INVALID_ARGUMENT;
         }
     }
@@ -991,7 +991,7 @@ secnet_status_t secnet_file_run(secnet_file_transfer_t *ft) {
     if (ft->completed || ft->failed || ft->cancelled) {
         return SECNET_ERR_INVALID_STATE;
     }
-    conn = file_conn(ft);
+    conn = secnet_file_conn(ft);
     if (conn == NULL || conn->magic != SECNET_CONN_MAGIC ||
         ft->session->state != SECNET_SESSION_ESTABLISHED) {
         ft->failed = 1;
@@ -1050,6 +1050,9 @@ secnet_status_t secnet_file_destroy(secnet_file_transfer_t *ft) {
         return SECNET_ERR_INVALID_STATE;
     }
     secnet_file_unregister(ft);
+    if (ft->async != NULL) {
+        secnet_file_async_free(ft);
+    }
     ft->magic = 0;
     free(ft->path);
     free(ft);

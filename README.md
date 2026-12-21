@@ -1,10 +1,10 @@
 # libsecnet — Cross-Platform Secure Networking Library
 
-Independent C11 networking library (current release: **0.2.26**).
+Independent C11 networking library (current release: **0.3.0**).
 
 ## Current scope (implemented)
 - Public messaging helpers: `secnet_connection_send_message` / `secnet_connection_recv_message` (flag 0x10 frames).
-- Released 0.2.26 features: file SHA-256 integrity and pin, authenticated relay rooms, `secnet` CLI executable, pure-C SHA-256/HMAC fallback.
+- Released 0.3.0 features: file SHA-256 integrity and pin, authenticated relay rooms, `secnet` CLI executable, pure-C SHA-256/HMAC fallback.
 - Public C ABI header: `include/secnet/secnet.h`; static and shared libraries; CMake package export (`find_package(secnet)` / `secnet::secnet`).
 - Context create/destroy/start/stop lifecycle, events, argument validation, error strings.
 - Non-blocking TCP transport (IPv4/IPv6) with partial I/O and timeouts; POSIX verified, Windows Winsock layer present (cross-built, not runtime-tested).
@@ -14,7 +14,8 @@ Independent C11 networking library (current release: **0.2.26**).
 - Peer and Session lifecycle (`src/core/peer.c`): opaque peer/session handles, registries, connection/TLS association, establish/close state transitions.
 - Generic transfer engine (`src/core/transfer.c`): framed DATA/ACK messages, chunking, sequence checks, progress callbacks, cancel/pause/resume.
 - File transfer (`src/core/file.c`): framed META/RESUME/DATA/FIN/ERR protocol, caller-provided destination directory, safe filename validation (no separators/control/`.`/`..`), no silent overwrite, `.part` temp file with atomic rename, optional resume from existing `.part`, max-size and chunk limits.
-- LAN discovery (`src/core/discovery.c`): IPv4 UDP broadcast SNPD announcements, peer registry with dedupe/TTL/max peers, start/poll/announce/get_peers/stop. Discovery is not authentication.
+- Async file transfer API: `secnet_file_start_async`, `secnet_file_poll_async`, `secnet_file_pause_async`, `secnet_file_resume_async`, `secnet_file_async_state_of` (non-blocking, reuse same protocol/integrity/resume/publication).
+- LAN discovery (`src/core/discovery.c`): IPv4 UDP broadcast + dual-stack IPv6 (loopback `::1`, link-local `ff02::1` multicast) SNPD announcements, peer registry with dedupe/TTL/max peers, start/poll/announce/get_peers/stop. Discovery is not authentication.
 - Relay readiness (`src/core/relay.c`): opaque room-pairing relay that forwards encrypted bytes only; TLS remains end-to-end. STUN/ICE/TURN deferred (see `.circular/DECISIONS.md` D-001).
 
 ## Documentation

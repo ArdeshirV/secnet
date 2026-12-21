@@ -270,6 +270,54 @@ int main(void) {
         secnet_discovery_stop(dr);
     }
 
+    /* IPv6 discovery: raw SNPD packet over IPv6 loopback reaches the receiver. */
+    {
+        secnet_discovery_t *dr6 = NULL;
+        secnet_discovery_config_t dcfg6;
+        uint16_t dport6 = 48540;
+        int fd6;
+        struct sockaddr_in6 to6;
+        uint8_t pkt6[32];
+        size_t count6 = 0;
+        secnet_discovered_peer_t peers6[4];
+
+        secnet_discovery_config_init(&dcfg6);
+        dcfg6.peer_id = "v6rx";
+        dcfg6.announce_interval_ms = 60000;
+        for (;;) {
+            secnet_status_t st6;
+            dcfg6.discovery_port = dport6;
+            st6 = secnet_discovery_start(ctx_b, &dcfg6, NULL, NULL, &dr6);
+            if (st6 == SECNET_OK) break;
+            dport6++;
+            assert(dport6 < 48600);
+        }
+        fd6 = socket(AF_INET6, SOCK_DGRAM, 0);
+        assert(fd6 >= 0);
+        memset(&to6, 0, sizeof(to6));
+        to6.sin6_family = AF_INET6;
+        to6.sin6_port = htons(dport6);
+        assert(inet_pton(AF_INET6, "::1", &to6.sin6_addr) == 1);
+        memcpy(pkt6, "SNPD", 4);
+        pkt6[4] = 1;
+        pkt6[5] = 1;
+        pkt6[6] = 0x13;
+        pkt6[7] = 0xac;
+        pkt6[8] = 4;
+        memcpy(pkt6 + 9, "v6tx", 4);
+        assert(sendto(fd6, pkt6, 13, 0, (struct sockaddr *)&to6, sizeof(to6)) == 13);
+        for (int k = 0; k < 50 && count6 == 0; k++) {
+            assert(secnet_discovery_poll(dr6, 20) == SECNET_OK);
+            assert(secnet_discovery_get_peers(dr6, peers6, 4, &count6) == SECNET_OK);
+        }
+        assert(count6 == 1);
+        assert(strcmp(peers6[0].peer_id, "v6tx") == 0);
+        assert(strchr(peers6[0].endpoint.host, ':') != NULL);
+        assert(peers6[0].endpoint.port == 5036);
+        close(fd6);
+        secnet_discovery_stop(dr6);
+    }
+
     secnet_destroy(ctx_a);
     secnet_destroy(ctx_b);
     printf("Discovery test OK\n");

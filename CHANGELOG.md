@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.0 — 2026-12-21
+- IPv6 LAN discovery (dual-stack): IPv6 UDP helpers (`secnet_sock_udp6_*`), discovery opens an IPv6 socket on the same port when available and announces over IPv4 broadcast + IPv6 loopback/link-local multicast; receiver accepts both stacks; IPv6 peers tested via loopback.
+- Async file-transfer API (additive, ABI stays 2): `secnet_file_start_async`, `secnet_file_poll_async`, `secnet_file_pause_async`, `secnet_file_resume_async`, `secnet_file_async_state_of`; reuses META/RESUME/DATA/FIN/ERR, SHA-256, `.part` resume and symlink-safe publication; new `file_async_tests`.
+- 77 exported SECNET_API functions (was 72).
+
 ## 0.2.26 — 2026-12-20
 - Bounded deterministic fuzz-style sweeps: 200 random discovery datagrams and 40 random frame inputs handled without crash or false peer registration (ASan/UBSan/TSan clean).
 

@@ -356,3 +356,8 @@ Windows/macOS/mobile; network operations (none implemented); threads/concurrency
 ## T0-68 Stage H docs/ABI consistency (2026-12-20)
 - Symbol audit: 72 declared API, 72 implemented, 72 exported, 0 extra.
 - Installed tree: bin/secnet, lib/libsecnet.a, lib/libsecnet.so.0.2.26; C consumer (external consumer TLS transfer OK) and C++17 consumer (secnet 0.2.26 abi 2) PASS.
+
+## T0-69 0.3.0 IPv6 discovery + async file transfer (2026-12-21)
+- discovery_tests: IPv6 loopback SNPD datagram received (peer id v6tx, host contains ':', port 5036).
+- file_async_tests: 3.5 KiB file transferred via async sender/receiver over TLS loopback with pause/resume, progress callbacks, SHA-256, byte-equal output; COMPLETED both sides; 60 s timeout guard.
+- Main 20/20 PASS; ASan/UBSan 20/20 PASS; TLS-off 9/9 PASS; 77 declared/implemented/exported symbols.

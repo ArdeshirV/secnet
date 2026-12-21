@@ -443,6 +443,110 @@ secnet_status_t secnet_sock_udp_recv(secnet_socket_t sock, void *buf, size_t cap
     }
 }
 
+
+secnet_status_t secnet_sock_udp6_open(uint16_t port, secnet_socket_t *out) {
+    struct sockaddr_in6 addr;
+    secnet_socket_t sock = SECNET_INVALID_SOCKET;
+    BOOL one = TRUE;
+
+    if (out == NULL) {
+        return SECNET_ERR_INVALID_ARGUMENT;
+    }
+    sock = socket(AF_INET6, SOCK_DGRAM, IPPROTO_UDP);
+    if (sock == SECNET_INVALID_SOCKET) {
+        return SECNET_ERR_IO;
+    }
+    setsockopt(sock, SOL_SOCKET, SO_REUSEADDR, (const char *)&one, sizeof(one));
+    setsockopt(sock, IPPROTO_IPV6, IPV6_V6ONLY, (const char *)&one, sizeof(one));
+    memset(&addr, 0, sizeof(addr));
+    addr.sin6_family = AF_INET6;
+    addr.sin6_addr = in6addr_any;
+    addr.sin6_port = htons(port);
+    if (bind(sock, (struct sockaddr *)&addr, (int)sizeof(addr)) != 0) {
+        secnet_sock_close(sock);
+        return SECNET_ERR_IO;
+    }
+    if (set_nonblocking(sock, 1) != SECNET_OK) {
+        secnet_sock_close(sock);
+        return SECNET_ERR_IO;
+    }
+    *out = sock;
+    return SECNET_OK;
+}
+
+secnet_status_t secnet_sock_udp6_send(secnet_socket_t sock, const char *host,
+                                      uint16_t port, const void *data, size_t len) {
+    struct sockaddr_in6 addr;
+    struct in6_addr in6;
+
+    if (host == NULL || data == NULL || len == 0 || len > 0x7fffffffu) {
+        return SECNET_ERR_INVALID_ARGUMENT;
+    }
+    memset(&addr, 0, sizeof(addr));
+    addr.sin6_family = AF_INET6;
+    addr.sin6_port = htons(port);
+    if (inet_pton(AF_INET6, host, &in6) != 1) {
+        return SECNET_ERR_INVALID_ARGUMENT;
+    }
+    addr.sin6_addr = in6;
+    if (IN6_IS_ADDR_LINKLOCAL(&in6) || IN6_IS_ADDR_MULTICAST(&in6)) {
+        addr.sin6_scope_id = 1;
+    }
+    if (sendto(sock, (const char *)data, (int)len, 0,
+               (struct sockaddr *)&addr, (int)sizeof(addr)) == SOCKET_ERROR) {
+        return SECNET_ERR_IO;
+    }
+    return SECNET_OK;
+}
+
+secnet_status_t secnet_sock_udp6_recv(secnet_socket_t sock, void *buf, size_t cap,
+                                      uint32_t timeout_ms, char *out_ip,
+                                      size_t out_ip_cap, uint16_t *out_port,
+                                      size_t *out_len) {
+    struct sockaddr_in6 from;
+    int from_len = (int)sizeof(from);
+    int n;
+
+    if (buf == NULL || out_len == NULL || cap == 0) {
+        return SECNET_ERR_INVALID_ARGUMENT;
+    }
+    if (cap > 0x7fffffffu) {
+        cap = 0x7fffffffu;
+    }
+    for (;;) {
+        from_len = (int)sizeof(from);
+        n = recvfrom(sock, (char *)buf, (int)cap, 0,
+                     (struct sockaddr *)&from, &from_len);
+        if (n > 0) {
+            if (out_ip != NULL && out_ip_cap > 0) {
+                if (inet_ntop(AF_INET6, &from.sin6_addr, out_ip,
+                              (DWORD)out_ip_cap) == NULL) {
+                    out_ip[0] = '\0';
+                }
+            }
+            if (out_port != NULL) {
+                *out_port = ntohs(from.sin6_port);
+            }
+            *out_len = (size_t)n;
+            return SECNET_OK;
+        }
+        if (n < 0 && WSAGetLastError() == WSAEWOULDBLOCK) {
+            int rc = wait_sock(sock, 0, timeout_ms, NULL);
+            if (rc == 0) {
+                *out_len = 0;
+                return SECNET_ERR_TIMEOUT;
+            }
+            if (rc < 0) {
+                *out_len = 0;
+                return SECNET_ERR_IO;
+            }
+            continue;
+        }
+        *out_len = 0;
+        return SECNET_ERR_IO;
+    }
+}
+
 void secnet_sock_close(secnet_socket_t sock) {
     if (sock != SECNET_INVALID_SOCKET) {
         closesocket(sock);

@@ -21,9 +21,9 @@ extern "C" {
 #endif
 
 #define SECNET_VERSION_MAJOR 0
-#define SECNET_VERSION_MINOR 2
-#define SECNET_VERSION_PATCH 26
-#define SECNET_VERSION_STRING "0.2.26"
+#define SECNET_VERSION_MINOR 3
+#define SECNET_VERSION_PATCH 0
+#define SECNET_VERSION_STRING "0.3.0"
 #define SECNET_ABI_VERSION 2u
 
 typedef enum secnet_status {
@@ -387,6 +387,28 @@ SECNET_API secnet_status_t secnet_file_cancel(secnet_file_transfer_t *ft);
 SECNET_API secnet_status_t secnet_file_get_info(const secnet_file_transfer_t *ft,
                                                  secnet_file_info_t *out_info);
 SECNET_API secnet_status_t secnet_file_destroy(secnet_file_transfer_t *ft);
+
+typedef enum secnet_file_async_state {
+    SECNET_FILE_ASYNC_CREATED = 0,
+    SECNET_FILE_ASYNC_NEGOTIATING = 1,
+    SECNET_FILE_ASYNC_ACTIVE = 2,
+    SECNET_FILE_ASYNC_PAUSED = 3,
+    SECNET_FILE_ASYNC_VERIFYING = 4,
+    SECNET_FILE_ASYNC_COMPLETED = 5,
+    SECNET_FILE_ASYNC_CANCELLED = 6,
+    SECNET_FILE_ASYNC_FAILED = 7
+} secnet_file_async_state_t;
+
+/* Non-blocking file transfer: drive with repeated secnet_file_poll_async().
+ * Uses the same META/RESUME/DATA/FIN/ERR protocol and SHA-256 verification as
+ * secnet_file_run(); progress callbacks fire on each chunk. */
+SECNET_API secnet_status_t secnet_file_start_async(secnet_file_transfer_t *ft);
+SECNET_API secnet_status_t secnet_file_poll_async(secnet_file_transfer_t *ft,
+                                                  uint32_t timeout_ms);
+SECNET_API secnet_status_t secnet_file_pause_async(secnet_file_transfer_t *ft);
+SECNET_API secnet_status_t secnet_file_resume_async(secnet_file_transfer_t *ft);
+SECNET_API secnet_file_async_state_t secnet_file_async_state_of(
+    const secnet_file_transfer_t *ft);
 
 typedef struct secnet_discovery secnet_discovery_t;
 

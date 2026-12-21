@@ -260,3 +260,5 @@
 - Fuzz-style parser sweeps (deterministic, bounded): discovery_tests sends 200 pseudo-random datagrams (invalid version) and verifies no crash/false peers; frame_errors_tests sends 40 pseudo-random valid-version frame headers/payloads and verifies protocol errors are handled without crash. Both run under ASan/UBSan/TSan cleanly.
 
 - Documentation consistency pass (Stage H): docs/ABI_POLICY.md symbol count updated to 72; stale test counts fixed in REAL_WORLD_VALIDATION/RELEASE_CHECKLIST/SECURITOR_INTEGRATION; PLATFORM_SUPPORT status wording; STATE.md and NEXT_AGENT.md refreshed to 0.2.26 state (removed stale 0.1/0.2.x limitations). Verified 72/72 declared symbols implemented and exported, no extra exports; C and C++ external consumers run against installed lib.
+
+- v0.3.0: IPv6 discovery (dual-stack UDP + IPv6 loopback/multicast announce, poll over both), async file-transfer API (state machine, pause/resume, poll-driven) with file_async_tests; helpers in file.c exposed for reuse; exported symbols 77.

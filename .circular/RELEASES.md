@@ -32,3 +32,4 @@ All releases published as source only (no platform binaries). Every tag annotate
 | 0.2.24 | v0.2.24 | P0: operation callback UAF fix (cancel from callback safe); relay malformed-handshake tests |
 | 0.2.25 | v0.2.25 | File callback reentrancy guard; relay handshake fuzz-style tests |
 | 0.2.26 | v0.2.26 | Deterministic fuzz-style discovery/frame parser sweeps |
+| 0.3.0 | v0.3.0 | Dual-stack IPv6 discovery; async file-transfer API (poll/pause/resume) |

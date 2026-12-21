@@ -7,6 +7,7 @@
 #include <errno.h>
 #include <fcntl.h>
 #include <arpa/inet.h>
+#include <net/if.h>
 #include <netdb.h>
 #include <poll.h>
 #include <stdlib.h>
@@ -453,6 +454,125 @@ secnet_status_t secnet_sock_udp_recv(secnet_socket_t sock, void *buf, size_t cap
             }
             if (out_port != NULL) {
                 *out_port = ntohs(from.sin_port);
+            }
+            *out_len = (size_t)n;
+            return SECNET_OK;
+        }
+        if (n < 0 && errno == EINTR) {
+            continue;
+        }
+        if (n < 0 && (errno == EAGAIN || errno == EWOULDBLOCK)) {
+            short revents = 0;
+            int rc = wait_fd(sock, POLLIN, timeout_ms, &revents);
+            if (rc == 0) {
+                *out_len = 0;
+                return SECNET_ERR_TIMEOUT;
+            }
+            if (rc < 0) {
+                *out_len = 0;
+                return SECNET_ERR_IO;
+            }
+            continue;
+        }
+        *out_len = 0;
+        return SECNET_ERR_IO;
+    }
+}
+
+
+secnet_status_t secnet_sock_udp6_open(uint16_t port, secnet_socket_t *out) {
+    struct sockaddr_in6 addr;
+    secnet_socket_t sock;
+    int one = 1;
+    struct ipv6_mreq mreq;
+
+    if (out == NULL) {
+        return SECNET_ERR_INVALID_ARGUMENT;
+    }
+    sock = socket(AF_INET6, SOCK_DGRAM, 0);
+    if (sock == SECNET_INVALID_SOCKET) {
+        return SECNET_ERR_IO;
+    }
+    setsockopt(sock, SOL_SOCKET, SO_REUSEADDR, &one, sizeof(one));
+    setsockopt(sock, IPPROTO_IPV6, IPV6_V6ONLY, &one, sizeof(one));
+    memset(&addr, 0, sizeof(addr));
+    addr.sin6_family = AF_INET6;
+    addr.sin6_addr = in6addr_any;
+    addr.sin6_port = htons(port);
+    if (bind(sock, (struct sockaddr *)&addr, sizeof(addr)) != 0) {
+        secnet_sock_close(sock);
+        return SECNET_ERR_IO;
+    }
+    /* Join the all-nodes link-local multicast group on loopback so same-host
+     * IPv6 discovery works; real interfaces use ff02::1 too. Failure is not fatal. */
+    memset(&mreq, 0, sizeof(mreq));
+    if (inet_pton(AF_INET6, "ff02::1", &mreq.ipv6mr_multiaddr) == 1) {
+        unsigned int ifidx = if_nametoindex("lo");
+        if (ifidx != 0) {
+            mreq.ipv6mr_interface = ifidx;
+            (void)setsockopt(sock, IPPROTO_IPV6, IPV6_JOIN_GROUP, &mreq, sizeof(mreq));
+        }
+    }
+    if (set_nonblocking(sock, 1) != SECNET_OK) {
+        secnet_sock_close(sock);
+        return SECNET_ERR_IO;
+    }
+    *out = sock;
+    return SECNET_OK;
+}
+
+secnet_status_t secnet_sock_udp6_send(secnet_socket_t sock, const char *host,
+                                      uint16_t port, const void *data, size_t len) {
+    struct sockaddr_in6 addr;
+    struct in6_addr in6;
+    unsigned int scope = 0;
+
+    if (host == NULL || data == NULL || len == 0) {
+        return SECNET_ERR_INVALID_ARGUMENT;
+    }
+    memset(&addr, 0, sizeof(addr));
+    addr.sin6_family = AF_INET6;
+    addr.sin6_port = htons(port);
+    if (inet_pton(AF_INET6, host, &in6) != 1) {
+        return SECNET_ERR_INVALID_ARGUMENT;
+    }
+    addr.sin6_addr = in6;
+    if (IN6_IS_ADDR_LINKLOCAL(&in6) || IN6_IS_ADDR_MULTICAST(&in6)) {
+        scope = if_nametoindex("lo");
+        if (scope == 0) {
+            scope = 1;
+        }
+    }
+    addr.sin6_scope_id = scope;
+    if (sendto(sock, data, len, 0, (struct sockaddr *)&addr, sizeof(addr)) < 0) {
+        return SECNET_ERR_IO;
+    }
+    return SECNET_OK;
+}
+
+secnet_status_t secnet_sock_udp6_recv(secnet_socket_t sock, void *buf, size_t cap,
+                                      uint32_t timeout_ms, char *out_ip,
+                                      size_t out_ip_cap, uint16_t *out_port,
+                                      size_t *out_len) {
+    struct sockaddr_in6 from;
+    socklen_t from_len = sizeof(from);
+    ssize_t n;
+
+    if (buf == NULL || out_len == NULL || cap == 0) {
+        return SECNET_ERR_INVALID_ARGUMENT;
+    }
+    for (;;) {
+        from_len = sizeof(from);
+        n = recvfrom(sock, buf, cap, 0, (struct sockaddr *)&from, &from_len);
+        if (n > 0) {
+            if (out_ip != NULL && out_ip_cap > 0) {
+                if (inet_ntop(AF_INET6, &from.sin6_addr, out_ip,
+                              (socklen_t)out_ip_cap) == NULL) {
+                    out_ip[0] = '\0';
+                }
+            }
+            if (out_port != NULL) {
+                *out_port = ntohs(from.sin6_port);
             }
             *out_len = (size_t)n;
             return SECNET_OK;

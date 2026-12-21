@@ -1,6 +1,6 @@
-# Release Checklist — libsecnet 0.2.26
+# Release Checklist — libsecnet 0.3.0
 
-Version: `0.2.26` (first public 0.1.x, unreleased line). ABI version: `1`.
+Version: `0.3.0` (first public 0.1.x, unreleased line). ABI version: `1`.
 
 ## Gate status (2026-12-20)
 - [x] Public API declarations match implementations: 69/69 `SECNET_API` functions implemented; shared libs export exactly 69 symbols.
@@ -19,12 +19,12 @@ Version: `0.2.26` (first public 0.1.x, unreleased line). ABI version: `1`.
 - [x] Static analysis: GCC -fanalyzer clean; clang-tidy no high-signal findings.
 - [x] `git diff --check` clean; no generated artifacts or secrets committed.
 - [x] Cross-builds MinGW Windows x86_64 and aarch64 Linux (TLS off) PASS.
-- [ ] Two independent physical devices runtime validation — NOT AVAILABLE on this host; reproducible procedure documented (docs/REAL_WORLD_VALIDATION.md). Treated as documented limitation for 0.2.26, not a blocker for an unreleased-line first tag.
+- [ ] Two independent physical devices runtime validation — NOT AVAILABLE on this host; reproducible procedure documented (docs/REAL_WORLD_VALIDATION.md). Treated as documented limitation for 0.3.0, not a blocker for an unreleased-line first tag.
 - [ ] Windows/macOS/Android/iOS runtime — NOT VERIFIED; documented honestly.
 - [ ] Real LAN/WAN, STUN/ICE/TURN — deferred; documented.
 
 ## Decision
-All mandatory technical gates pass. Release 0.2.26 as an annotated tag with
+All mandatory technical gates pass. Release 0.3.0 as an annotated tag with
 source only; publish no platform-specific binary artifacts (none built/verified
 for the release beyond the Linux test host).
 

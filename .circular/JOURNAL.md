@@ -225,3 +225,8 @@
 - Fixed poll wait-set cap, corrupt .part cleanup, RFC 2104 long-key HMAC fallback, CLI --expect-message.
 - Real-world validation: 8 MiB loopback TLS file transfer (~14.4 MiB/s); 200 MiB interrupted transfer resumed from .part with matching SHA-256.
 - Full matrix green; tag v0.2.2 pushed; GitHub release published.
+
+## 2026-12-21 — 0.3.0: IPv6 discovery + async file transfer
+- IPv6 helpers added to POSIX/Windows socket layers (udp6 open/send/recv). Discovery binds an IPv6 socket on the same port when possible, joins ff02::1 on loopback, announces over IPv4 broadcast + IPv6 ::1/ff02::1, polls both stacks via wait_any; SNPD parsing refactored into discovery_parse_packet.
+- Async file transfer implemented in src/core/file_async.c: state machine CREATED→NEGOTIATING→ACTIVE→VERIFYING→COMPLETED with PAUSED/CANCELLED/FAILED; poll-driven, timeouts honoured, one chunk/frame per poll, SHA-256 in FIN, `.part` resume, symlink-safe publication; file.c helpers exposed; destroy frees async state.
+- Tests: IPv6 loopback discovery; async transfer with pause/resume over TLS (20 tests total). ASan/UBSan clean.

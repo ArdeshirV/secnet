@@ -41,6 +41,9 @@ void secnet_discovery_destroy(secnet_discovery_t *d) {
     }
     disc_unregister(d);
     secnet_sock_close(d->sock);
+    if (d->sock6 != SECNET_INVALID_SOCKET) {
+        secnet_sock_close(d->sock6);
+    }
     d->magic = 0;
     free(d);
 }
@@ -101,6 +104,14 @@ secnet_status_t secnet_discovery_start(secnet_context_t *ctx,
     d->magic = SECNET_DISCOVERY_MAGIC;
     d->ctx = ctx;
     d->sock = sock;
+    {
+        secnet_socket_t sock6 = SECNET_INVALID_SOCKET;
+        if (secnet_sock_udp6_open(config->discovery_port, &sock6) == SECNET_OK) {
+            d->sock6 = sock6;
+        } else {
+            d->sock6 = SECNET_INVALID_SOCKET;
+        }
+    }
     snprintf(d->local_peer_id, sizeof(d->local_peer_id), "%s", config->peer_id);
     d->discovery_port = config->discovery_port;
     d->service_port = config->service_port;
@@ -139,8 +150,22 @@ secnet_status_t secnet_discovery_announce(secnet_discovery_t *d) {
     if (!d->enable_broadcast) {
         return SECNET_OK;
     }
-    return secnet_sock_udp_send(d->sock, "255.255.255.255", d->discovery_port,
-                                msg, len);
+    {
+        secnet_status_t st4 = secnet_sock_udp_send(d->sock, "255.255.255.255",
+                                                    d->discovery_port, msg, len);
+        secnet_status_t st6 = SECNET_ERR_UNSUPPORTED;
+        if (d->sock6 != SECNET_INVALID_SOCKET) {
+            /* Same-host loopback plus link-local all-nodes multicast. */
+            st6 = secnet_sock_udp6_send(d->sock6, "::1", d->discovery_port, msg, len);
+            if (st6 == SECNET_OK) {
+                (void)secnet_sock_udp6_send(d->sock6, "ff02::1", d->discovery_port, msg, len);
+            }
+        }
+        if (st4 == SECNET_OK || st6 == SECNET_OK) {
+            return SECNET_OK;
+        }
+        return st4 != SECNET_ERR_UNSUPPORTED ? st4 : SECNET_OK;
+    }
 }
 
 static void expire_peers(secnet_discovery_t *d, uint64_t now) {
@@ -157,41 +182,13 @@ static void expire_peers(secnet_discovery_t *d, uint64_t now) {
     }
 }
 
-secnet_status_t secnet_discovery_poll(secnet_discovery_t *d, uint32_t timeout_ms) {
-    uint8_t buf[DISC_MAX_MSG];
-    char from_ip[64];
-    uint16_t from_port = 0;
-    size_t len = 0;
-    secnet_status_t st;
-    uint64_t now;
-
-    if (d == NULL || d->magic != SECNET_DISCOVERY_MAGIC) {
-        return SECNET_ERR_INVALID_ARGUMENT;
-    }
-    now = secnet_now_ms();
-    if (now >= d->next_announce_ms) {
-        (void)secnet_discovery_announce(d);
-    } else if (timeout_ms > 0) {
-        uint64_t due = d->next_announce_ms - now;
-        if (due < timeout_ms) {
-            timeout_ms = (uint32_t)due;
-        }
-    }
-    st = secnet_sock_udp_recv(d->sock, buf, sizeof(buf), timeout_ms,
-                              from_ip, sizeof(from_ip), &from_port, &len);
-    now = secnet_now_ms();
-    expire_peers(d, now);
-    if (st == SECNET_ERR_TIMEOUT) {
-        return SECNET_OK;
-    }
-    if (st != SECNET_OK) {
-        return st;
-    }
+static void discovery_parse_packet(secnet_discovery_t *d, const uint8_t *buf,
+                                   size_t len, const char *from_ip, uint64_t now) {
     if (len < 9 || memcmp(buf, DISC_MAGIC, 4) != 0 || buf[4] != DISC_VERSION) {
-        return SECNET_OK;
+        return;
     }
     if (buf[5] != 0 && buf[5] != 1) {
-        return SECNET_OK;
+        return;
     }
     {
         uint16_t service_port = (uint16_t)(((uint16_t)buf[6] << 8) | buf[7]);
@@ -203,15 +200,15 @@ secnet_status_t secnet_discovery_poll(secnet_discovery_t *d, uint32_t timeout_ms
 
         if (service_port == 0 || name_len == 0 ||
             name_len >= SECNET_PEER_ID_MAX || len != 9 + name_len) {
-            return SECNET_OK;
+            return;
         }
         memcpy(peer_id, buf + 9, name_len);
         peer_id[name_len] = '\0';
         if (memchr(peer_id, '\0', name_len) != NULL) {
-            return SECNET_OK;
+            return;
         }
         if (strcmp(peer_id, d->local_peer_id) == 0) {
-            return SECNET_OK;
+            return;
         }
         slot = d->peer_count;
         for (i = 0; i < d->peer_count; i++) {
@@ -223,7 +220,7 @@ secnet_status_t secnet_discovery_poll(secnet_discovery_t *d, uint32_t timeout_ms
         is_new = (slot == d->peer_count);
         if (is_new) {
             if (d->peer_count >= SECNET_DISCOVERY_MAX_PEERS) {
-                return SECNET_OK;
+                return;
             }
             d->peer_count++;
         }
@@ -237,6 +234,70 @@ secnet_status_t secnet_discovery_poll(secnet_discovery_t *d, uint32_t timeout_ms
         if (d->callback != NULL) {
             d->callback(d->user_data, &d->peers[slot], is_new);
         }
+    }
+}
+
+secnet_status_t secnet_discovery_poll(secnet_discovery_t *d, uint32_t timeout_ms) {
+    uint8_t buf[DISC_MAX_MSG];
+    char from_ip[64];
+    uint16_t from_port = 0;
+    size_t len = 0;
+    secnet_status_t st;
+    uint64_t now;
+    int got = 0;
+
+    if (d == NULL || d->magic != SECNET_DISCOVERY_MAGIC) {
+        return SECNET_ERR_INVALID_ARGUMENT;
+    }
+    now = secnet_now_ms();
+    if (now >= d->next_announce_ms) {
+        (void)secnet_discovery_announce(d);
+    } else if (timeout_ms > 0) {
+        uint64_t due = d->next_announce_ms - now;
+        if (due < timeout_ms) {
+            timeout_ms = (uint32_t)due;
+        }
+    }
+    if (timeout_ms > 0 && d->sock6 != SECNET_INVALID_SOCKET) {
+        secnet_socket_t socks[2];
+        int ww[2] = {0, 0};
+        int rc;
+        socks[0] = d->sock;
+        socks[1] = d->sock6;
+        rc = secnet_sock_wait_any(socks, ww, 2, timeout_ms);
+        if (rc == 0) {
+            timeout_ms = 0;
+        } else if (rc == 2) {
+            /* IPv6 socket ready: try it first, then fall back to IPv4. */
+            st = secnet_sock_udp6_recv(d->sock6, buf, sizeof(buf), 0,
+                                       from_ip, sizeof(from_ip), &from_port, &len);
+            if (st == SECNET_OK) {
+                got = 1;
+            } else {
+                timeout_ms = 0;
+            }
+        } else {
+            timeout_ms = 0;
+        }
+    }
+    if (!got) {
+        st = secnet_sock_udp_recv(d->sock, buf, sizeof(buf), timeout_ms,
+                                  from_ip, sizeof(from_ip), &from_port, &len);
+        if (st == SECNET_OK) {
+            got = 1;
+        } else if (d->sock6 != SECNET_INVALID_SOCKET &&
+                   (st == SECNET_ERR_TIMEOUT || timeout_ms == 0)) {
+            st = secnet_sock_udp6_recv(d->sock6, buf, sizeof(buf), 0,
+                                       from_ip, sizeof(from_ip), &from_port, &len);
+            if (st == SECNET_OK) {
+                got = 1;
+            }
+        }
+    }
+    now = secnet_now_ms();
+    expire_peers(d, now);
+    if (got) {
+        discovery_parse_packet(d, buf, len, from_ip, now);
     }
     return SECNET_OK;
 }

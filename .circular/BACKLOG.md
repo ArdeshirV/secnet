@@ -62,3 +62,6 @@ Status: OPEN / INVESTIGATING / PLANNED / IMPLEMENTING / BLOCKED / FIXED / VERIFI
 | X-39 | Relay handshake fuzz-style coverage | P2 | VERIFIED | Fixed: 60 deterministic pseudo-random handshakes+malformed cases PASS |
 
 | X-40 | Fuzz-style parser coverage for discovery/frame input | P2 | VERIFIED | Fixed: 200 random discovery datagrams + 40 random frames under ASan clean |
+
+| X-41 | IPv6 discovery deferred | P1 | VERIFIED | Fixed: dual-stack IPv6 UDP + loopback/multicast announce; IPv6 loopback test PASS (real-interface IPv6 remains env-dependent) |
+| X-42 | Async file-transfer API deferred | P1 | VERIFIED | Fixed: secnet_file_*_async API; TLS loopback test with pause/resume PASS |

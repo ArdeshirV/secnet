@@ -41,6 +41,14 @@ secnet_status_t secnet_sock_udp_recv(secnet_socket_t sock, void *buf, size_t cap
                                      uint32_t timeout_ms, char *out_ip,
                                      size_t out_ip_cap, uint16_t *out_port,
                                      size_t *out_len);
+/* IPv6 (dual-stack) UDP helpers for discovery. */
+secnet_status_t secnet_sock_udp6_open(uint16_t port, secnet_socket_t *out);
+secnet_status_t secnet_sock_udp6_send(secnet_socket_t sock, const char *host,
+                                      uint16_t port, const void *data, size_t len);
+secnet_status_t secnet_sock_udp6_recv(secnet_socket_t sock, void *buf, size_t cap,
+                                      uint32_t timeout_ms, char *out_ip,
+                                      size_t out_ip_cap, uint16_t *out_port,
+                                      size_t *out_len);
 void secnet_sock_close(secnet_socket_t sock);
 
 #endif

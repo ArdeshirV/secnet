@@ -2,15 +2,15 @@
   "project": "libsecnet",
   "repository": "ArdeshirV/secnet",
   "branch": "main",
-  "version": "0.2.26",
+  "version": "0.3.0",
   "abi_version": 2,
-  "latest_tag": "v0.2.26",
+  "latest_tag": "v0.3.0",
   "last_commit": "see git log -1",
   "working_tree": "clean",
   "build_status": {
-    "linux_x86_64_main": "PASS (19/19)",
-    "linux_x86_64_asan_ubsan": "PASS (19/19)",
-    "linux_x86_64_tsan": "PASS (19/19)",
+    "linux_x86_64_main": "PASS (20/20)",
+    "linux_x86_64_asan_ubsan": "PASS (20/20)",
+    "linux_x86_64_tsan": "NOT RE-RUN for 0.3.0",
     "linux_x86_64_tls_off": "PASS (9/9)",
     "mingw_windows_x86_64_cross_tls_off": "BUILT (runtime NOT TESTED)",
     "linux_aarch64_cross_tls_off": "BUILT (runtime NOT TESTED)",
@@ -28,5 +28,5 @@
     "independent security audit",
     "extended fuzzing"
   ],
-  "next_action": "Final documentation/release-readiness review: verify exported symbol count, C/C++ consumer, install tree, docs consistency; 1.0/release remains blocked on two-device and native non-Linux runtime evidence."
+  "next_action": "Remaining: native Windows/macOS/Android/iOS runtime validation, two-device validation, STUN/ICE/TURN (deferred). IPv6 discovery works on loopback; real-interface IPv6 multicast untested on this host (no IPv6-only interfaces)."
 }
