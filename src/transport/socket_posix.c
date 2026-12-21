@@ -491,6 +491,37 @@ secnet_status_t secnet_sock_udp_recv(secnet_socket_t sock, void *buf, size_t cap
 
 
 
+/* Finds the loopback interface index without assuming a portable name
+ * ("lo" on Linux, "lo0" on macOS/BSD). */
+static unsigned int pick_v6_loopback_if(void) {
+    struct ifaddrs *ifap = NULL;
+    struct ifaddrs *ifa;
+    unsigned int lo = 0;
+
+    if (getifaddrs(&ifap) == 0) {
+        for (ifa = ifap; ifa != NULL; ifa = ifa->ifa_next) {
+            if (ifa->ifa_addr == NULL || ifa->ifa_name == NULL) {
+                continue;
+            }
+            if ((ifa->ifa_flags & IFF_UP) && (ifa->ifa_flags & IFF_LOOPBACK)) {
+                lo = if_nametoindex(ifa->ifa_name);
+                if (lo != 0) {
+                    break;
+                }
+            }
+        }
+        freeifaddrs(ifap);
+    }
+    if (lo != 0) {
+        return lo;
+    }
+    lo = if_nametoindex("lo");
+    if (lo != 0) {
+        return lo;
+    }
+    return if_nametoindex("lo0");
+}
+
 /* Picks an UP multicast-capable non-loopback IPv6 interface, or loopback. */
 static unsigned int pick_v6_mcast_if(void) {
     struct ifaddrs *ifap = NULL;
@@ -499,7 +530,7 @@ static unsigned int pick_v6_mcast_if(void) {
     unsigned int lo = 0;
 
     if (getifaddrs(&ifap) != 0) {
-        return 0;
+        return pick_v6_loopback_if();
     }
     for (ifa = ifap; ifa != NULL; ifa = ifa->ifa_next) {
         if (ifa->ifa_addr == NULL || ifa->ifa_name == NULL) {
@@ -528,7 +559,7 @@ static unsigned int pick_v6_mcast_if(void) {
     if (lo != 0) {
         return lo;
     }
-    return if_nametoindex("lo");
+    return pick_v6_loopback_if();
 }
 
 secnet_status_t secnet_sock_udp6_open(uint16_t port, secnet_socket_t *out) {
@@ -564,7 +595,7 @@ secnet_status_t secnet_sock_udp6_open(uint16_t port, secnet_socket_t *out) {
             (void)setsockopt(sock, IPPROTO_IPV6, IPV6_JOIN_GROUP, &mreq, sizeof(mreq));
         }
         if (ifidx != 0) {
-            unsigned int loidx = if_nametoindex("lo");
+            unsigned int loidx = pick_v6_loopback_if();
             if (loidx != 0 && loidx != ifidx) {
                 mreq.ipv6mr_interface = loidx;
                 (void)setsockopt(sock, IPPROTO_IPV6, IPV6_JOIN_GROUP, &mreq, sizeof(mreq));
@@ -599,7 +630,7 @@ secnet_status_t secnet_sock_udp6_send(secnet_socket_t sock, const char *host,
     if (IN6_IS_ADDR_LINKLOCAL(&in6) || IN6_IS_ADDR_MULTICAST(&in6)) {
         scope = pick_v6_mcast_if();
         if (scope == 0) {
-            scope = if_nametoindex("lo");
+            scope = pick_v6_loopback_if();
         }
         if (scope == 0) {
             scope = 1;

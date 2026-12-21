@@ -8,13 +8,11 @@
 #include <string.h>
 #include <sys/stat.h>
 #include <time.h>
-#include <unistd.h>
 
 #ifdef _WIN32
 #include <windows.h>
-#endif
-
-#ifdef __linux__
+#else
+#include <unistd.h>
 #include <ifaddrs.h>
 #include <net/if.h>
 #include <arpa/inet.h>
@@ -189,7 +187,7 @@ static int cmd_version(void) {
 }
 
 static int cmd_interfaces(void) {
-#ifdef __linux__
+#ifndef _WIN32
     struct ifaddrs *ifap = NULL;
     if (getifaddrs(&ifap) != 0) {
         fprintf(stderr, "secnet: getifaddrs failed: %s\n", strerror(errno));
@@ -217,7 +215,7 @@ static int cmd_interfaces(void) {
     freeifaddrs(ifap);
     return 0;
 #else
-    printf("interface listing is supported on Linux\n");
+    printf("interface listing is not supported on this platform\n");
     return 0;
 #endif
 }

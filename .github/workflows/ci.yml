@@ -127,3 +127,42 @@ jobs:
           cmake --build build-fuzz -j
           ./build-fuzz/secnet_fuzz_frame -max_total_time=60 -seed=1
           ./build-fuzz/secnet_fuzz_file_parse -max_total_time=60 -seed=1
+
+  macos:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install OpenSSL
+        run: brew install openssl@3
+      - name: Configure and build (TLS on)
+        run: |
+          cmake -S . -B build -DOPENSSL_ROOT_DIR="$(brew --prefix openssl@3)"
+          cmake --build build -j
+      - name: Run tests
+        run: ctest --test-dir build --output-on-failure
+      - name: TLS-off pure-C hash build and tests
+        run: |
+          cmake -S . -B build-purec -DSECNET_WITH_TLS=OFF -DSECNET_HASH_USE_OPENSSL=OFF
+          cmake --build build-purec -j
+          ctest --test-dir build-purec --output-on-failure
+
+  windows-native:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install OpenSSL (vcpkg)
+        shell: powershell
+        run: |
+          vcpkg install openssl:x64-windows
+      - name: Configure (TLS on, MSVC)
+        shell: powershell
+        run: |
+          cmake -S . -B build -A x64 `
+            -DCMAKE_TOOLCHAIN_FILE="$env:VCPKG_ROOT/scripts/buildsystems/vcpkg.cmake" `
+            -DSECNET_BUILD_TESTS=ON
+      - name: Build
+        shell: powershell
+        run: cmake --build build --config Release -j
+      - name: Run tests
+        shell: powershell
+        run: ctest --test-dir build -C Release --output-on-failure

@@ -176,7 +176,7 @@ if(SECNET_BUILD_TESTS)
         add_test(NAME file_win_publish_tests COMMAND secnet_file_win_publish_tests)
     endif()
 
-    if(UNIX AND NOT APPLE)
+    if(UNIX)
         add_executable(secnet_tcp_tests tests/integration/test_tcp.c)
         target_link_libraries(secnet_tcp_tests PRIVATE secnet)
         target_compile_options(secnet_tcp_tests PRIVATE -Wall -Wextra -Wpedantic -Werror)
