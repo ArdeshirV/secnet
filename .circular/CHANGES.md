@@ -288,3 +288,6 @@
 - tests/unit/test_discovery.c: IPv6 malformed packet sweep, multi-peer IPv6 dedupe, repeated start/stop cycles, invalid configuration rejection.
 - docs/API_SPECIFICATION.md: expanded discovery IPv6/interface/scope behavior and limitations.
 
+## Stage 5 — API/ABI and cross-platform validation
+- Verified 77 API symbols declared/exported, ABI 2 unchanged; external C (shared/static/pkg-config) and new external C++ consumer pass.
+- examples/consumer_cpp added; ABI_POLICY updated; CI extended (C++ consumer, pure-C hash, TSan, aarch64 cross, Windows Wine, API check).

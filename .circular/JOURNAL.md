@@ -253,3 +253,7 @@
 - Added discovery test coverage: bounded 100-case pseudo-random IPv6 payload sweep (no crash/no false peers), two distinct IPv6 peers deduped in place, repeated discovery start/stop cycles on the same port with IPv4 injection, invalid config rejection. Existing IPv4 broadcast/loopback/TTL/dedupe/malformed tests retained.
 - Verified main/ASan/TSan 24/24, TLS-off 9/9, pure-C hash 9/9; real host Wi-Fi IPv6 multicast discovery remains part of prior evidence (v0.3.1).
 
+## 2026-12-21 — v1.0.0 Stage 5 API/ABI and cross-platform validation
+- Verified 77 SECNET_API declarations == 77 exported symbols in libsecnet.so.0.3.2 (no missing, no extra), ABI version 2.
+- Installed to /tmp/kilo/secnet-install; external C consumer (find_package + TLS end-to-end), direct static and shared link consumers, and pkg-config all pass. Added external C++ consumer examples/consumer_cpp (built against installed package: PASS).
+- CI: added C++ consumer, TLS-off pure-C hash job, TSan job, aarch64 cross job, Windows+Wine publication test job, API symbol check.
