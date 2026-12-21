@@ -319,7 +319,7 @@ secnet_status_t secnet_tls_conn_attach(secnet_connection_t *conn,
     if (tls_ctx->mode == SECNET_TLS_CLIENT) {
         SSL_set_connect_state(ssl);
         if (server_name == NULL || server_name[0] == '\0' ||
-            memchr(server_name, '\0', 255) == NULL) {
+            strlen(server_name) >= 256) {
             SSL_free(ssl);
             return SECNET_ERR_INVALID_ARGUMENT;
         }
