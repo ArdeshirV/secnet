@@ -101,3 +101,16 @@ jobs:
           nm -D --defined-only build/libsecnet.so.0.* | awk '{print $3}' | sort -u > api_exp.txt
           comm -23 api_decl.txt api_exp.txt
           test "$(wc -l < api_decl.txt)" -eq 77
+
+  fuzz:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install dependencies
+        run: sudo apt-get update && sudo apt-get install -y cmake clang libssl-dev
+      - name: Bounded libFuzzer runs (60 s each)
+        run: |
+          cmake -S . -B build-fuzz -DCMAKE_C_COMPILER=clang -DSECNET_BUILD_FUZZ=ON -DSECNET_WITH_TLS=OFF -DSECNET_BUILD_TESTS=OFF
+          cmake --build build-fuzz -j
+          ./build-fuzz/secnet_fuzz_frame -max_total_time=60 -seed=1
+          ./build-fuzz/secnet_fuzz_file_parse -max_total_time=60 -seed=1

@@ -186,6 +186,15 @@ CREATED -> NEGOTIATING -> ACTIVE -> VERIFYING -> COMPLETED
 - `secnet_transfer_cancel` / `secnet_transfer_pause` called from inside a progress callback are honoured: the in-flight `send`/`recv` returns `SECNET_ERR_CANCELLED` (or `SECNET_ERR_AGAIN` for pause) without sending/receiving further and preserves the terminal/paused state. Cancel from inside a callback does not emit a recursive second notification.
 - Callbacks run synchronously on the calling thread; single-threaded per Context contract unchanged.
 
+## Fuzzing harnesses (1.0.0)
+- `fuzz_bounded_tests` (CTest, all platforms): deterministic pseudo-random sweeps
+  over frame decode/encode, filename validation, hex decoding, status strings.
+- Optional libFuzzer targets (Clang): `tests/fuzz/fuzz_frame.c` and
+  `tests/fuzz/fuzz_file_parse.c`, enabled with `-DSECNET_BUILD_FUZZ=ON`. Example:
+  `cmake -S . -B build-fuzz -DCMAKE_C_COMPILER=clang -DSECNET_BUILD_FUZZ=ON -DSECNET_WITH_TLS=OFF -DSECNET_BUILD_TESTS=OFF && cmake --build build-fuzz && ./build-fuzz/secnet_fuzz_frame -max_total_time=60`.
+  CI runs 60 s bounded fuzz sessions; longer campaigns are optional and not
+  claimed as an independent audit.
+
 ## Lifecycle/callback notes
 - Connection close transitions sessions whose peer used that connection from ESTABLISHED to CLOSED, detaches peers referencing it, and invalidates the handle before callbacks.
 - Session establish marks peer authenticated only when a verified peer certificate

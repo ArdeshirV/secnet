@@ -257,3 +257,9 @@
 - Verified 77 SECNET_API declarations == 77 exported symbols in libsecnet.so.0.3.2 (no missing, no extra), ABI version 2.
 - Installed to /tmp/kilo/secnet-install; external C consumer (find_package + TLS end-to-end), direct static and shared link consumers, and pkg-config all pass. Added external C++ consumer examples/consumer_cpp (built against installed package: PASS).
 - CI: added C++ consumer, TLS-off pure-C hash job, TSan job, aarch64 cross job, Windows+Wine publication test job, API symbol check.
+
+## 2026-12-21 — v1.0.0 Stage 6 security/fuzz/CI
+- Added deterministic bounded fuzz test `tests/unit/test_fuzz_bounded.c` (frame decode/encode 20k, filename validation 20k + exhaustive byte-range, hex decoder 5k, status strings); registered as `fuzz_bounded_tests` (25 tests total; TLS-off 10/10).
+- Added optional Clang libFuzzer harnesses `tests/fuzz/fuzz_frame.c`, `tests/fuzz/fuzz_file_parse.c` behind `-DSECNET_BUILD_FUZZ=ON` (host Linux clang lacks compiler-rt, so not run locally; CI job added with 60 s bounded runs).
+- CI added fuzz job; SECURITY_REVIEW and API_SPECIFICATION document bounded vs long-running fuzzing and explicitly disclaim an independent audit.
+- Verified main/ASan/TSan 25/25, TLS-off 10/10, pure-C hash 10/10.

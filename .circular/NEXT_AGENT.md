@@ -14,9 +14,9 @@
 - Stage 3: overflow-safe offset arithmetic, zero-length async transfer, max_size and >4 GiB sparse checks; `tests/unit/test_file_limits.c`. Main/ASan/TSan 24/24, TLS-off 9/9, pure-C 9/9.
 - Stage 4: IPv6/IPv4 discovery regression tests added (malformed IPv6 sweep, multi-peer dedupe, repeated start/stop cycles, invalid config); docs expanded.
 - Stage 5: 77 symbols declared==exported verified; external C shared/static/pkg-config and external C++ consumer pass; CI extended (pure-C hash, TSan, aarch64, Wine, API check).
+- Stage 6: bounded fuzz test (`tests/unit/test_fuzz_bounded.c`), libFuzzer harnesses (`tests/fuzz/`, `SECNET_BUILD_FUZZ`), CI fuzz job. Main/ASan/TSan 25/25, TLS-off 10/10, pure-C 10/10.
 
 ## Remaining stages
-- Stage 6 Priority H/I: focused fuzz targets + bounded sweeps, CI workflow updates, sanitizers.
 - Stage 7 Priority J: docs (README EN/FA, API, architecture, protocol, lifecycle, publication security, platform matrix, limitations) and Circular records; release candidate.
 - Stage 8: v1.0.0 release after acceptance criteria and release-blocking defects resolved.
 

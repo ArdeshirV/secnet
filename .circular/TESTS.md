@@ -386,3 +386,6 @@ Windows/macOS/mobile; network operations (none implemented); threads/concurrency
 
 ## T0-76 v1.0.0 Stage 4 IPv6/IPv4 discovery regression (2026-12-21)
 - `discovery_tests`: 100-iteration pseudo-random IPv6 datagram sweep (no crash, no false peers), two IPv6 peers + duplicate updates, 3 repeated discovery start/stop cycles on same port with IPv4 SNPD injection, invalid discovery config rejection. Existing IPv4 TTL/dedupe/malformed tests retained. Main/ASan/TSan 24/24, TLS-off 9/9 PASS.
+
+## T0-77 v1.0.0 Stage 6 bounded fuzz test (2026-12-21)
+- `fuzz_bounded_tests` (25th test): 20k frame decode/re-encode, 20k random filename validation + exhaustive 256-byte-range positions, 5k SHA-256 hex decoder sweep, status strings. Main/ASan/TSan 25/25, TLS-off 10/10, pure-C hash 10/10 PASS.

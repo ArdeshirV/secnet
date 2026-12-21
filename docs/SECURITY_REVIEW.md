@@ -37,7 +37,13 @@ reading. Not a substitute for an independent security audit or certification.
 - No custom cryptographic primitives; content encryption remains the application's responsibility (BENC).
 
 ## Residual risks (documented)
-- No independent audit or fuzzing campaign.
+- No independent security audit. Bounded local fuzzing: deterministic sweeps
+  (`fuzz_bounded_tests`: 20k frame decode/encode inputs, 20k random + exhaustive
+  byte-range filename validation, 5k hex decoders) run in every CTest matrix; optional
+  Clang libFuzzer harnesses (`tests/fuzz/fuzz_frame.c`,
+  `tests/fuzz/fuzz_file_parse.c`; build with `-DSECNET_BUILD_FUZZ=ON`, run
+  `-max_total_time=60`) run in CI. Long-running fuzzing is an optional procedure,
+  not part of the default cycle.
 - Windows publication helpers are handle-based and pass under Wine; native Windows symlink/junction runtime validation is still BLOCKED (Wine hides reparse attributes).
 - No rate limiting beyond connection/queue/peer caps; a trusted-peer DoS (slow receiver) can hold a blocked synchronous call until timeout.
 - Discovery is unauthenticated; legacy relay pairing (no `auth_secret`) is unauthenticated. Use relay `auth_secret` and normal TLS session establishment.

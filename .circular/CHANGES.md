@@ -291,3 +291,6 @@
 ## Stage 5 — API/ABI and cross-platform validation
 - Verified 77 API symbols declared/exported, ABI 2 unchanged; external C (shared/static/pkg-config) and new external C++ consumer pass.
 - examples/consumer_cpp added; ABI_POLICY updated; CI extended (C++ consumer, pure-C hash, TSan, aarch64 cross, Windows Wine, API check).
+
+## Stage 6 — security, fuzzing and CI
+- `tests/unit/test_fuzz_bounded.c` deterministic fuzz tests; libFuzzer harnesses under `tests/fuzz/` with `SECNET_BUILD_FUZZ`; CI fuzz job; docs updated.
