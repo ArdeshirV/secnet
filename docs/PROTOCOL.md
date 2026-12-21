@@ -29,6 +29,13 @@ Frames over `secnet_connection_send_frame`/`recv_frame`:
 - SHA-256 uses OpenSSL EVP when available, otherwise the bundled FIPS 180-4
   implementation (`src/core/hash.c`); verified against standard vectors.
 
+### Async failure behavior
+- Partial META/DATA/FIN payloads are buffered across poll timeouts and resumed; a disconnected or malformed partial frame fails the transfer (`SECNET_ERR_IO` / `SECNET_ERR_INVALID_STATE`) and is never published.
+- Receiver validates the `name_len` field against the META payload length (`name_len + 10 == payload_len`) and rejects non-safe names with `SECNET_ERR_INVALID_ARGUMENT` and an ERR frame.
+- Stale `.part` files larger than the declared total are rejected (`SECNET_ERR_INVALID_STATE`) and removed; smaller `.part` files are resumed after re-hashing the existing prefix.
+- A FIN with a wrong total, wrong digest or failed `expected_sha256` pin never publishes; the `.part` is removed on integrity failure.
+- After publish, a lost or failed final ACK does not roll back the published file; the receiver reports COMPLETED, the sender times out/fails and may resume.
+
 ## Frame error handling
 Invalid frame version, oversized declared length, or timeout after reading part of a
 frame is treated as a fatal framing error: the receiver marks the connection

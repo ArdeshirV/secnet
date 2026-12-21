@@ -2,15 +2,15 @@
   "project": "libsecnet",
   "repository": "ArdeshirV/secnet",
   "branch": "main",
-  "version": "0.3.2",
+  "version": "0.3.2 (working toward 1.0.0)",
   "abi_version": 2,
   "latest_tag": "v0.3.2",
   "last_commit": "see git log -1",
-  "working_tree": "clean",
+  "working_tree": "dirty (Stage 1 async hardening pending commit)",
   "build_status": {
-    "linux_x86_64_main": "PASS (22/22)",
-    "linux_x86_64_asan_ubsan": "PASS (22/22)",
-    "linux_x86_64_tsan": "PASS (22/22)",
+    "linux_x86_64_main": "PASS (23/23)",
+    "linux_x86_64_asan_ubsan": "PASS (23/23)",
+    "linux_x86_64_tsan": "PASS (23/23)",
     "linux_x86_64_tls_off": "PASS (9/9)",
     "mingw_windows_x86_64_cross_tls_off": "BUILT (runtime NOT TESTED)",
     "linux_aarch64_cross_tls_off": "BUILT (runtime NOT TESTED)",
@@ -23,10 +23,9 @@
   ],
   "deferred": [
     "STUN/ICE/TURN",
-    "async file-transfer API",
-    "IPv6 discovery",
     "independent security audit",
     "extended fuzzing"
   ],
-  "next_action": "Remaining: async interruption/resume tests at META/DATA/FIN stages, native Windows/macOS/Android/iOS runtime, two-device LAN validation, STUN/ICE/TURN decision (deferred). IPv6 multicast verified on host Wi-Fi interface."
+  "next_action": "Stage 2: Windows filesystem publication security (reparse points, handle validation, tests). Stage 3 large-file robustness; Stage 4 IPv6 regression; Stage 5 cross-platform/API; Stage 6 fuzz/CI; Stage 7 docs; Stage 8 v1.0.0 release.",
+  "stage": "Stage 1 complete (pending commit)"
 }

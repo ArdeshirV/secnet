@@ -129,14 +129,37 @@ never call back on another thread. `timeout_ms` is `uint32_t` (no negative value
 - `secnet_operation_t *` is valid from submission until its callback returns (or the connection is closed). The library invokes the callback while the operation is still valid and frees it afterwards; cancel called from inside the callback is a safe no-op.
 - After the callback returns the handle is invalid. Cancel on a queued operation before polling removes it and invokes its callback with `SECNET_ERR_CANCELLED`.
 
-## Async file transfer (0.3.2)
-- `secnet_file_start_async(ft)` allocates async state (after `secnet_file_create`).
-- `secnet_file_poll_async(ft, timeout_ms)` drives the state machine without blocking longer than `timeout_ms`; returns `SECNET_OK` when progress occurred or timeout elapsed (state unchanged on budget expiry), or a terminal error (`SECNET_ERR_*`, state FAILED/CANCELLED). Each poll sends at most one chunk frame (sender) or processing of one received frame (receiver); progress callback fires per chunk.
+## Async file transfer (0.3.2, hardened 1.0.0)
+- `secnet_file_start_async(ft)` allocates async state (after `secnet_file_create`). Rejects a second start and terminal/invalid descriptors.
+- `secnet_file_poll_async(ft, timeout_ms)` drives the state machine without blocking longer than `timeout_ms`; returns `SECNET_OK` when progress occurred or timeout elapsed (state unchanged on budget expiry), or a terminal error (`SECNET_ERR_*`, state FAILED/CANCELLED). Each poll performs one bounded step: at most one frame send/queue or one frame processing (sender hashing in CREATED is one step). Partial frame bytes stay buffered across timeouts and are resumed on the next poll; no partial frame is discarded.
 - `secnet_file_async_state_of(ft)` returns CREATED / NEGOTIATING / ACTIVE / PAUSED / VERIFYING / COMPLETED / CANCELLED / FAILED.
-- `secnet_file_pause_async(ft)` / `secnet_file_resume_async(ft)` pause/resume; pause is idempotent.
-- `secnet_file_cancel(ft)` (existing) is honoured at the next poll/chunk.
+- Legal transitions:
+  - Sender: CREATED -> NEGOTIATING (hash + queue META) -> ACTIVE (RESUME received) -> VERIFYING (FIN queued) -> COMPLETED (FIN ACK received).
+  - Receiver: CREATED -> NEGOTIATING -> ACTIVE (META validated, `.part` opened, RESUME queued) -> VERIFYING (FIN received) -> COMPLETED (digest matched, published, ACK flushed).
+  - Any non-terminal state -> FAILED (protocol/IO/limit/integrity/timeout errors) or CANCELLED (cancel). PAUSED preserves the previous state and resumes back to it.
+  - COMPLETED, FAILED and CANCELLED are terminal; `secnet_file_destroy` is allowed in every state.
+- Terminal behavior: repeated `secnet_file_poll_async` after COMPLETED returns `SECNET_OK`; after FAILED/CANCELLED it returns `SECNET_ERR_INVALID_STATE`. Pause/resume on terminal states return `SECNET_ERR_INVALID_STATE`.
+- Cancellation: `secnet_file_cancel(ft)` marks the descriptor; the next poll (or the current step before/after a chunk) transitions to CANCELLED and returns `SECNET_ERR_CANCELLED` without further I/O. A cancelled receiver leaves the valid `.part` (if any) for resume; a cancelled sender leaves the peer to fail/resume. Cancel in CREATED/NEGOTIATING is honoured before any META/DATA is sent.
+- Pause/resume: pause is idempotent and transitions to PAUSED from any non-terminal state (including NEGOTIATING and VERIFYING). While paused, poll is a no-op returning `SECNET_OK` and no I/O occurs. Resume restores the saved state (NEGOTIATING/ACTIVE/VERIFYING) and re-emits progress.
+- Ownership: the async state owns its socket (borrowed via the session/peer connection), source/destination `FILE*` handles, `.part` path, receive/send buffers and SHA-256 context. `secnet_file_destroy` frees them after closing the connection reference has been released; the connection and session are owned by the caller. Buffers are bounded by `chunk_size` plus one frame header.
+- Callbacks: `progress_cb` fires synchronously on the polling thread on chunk progress and terminal transitions (including pause/resume). `secnet_file_destroy` from a callback returns `SECNET_ERR_INVALID_STATE`; `secnet_file_cancel` from a callback is honoured at the next chunk boundary.
+- Failure handling:
+  - META stage: close before/partial META -> FAILED (`SECNET_ERR_IO`), malformed/invalid META -> `SECNET_ERR_INVALID_ARGUMENT` + ERR, size over `max_size` -> `SECNET_ERR_LIMIT` + ERR, existing destination -> `SECNET_ERR_EXISTS` + ERR, `.part` symlink/invalid -> failure and no publication, stale `.part` larger than declared total -> `SECNET_ERR_INVALID_STATE` and the stale `.part` is removed. `.part` open fails -> ERR. No invalid metadata is used for any filesystem operation.
+  - FIN stage: partial FIN / sender disconnect before FIN -> FAILED (`SECNET_ERR_IO`), `.part` retained for resume; malformed FIN or total mismatch -> `SECNET_ERR_INVALID_STATE`; SHA-256 or `expected_sha256` mismatch -> `SECNET_ERR_INTEGRITY`, `.part` removed, nothing published.
+  - Publication: only after digest verification succeeds; POSIX uses `linkat(2)` (atomic no-overwrite) then unlinks `.part`; publish `EEXIST` is `SECNET_ERR_EXISTS` and never overwrites. Publication is performed once per receiver transfer (guarded against re-entry while VERIFYING).
+  - Lost/failed final ACK: once the receiver has verified and published, a timed-out/failed or closed connection while flushing the final ACK does not undo the completed file; the receiver reports COMPLETED and the sender reports failure/timeout (and can resume from its side). Never reports COMPLETED before verification and publication succeed.
 - Same wire protocol (META/RESUME/DATA/FIN/ERR), SHA-256 verification, `.part` resume, symlink-safe publication and overwrite protection as `secnet_file_run`. `secnet_file_destroy` frees async state.
 - Destination validation and receiver setup occur on the first poll; `secnet_file_get_info` reflects live progress.
+
+## Async transfer lifecycle (1.0.0)
+```
+CREATED -> NEGOTIATING -> ACTIVE -> VERIFYING -> COMPLETED
+   |            |            |           |
+   +------------+------------+-----------+--> FAILED / CANCELLED
+   PAUSED (from any non-terminal state, restores saved state on resume)
+```
+- Result classification is observable via `secnet_file_async_state_of` and `secnet_file_get_info` (`completed`, `cancelled`, `sha256`, counters) plus the return status of the poll that failed.
+- `secnet_file_run` (blocking) and the async path share the same protocol and publication helpers; the async path is recommended for UI/event-loop integration.
 
 ## File-transfer callback reentrancy (0.3.2)
 - `secnet_file_destroy` invoked from a file progress callback returns `SECNET_ERR_INVALID_STATE` (destroy after the callback returns). `secnet_file_cancel` invoked from a file progress callback is honoured at the next chunk boundary.

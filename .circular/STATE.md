@@ -1,9 +1,8 @@
 # State
-- Version: 0.3.1 (released 2026-12-21, annotated tag v0.3.2; ABI 2)
-- Repository: ArdeshirV/secnet, branch main, working tree clean, origin/main synchronized.
-- Implemented: public C ABI (72 SECNET_API functions, all exported from shared libs; internals hidden), TCP (POSIX + Winsock cross-built), 8-byte framing with fail-closed desync handling, async runtime (poll/send/cancel/deadlines/backpressure/limits), TLS 1.3 (OpenSSL 3.x, verification, SNI, optional mTLS, SHA-256 fingerprint pinning), Peer/Session lifecycle, generic transfer (DATA/ACK, pause/resume, duplicate re-ACK, callback reentrancy guard), file transfer (SHA-256 integrity + pin, safe filenames, `.part` resume, POSIX openat/linkat symlink hardening, atomic no-overwrite publish), IPv4 LAN discovery (SNPD, TTL/dedupe, zero-timeout poll), relay (opaque room pairing with optional HMAC-SHA256 `SNRA` auth, max_pairs enforcement, 30 s unpaired-half expiry, backpressure), `secnet` CLI (version/interfaces/listen/connect/discover/relay, env-based relay secrets, SIGINT responsiveness), CMake package export + pkg-config + doc install.
-- Verified (2026-12-20): Linux x86_64 main CTest 19/19; ASan/UBSan 19/19; TSan 19/19; TLS-off 9/9; Release/Debug builds; install + external C consumer + C++ consumer; `secnet` CLI loopback TLS/file(SHA-256)/discovery/relay smoke; 200 MiB interrupted transfer resumed with matching SHA-256; bounded pseudo-random parser sweeps (discovery/frame/relay handshake) clean under ASan/UBSan/TSan.
-- Platforms: Linux x86_64 FUNCTIONALLY VERIFIED; Linux aarch64 and Windows x86_64 MinGW BUILT cross (TLS off, runtime NOT TESTED); macOS/Android/iOS NOT VERIFIED. See docs/PLATFORM_SUPPORT.md.
-- Blockers: two physical devices not available; no native Windows/macOS/Android/iOS runtime hosts.
-- Deferred: STUN/ICE/TURN (DECISIONS D-001), async file-transfer API, IPv6 discovery, independent security audit/fuzzing.
-- Next: final release-readiness review / optional further parser hardening; 1.0 remains blocked on two-device and native non-Linux runtime evidence.
+- Version: 0.3.2 (released 2026-12-21, annotated tag v0.3.2; ABI 2), working toward v1.0.0.
+- Repository: ArdeshirV/secnet, branch main; Stage 0 baseline commit e167b04; working tree has Stage 1 changes to commit.
+- Stage 1 COMPLETE: async META/FIN-stage failure handling, state invariants, one-step polls, partial-frame retention, pause/resume state restore, cancel in all non-terminal states, lost-final-ACK handling, publish-once guard; docs updated; 23 tests.
+- Verified: Linux x86_64 main 23/23; ASan/UBSan 23/23; TSan 23/23; TLS-off 9/9.
+- Next stages: 2 Windows filesystem publication security; 3 large-file robustness; 4 IPv6/transport regression; 5 cross-platform/API; 6 fuzz/CI; 7 docs/RC; 8 v1.0.0 release.
+- Blockers: two physical devices; native Windows/macOS/Android/iOS runtime hosts.
+- Deferred: STUN/ICE/TURN, independent audit, long-running fuzzing.

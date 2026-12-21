@@ -230,3 +230,10 @@
 - IPv6 helpers added to POSIX/Windows socket layers (udp6 open/send/recv). Discovery binds an IPv6 socket on the same port when possible, joins ff02::1 on loopback, announces over IPv4 broadcast + IPv6 ::1/ff02::1, polls both stacks via wait_any; SNPD parsing refactored into discovery_parse_packet.
 - Async file transfer implemented in src/core/file_async.c: state machine CREATED→NEGOTIATING→ACTIVE→VERIFYING→COMPLETED with PAUSED/CANCELLED/FAILED; poll-driven, timeouts honoured, one chunk/frame per poll, SHA-256 in FIN, `.part` resume, symlink-safe publication; file.c helpers exposed; destroy frees async state.
 - Tests: IPv6 loopback discovery; async transfer with pause/resume over TLS (20 tests total). ASan/UBSan clean.
+
+## 2026-12-21 — v1.0.0 Stage 0 baseline + Stage 1 async state machine
+- Verified baseline e167b04 (v0.3.2): clean tree, origin/main synced; main 22/22, ASan 22/22, TSan 22/22, TLS-off 9/9.
+- Fixed file_async defects: sender/ receiver now one bounded step per poll; partial frame bytes retained across timeouts (no drop/desync); timeout=0 no longer busy-spins; cancel honoured in any non-terminal state (incl. negotiation/verifying); pause/resume preserves NEGOTIATING/VERIFYING; RESUME offset rejected/cleaned when > total; `name_len + 10 != payload_len` rejected with ERR; publication happens once (VERIFYING re-entry bug fixed); compute-before-read bug in DATA send fixed; lost/failed final ACK after publish no longer rolls back COMPLETED; receiver setup failures (bad name/total/exists/dir/part) send ERR and fail cleanly; stale oversized `.part` removed.
+- Added tests/unit/test_file_async_failures.c (META: close-before-META, partial META, malformed META, existing dest, stale oversized .part, cancel/pause during negotiation; FIN: hash mismatch, partial FIN, lost final ACK). 23 tests.
+- Added async lifecycle/invariants/failure docs to docs/API_SPECIFICATION.md and docs/PROTOCOL.md.
+- Verified main 23/23, ASan/UBSan 23/23, TSan 23/23, TLS-off 9/9.

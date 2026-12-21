@@ -373,3 +373,6 @@ Windows/macOS/mobile; network operations (none implemented); threads/concurrency
 
 ## T0-72 TSan at 0.3.2 (2026-12-21)
 - TSan build: 22/22 PASS.
+
+## T0-73 v1.0.0 Stage 1 async failure tests (2026-12-21)
+- `file_async_failures_tests` (23rd test): META-stage (close before META, partial META, malformed META, destination exists, stale oversized `.part`, cancel/pause during negotiation) and FIN-stage (SHA-256 mismatch removed `.part`/no publish, partial FIN retained `.part`, lost final ACK completes after verified publish). Main 23/23, ASan/UBSan 23/23, TSan 23/23, TLS-off 9/9 PASS.

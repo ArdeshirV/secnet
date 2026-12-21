@@ -75,6 +75,7 @@ struct secnet_file_async {
     secnet_sha256_t hasher;
     int hasher_init;
     char fin_hex[65];
+    int paused_state;
 };
 
 void secnet_file_async_free(secnet_file_transfer_t *ft) {
@@ -151,8 +152,9 @@ static secnet_status_t async_send_raw(secnet_file_transfer_t *ft,
     return secnet_connection_send(conn, data, len, timeout_ms, out);
 }
 
-/* Pulls bytes from the socket into rbuf until at least min_bytes are available
- * (when timeout_ms > 0) or a single read was attempted (timeout_ms == 0). */
+/* Pulls bytes from the socket into rbuf until at least min_bytes are available.
+ * timeout_ms is an overall budget for this call; 0 means non-blocking.
+ * Partial progress accumulated in rbuf is preserved across timeouts. */
 static secnet_status_t async_fill(secnet_file_transfer_t *ft, size_t min_bytes,
                                   uint32_t timeout_ms) {
     struct secnet_file_async *a = ft->async;
@@ -166,26 +168,26 @@ static secnet_status_t async_fill(secnet_file_transfer_t *ft, size_t min_bytes,
         if (!async_reserve(&a->rbuf, &a->rcap, a->rlen + 4096)) {
             return SECNET_ERR_NOMEM;
         }
-        if (timeout_ms == 0) {
-            tmo = 0;
-        } else {
+        if (timeout_ms > 0) {
             uint64_t now = secnet_now_ms();
-            tmo = now >= deadline ? 0 : (uint32_t)(deadline - now);
+            if (now >= deadline) {
+                return SECNET_ERR_TIMEOUT;
+            }
+            tmo = (uint32_t)(deadline - now);
+        } else {
+            tmo = 0;
         }
         st = async_recv_raw(ft, a->rbuf + a->rlen, a->rcap - a->rlen, &got, tmo);
         if (st == SECNET_ERR_TIMEOUT || st == SECNET_ERR_AGAIN) {
-            if (a->rlen >= min_bytes) {
-                return SECNET_OK;
-            }
             return SECNET_ERR_TIMEOUT;
         }
         if (st != SECNET_OK) {
             return st;
         }
-        a->rlen += got;
-        if (timeout_ms == 0) {
-            break;
+        if (got == 0) {
+            return SECNET_ERR_IO;
         }
+        a->rlen += got;
     }
     return SECNET_OK;
 }
@@ -258,9 +260,33 @@ static secnet_status_t async_queue_frame(secnet_file_transfer_t *ft,
     return SECNET_OK;
 }
 
+static secnet_status_t async_fill_budget(secnet_file_transfer_t *ft,
+                                         size_t min_bytes,
+                                         uint64_t deadline) {
+    uint64_t now;
+    uint32_t budget;
+    secnet_status_t st;
+
+    if (deadline == 0) {
+        budget = 0;
+    } else {
+        now = secnet_now_ms();
+        if (now >= deadline) {
+            return SECNET_ERR_TIMEOUT;
+        }
+        budget = (uint32_t)(deadline - now);
+    }
+    st = async_fill(ft, min_bytes, budget);
+    if (st == SECNET_ERR_TIMEOUT) {
+        return SECNET_ERR_TIMEOUT;
+    }
+    return st;
+}
+
 /* Takes one complete frame from rbuf if available; otherwise fills/waits.
  * Returns OK (frame ready, payload points into rbuf), AGAIN (no complete
- * frame yet, non-blocking), TIMEOUT, or an error. */
+ * frame yet, non-blocking), TIMEOUT, or an error. Partial frame bytes stay in
+ * rbuf and are resumed on the next call. */
 static secnet_status_t async_take_frame(secnet_file_transfer_t *ft,
                                         secnet_frame_header_t *hdr,
                                         uint8_t **payload,
@@ -269,24 +295,16 @@ static secnet_status_t async_take_frame(secnet_file_transfer_t *ft,
     struct secnet_file_async *a = ft->async;
     secnet_status_t st;
     size_t hdr_len = SECNET_FRAME_HEADER_SIZE;
+    size_t need;
+    uint64_t deadline = timeout_ms == 0 ? 0 : secnet_now_ms() + timeout_ms;
 
     if (a->rlen < hdr_len) {
-        if (timeout_ms == 0 && a->rlen == 0) {
-            /* attempt one non-blocking read */
-            st = async_fill(ft, hdr_len, 0);
-        } else if (timeout_ms == 0) {
-            return SECNET_ERR_AGAIN;
-        } else {
-            st = async_fill(ft, hdr_len, timeout_ms);
-        }
+        st = async_fill_budget(ft, hdr_len, deadline);
         if (st != SECNET_OK) {
             if (st == SECNET_ERR_TIMEOUT) {
                 return timeout_ms == 0 ? SECNET_ERR_AGAIN : SECNET_ERR_TIMEOUT;
             }
             return st;
-        }
-        if (a->rlen < hdr_len) {
-            return SECNET_ERR_AGAIN;
         }
     }
     {
@@ -299,19 +317,14 @@ static secnet_status_t async_take_frame(secnet_file_transfer_t *ft,
     if (hdr->payload_len > max_payload) {
         return SECNET_ERR_LIMIT;
     }
-    if (a->rlen < hdr_len + hdr->payload_len) {
-        if (timeout_ms == 0) {
-            return SECNET_ERR_AGAIN;
-        }
-        st = async_fill(ft, hdr_len + hdr->payload_len, timeout_ms);
+    need = hdr_len + hdr->payload_len;
+    if (a->rlen < need) {
+        st = async_fill_budget(ft, need, deadline);
         if (st != SECNET_OK) {
             if (st == SECNET_ERR_TIMEOUT) {
-                return SECNET_ERR_TIMEOUT;
+                return timeout_ms == 0 ? SECNET_ERR_AGAIN : SECNET_ERR_TIMEOUT;
             }
             return st;
-        }
-        if (a->rlen < hdr_len + hdr->payload_len) {
-            return SECNET_ERR_AGAIN;
         }
     }
     *payload = a->rbuf + hdr_len;
@@ -341,6 +354,11 @@ static secnet_status_t sender_step(secnet_file_transfer_t *ft,
     secnet_status_t st;
     uint8_t *payload = NULL;
     secnet_frame_header_t hdr;
+
+    if (ft->cancelled) {
+        async_fail(ft, SECNET_ERR_CANCELLED);
+        return SECNET_ERR_CANCELLED;
+    }
 
     if (a->state == SECNET_FILE_ASYNC_CREATED) {
         long long fsz;
@@ -397,19 +415,17 @@ static secnet_status_t sender_step(secnet_file_transfer_t *ft,
         }
         a->hash_done = 1;
         a->state = SECNET_FILE_ASYNC_NEGOTIATING;
+        return SECNET_OK;
     }
 
     if (a->state == SECNET_FILE_ASYNC_NEGOTIATING && !a->sent_meta) {
         uint8_t meta[2 + 8 + SECNET_FILE_NAME_MAX + 1];
         size_t name_len = strlen(ft->name);
         if (name_len == 0 || name_len > SECNET_FILE_NAME_MAX) {
+            (void)secnet_file_send_error(secnet_file_conn(ft),
+                                         SECNET_ERR_INVALID_ARGUMENT,
+                                         ft->timeout_ms);
             return SECNET_ERR_INVALID_ARGUMENT;
-        }
-        if (a->woff < a->wlen) {
-            st = async_flush(ft, timeout_ms);
-            if (st != SECNET_OK) {
-                return st;
-            }
         }
         secnet_file_put_u16(meta, (uint16_t)name_len);
         secnet_file_put_u64(meta + 2, a->total);
@@ -420,20 +436,21 @@ static secnet_status_t sender_step(secnet_file_transfer_t *ft,
             return st;
         }
         a->sent_meta = 1;
-    }
-    if (a->woff < a->wlen) {
-        st = async_flush(ft, timeout_ms);
-        if (st != SECNET_OK) {
-            return st;
-        }
+        return async_flush(ft, timeout_ms);
     }
 
     if (a->state == SECNET_FILE_ASYNC_NEGOTIATING && a->sent_meta) {
-        /* Wait for RESUME frame from receiver. */
-        st = async_take_frame(ft, &hdr, &payload, 8, timeout_ms);
-        if (st == SECNET_ERR_AGAIN || st == SECNET_ERR_TIMEOUT) {
-            return st;
+        if (a->woff < a->wlen) {
+            st = async_flush(ft, timeout_ms);
+            if (st != SECNET_OK) {
+                return st;
+            }
         }
+        if (a->woff < a->wlen) {
+            return SECNET_ERR_AGAIN;
+        }
+        /* Wait for RESUME or ERR frame from receiver. */
+        st = async_take_frame(ft, &hdr, &payload, 8, timeout_ms);
         if (st != SECNET_OK) {
             return st;
         }
@@ -443,6 +460,7 @@ static secnet_status_t sender_step(secnet_file_transfer_t *ft,
             return code == SECNET_OK ? SECNET_ERR_IO : code;
         }
         if (hdr.flags != XFER_FILE_RESUME || hdr.payload_len != 8) {
+            async_consume_frame(ft, &hdr);
             return SECNET_ERR_INVALID_STATE;
         }
         {
@@ -458,35 +476,56 @@ static secnet_status_t sender_step(secnet_file_transfer_t *ft,
             a->state = SECNET_FILE_ASYNC_ACTIVE;
             secnet_file_report_progress(ft);
         }
+        return SECNET_OK;
     }
 
     if (a->state == SECNET_FILE_ASYNC_ACTIVE) {
-        if (ft->cancelled) {
-            async_fail(ft, SECNET_ERR_CANCELLED);
-            return SECNET_ERR_CANCELLED;
+        if (a->woff < a->wlen) {
+            return async_flush(ft, timeout_ms);
         }
-        if (ft->transferred >= a->total && !a->fin_sent) {
-            if (a->woff < a->wlen) {
-                st = async_flush(ft, timeout_ms);
-                if (st != SECNET_OK) {
-                    return st;
-                }
+        if (ft->transferred >= a->total) {
+            uint8_t fin[8 + 32];
+            uint8_t raw[32];
+            secnet_file_put_u64(fin, a->total);
+            if (secnet_file_hex64_to_bytes(ft->sha256, raw) != 0) {
+                return SECNET_ERR_INTERNAL;
             }
-            {
-                uint8_t fin[8 + 32];
-                uint8_t raw[32];
-                secnet_file_put_u64(fin, a->total);
-                if (secnet_file_hex64_to_bytes(ft->sha256, raw) != 0) {
-                    return SECNET_ERR_INTERNAL;
-                }
-                memcpy(fin + 8, raw, 32);
-                st = async_queue_frame(ft, XFER_FILE_FIN, fin, sizeof(fin));
-                if (st != SECNET_OK) {
-                    return st;
-                }
-                a->fin_sent = 1;
-                a->state = SECNET_FILE_ASYNC_VERIFYING;
+            memcpy(fin + 8, raw, 32);
+            st = async_queue_frame(ft, XFER_FILE_FIN, fin, sizeof(fin));
+            if (st != SECNET_OK) {
+                return st;
             }
+            a->fin_sent = 1;
+            a->state = SECNET_FILE_ASYNC_VERIFYING;
+            return async_flush(ft, timeout_ms);
+        }
+        {
+            uint64_t remaining = a->total - ft->transferred;
+            size_t want = remaining > ft->chunk_size ? ft->chunk_size : (size_t)remaining;
+            uint8_t *payload_buf = (uint8_t *)malloc(8 + want);
+            size_t got;
+            if (payload_buf == NULL) {
+                return SECNET_ERR_NOMEM;
+            }
+            got = fread(payload_buf + 8, 1, want, a->fp);
+            if (got != want) {
+                free(payload_buf);
+                return SECNET_ERR_IO;
+            }
+            secnet_file_put_u64(payload_buf, ft->transferred);
+            st = async_queue_frame(ft, XFER_FILE_DATA, payload_buf,
+                                   (uint32_t)(8 + got));
+            free(payload_buf);
+            if (st != SECNET_OK) {
+                return st;
+            }
+            ft->transferred += got;
+            secnet_file_report_progress(ft);
+            if (ft->cancelled) {
+                async_fail(ft, SECNET_ERR_CANCELLED);
+                return SECNET_ERR_CANCELLED;
+            }
+            return async_flush(ft, timeout_ms);
         }
     }
 
@@ -497,11 +536,11 @@ static secnet_status_t sender_step(secnet_file_transfer_t *ft,
                 return st;
             }
         }
+        if (a->woff < a->wlen) {
+            return SECNET_ERR_AGAIN;
+        }
         /* Wait for FIN ack. */
         st = async_take_frame(ft, &hdr, &payload, 8, timeout_ms);
-        if (st == SECNET_ERR_AGAIN || st == SECNET_ERR_TIMEOUT) {
-            return st;
-        }
         if (st != SECNET_OK) {
             return st;
         }
@@ -511,6 +550,7 @@ static secnet_status_t sender_step(secnet_file_transfer_t *ft,
             return code == SECNET_OK ? SECNET_ERR_IO : code;
         }
         if (hdr.flags != XFER_FILE_FIN || hdr.payload_len != 8) {
+            async_consume_frame(ft, &hdr);
             return SECNET_ERR_INVALID_STATE;
         }
         {
@@ -526,58 +566,32 @@ static secnet_status_t sender_step(secnet_file_transfer_t *ft,
         return SECNET_OK;
     }
 
-    /* ACTIVE: send chunks one per poll while possible. */
-    if (a->state == SECNET_FILE_ASYNC_ACTIVE) {
-        if (a->woff < a->wlen) {
-            return async_flush(ft, timeout_ms);
-        }
-        if (ft->transferred < a->total) {
-            uint64_t remaining = a->total - ft->transferred;
-            size_t want = remaining > ft->chunk_size ? ft->chunk_size : (size_t)remaining;
-            uint8_t *chunk;
-            size_t got;
-            if (a->wbuf == NULL ||
-                !async_reserve(&a->wbuf, &a->wcap, 8 + want + SECNET_FRAME_HEADER_SIZE)) {
-                if (a->wbuf == NULL) {
-                    return SECNET_ERR_NOMEM;
-                }
-            }
-            /* Read from file into a temp chunk buffer to keep frames atomic. */
-            chunk = (uint8_t *)malloc(4 + want);
-            if (chunk == NULL) {
-                return SECNET_ERR_NOMEM;
-            }
-            got = fread(chunk, 1, want, a->fp);
-            if (got == 0 || got != want) {
-                free(chunk);
-                return SECNET_ERR_IO;
-            }
-            {
-                uint8_t *frame_payload = (uint8_t *)malloc(8 + got);
-                if (frame_payload == NULL) {
-                    free(chunk);
-                    return SECNET_ERR_NOMEM;
-                }
-                secnet_file_put_u64(frame_payload, ft->transferred);
-                memcpy(frame_payload + 8, chunk, got);
-                free(chunk);
-                st = async_queue_frame(ft, XFER_FILE_DATA, frame_payload,
-                                       (uint32_t)(8 + got));
-                free(frame_payload);
-                if (st != SECNET_OK) {
-                    return st;
-                }
-                ft->transferred += got;
-                secnet_file_report_progress(ft);
-            }
-            return async_flush(ft, timeout_ms);
-        }
-        return async_flush(ft, timeout_ms);
-    }
     return SECNET_OK;
 }
 
 /* ---------------- Receiver ---------------- */
+
+/* Removes a .part file through the safe unlink helper (POSIX) or plain
+ * remove (Windows). */
+static void async_remove_part(secnet_file_transfer_t *ft) {
+    struct secnet_file_async *a = ft->async;
+    if (a->part_name[0] == '\0') {
+        return;
+    }
+#ifndef _WIN32
+    secnet_file_remove_part_file(ft->path, a->part_name);
+#else
+    (void)remove(a->temp);
+#endif
+}
+
+static secnet_status_t receiver_fail(secnet_file_transfer_t *ft,
+                                     secnet_status_t st, int send_err) {
+    if (send_err) {
+        (void)secnet_file_send_error(secnet_file_conn(ft), st, ft->timeout_ms);
+    }
+    return st;
+}
 
 static secnet_status_t receiver_step(secnet_file_transfer_t *ft,
                                      uint32_t timeout_ms) {
@@ -586,17 +600,24 @@ static secnet_status_t receiver_step(secnet_file_transfer_t *ft,
     secnet_frame_header_t hdr;
     uint8_t *payload = NULL;
 
+    if (ft->cancelled) {
+        async_fail(ft, SECNET_ERR_CANCELLED);
+        return SECNET_ERR_CANCELLED;
+    }
+
     if (a->state == SECNET_FILE_ASYNC_CREATED) {
         a->state = SECNET_FILE_ASYNC_NEGOTIATING;
+        return SECNET_OK;
     }
-    if (!a->meta_done) {
+
+    if (a->state == SECNET_FILE_ASYNC_NEGOTIATING && !a->meta_done) {
         st = async_take_frame(ft, &hdr, &payload, 2 + 8 + SECNET_FILE_NAME_MAX,
                               timeout_ms);
-        if (st == SECNET_ERR_AGAIN || st == SECNET_ERR_TIMEOUT) {
-            return st;
-        }
         if (st != SECNET_OK) {
-            return st;
+            if (st == SECNET_ERR_AGAIN || st == SECNET_ERR_TIMEOUT) {
+                return st;
+            }
+            return receiver_fail(ft, st, 1);
         }
         if (hdr.flags == XFER_FILE_ERR && hdr.payload_len == 4) {
             secnet_status_t code = (secnet_status_t)secnet_file_get_u32(payload);
@@ -605,25 +626,19 @@ static secnet_status_t receiver_step(secnet_file_transfer_t *ft,
         }
         if (hdr.flags != XFER_FILE_META || hdr.payload_len < 10) {
             async_consume_frame(ft, &hdr);
-            (void)secnet_file_send_error(secnet_file_conn(ft),
-                                         SECNET_ERR_INVALID_STATE, ft->timeout_ms);
-            return SECNET_ERR_INVALID_STATE;
+            return receiver_fail(ft, SECNET_ERR_INVALID_STATE, 1);
         }
         {
             uint16_t name_len = secnet_file_get_u16(payload);
             uint64_t total_size = secnet_file_get_u64(payload + 2);
-            if (name_len == 0 || (uint32_t)name_len + 10 > hdr.payload_len ||
+            if (name_len == 0 || (uint32_t)name_len + 10 != hdr.payload_len ||
                 !secnet_file_filename_safe((const char *)payload + 10, name_len)) {
                 async_consume_frame(ft, &hdr);
-                (void)secnet_file_send_error(secnet_file_conn(ft),
-                                             SECNET_ERR_INVALID_ARGUMENT, ft->timeout_ms);
-                return SECNET_ERR_INVALID_ARGUMENT;
+                return receiver_fail(ft, SECNET_ERR_INVALID_ARGUMENT, 1);
             }
             if (total_size > ft->max_size) {
                 async_consume_frame(ft, &hdr);
-                (void)secnet_file_send_error(secnet_file_conn(ft),
-                                             SECNET_ERR_LIMIT, ft->timeout_ms);
-                return SECNET_ERR_LIMIT;
+                return receiver_fail(ft, SECNET_ERR_LIMIT, 1);
             }
             memcpy(ft->name, payload + 10, name_len);
             ft->name[name_len] = '\0';
@@ -631,9 +646,7 @@ static secnet_status_t receiver_step(secnet_file_transfer_t *ft,
             async_consume_frame(ft, &hdr);
         }
         if (!secnet_file_path_is_dir(ft->path)) {
-            (void)secnet_file_send_error(secnet_file_conn(ft),
-                                         SECNET_ERR_INVALID_ARGUMENT, ft->timeout_ms);
-            return SECNET_ERR_INVALID_ARGUMENT;
+            return receiver_fail(ft, SECNET_ERR_INVALID_ARGUMENT, 1);
         }
         a->dest = secnet_file_join_path(ft->path, ft->name);
         a->temp = secnet_file_join_path(ft->path, ft->name);
@@ -646,21 +659,18 @@ static secnet_status_t receiver_step(secnet_file_transfer_t *ft,
             secnet_status_t dst = secnet_file_dest_absent(ft->path, ft->name);
             uint64_t offset = 0;
             if (dst != SECNET_OK) {
-                (void)secnet_file_send_error(secnet_file_conn(ft), dst,
-                                             ft->timeout_ms);
-                return dst;
+                return receiver_fail(ft, dst, 1);
             }
             a->ofp = secnet_file_open_part_file(ft->path, a->part_name,
                                                 &a->resuming, &offset);
             if (a->ofp == NULL) {
-                (void)secnet_file_send_error(secnet_file_conn(ft), SECNET_ERR_IO,
-                                             ft->timeout_ms);
-                return SECNET_ERR_IO;
+                return receiver_fail(ft, SECNET_ERR_IO, 1);
             }
             if (offset > ft->total_size) {
-                (void)secnet_file_send_error(secnet_file_conn(ft),
-                                             SECNET_ERR_INVALID_STATE, ft->timeout_ms);
-                return SECNET_ERR_INVALID_STATE;
+                fclose(a->ofp);
+                a->ofp = NULL;
+                async_remove_part(ft);
+                return receiver_fail(ft, SECNET_ERR_INVALID_STATE, 1);
             }
             ft->transferred = offset;
         }
@@ -677,30 +687,29 @@ static secnet_status_t receiver_step(secnet_file_transfer_t *ft,
             free(a->temp);
             a->temp = with_ext;
             if (secnet_file_path_exists(a->dest)) {
-                (void)secnet_file_send_error(secnet_file_conn(ft),
-                                             SECNET_ERR_EXISTS, ft->timeout_ms);
-                return SECNET_ERR_EXISTS;
+                return receiver_fail(ft, SECNET_ERR_EXISTS, 1);
             }
             if (secnet_file_path_exists(a->temp)) {
                 if (stat(a->temp, &stbuf) != 0 || stbuf.st_size < 0) {
-                    (void)secnet_file_send_error(secnet_file_conn(ft), SECNET_ERR_IO,
-                                                 ft->timeout_ms);
-                    return SECNET_ERR_IO;
+                    return receiver_fail(ft, SECNET_ERR_IO, 1);
                 }
                 ft->transferred = (uint64_t)stbuf.st_size;
+                if (ft->transferred > ft->total_size) {
+                    return receiver_fail(ft, SECNET_ERR_INVALID_STATE, 1);
+                }
                 a->ofp = fopen(a->temp, "r+b");
                 a->resuming = 1;
             } else {
                 a->ofp = fopen(a->temp, "wb");
             }
             if (a->ofp == NULL) {
-                return SECNET_ERR_IO;
+                return receiver_fail(ft, SECNET_ERR_IO, 1);
             }
         }
 #endif
         if (a->resuming && ft->transferred > 0) {
             if (xf_seek(a->ofp, (long long)ft->transferred, SEEK_SET) != 0) {
-                return SECNET_ERR_IO;
+                return receiver_fail(ft, SECNET_ERR_IO, 1);
             }
         }
         if (secnet_sha256_init(&a->hasher) != SECNET_OK) {
@@ -743,41 +752,37 @@ static secnet_status_t receiver_step(secnet_file_transfer_t *ft,
             a->meta_done = 1;
             a->state = SECNET_FILE_ASYNC_ACTIVE;
             secnet_file_report_progress(ft);
-        }
-    }
-
-    if (a->woff < a->wlen) {
-        st = async_flush(ft, timeout_ms);
-        if (st != SECNET_OK) {
-            return st;
+            return SECNET_OK;
         }
     }
 
     if (a->state == SECNET_FILE_ASYNC_ACTIVE) {
-        if (ft->cancelled) {
-            async_fail(ft, SECNET_ERR_CANCELLED);
-            return SECNET_ERR_CANCELLED;
+        if (a->woff < a->wlen) {
+            return async_flush(ft, timeout_ms);
+        }
+        if (a->woff < a->wlen) {
+            return SECNET_ERR_AGAIN;
         }
         st = async_take_frame(ft, &hdr, &payload, ft->chunk_size + 8, timeout_ms);
-        if (st == SECNET_ERR_AGAIN || st == SECNET_ERR_TIMEOUT) {
-            return st;
-        }
         if (st != SECNET_OK) {
-            (void)secnet_file_send_error(secnet_file_conn(ft), st, ft->timeout_ms);
-            return st;
+            if (st == SECNET_ERR_AGAIN || st == SECNET_ERR_TIMEOUT) {
+                return st;
+            }
+            return receiver_fail(ft, st, 1);
         }
         if (hdr.flags == XFER_FILE_ERR && hdr.payload_len == 4) {
             secnet_status_t code = (secnet_status_t)secnet_file_get_u32(payload);
             async_consume_frame(ft, &hdr);
             return code == SECNET_OK ? SECNET_ERR_IO : code;
         }
-        if (hdr.flags == XFER_FILE_FIN && hdr.payload_len == 8 + 32) {
-            uint64_t fin_total = secnet_file_get_u64(payload);
-            if (fin_total != ft->total_size || ft->transferred != ft->total_size) {
+        if (hdr.flags == XFER_FILE_FIN) {
+            uint64_t fin_total = hdr.payload_len >= 8 ?
+                                 secnet_file_get_u64(payload) : 0;
+            if (hdr.payload_len != 8 + 32 ||
+                fin_total != ft->total_size ||
+                ft->transferred != ft->total_size) {
                 async_consume_frame(ft, &hdr);
-                (void)secnet_file_send_error(secnet_file_conn(ft),
-                                             SECNET_ERR_INVALID_STATE, ft->timeout_ms);
-                return SECNET_ERR_INVALID_STATE;
+                return receiver_fail(ft, SECNET_ERR_INVALID_STATE, 1);
             }
             {
                 size_t i;
@@ -788,12 +793,13 @@ static secnet_status_t receiver_step(secnet_file_transfer_t *ft,
             }
             async_consume_frame(ft, &hdr);
             a->state = SECNET_FILE_ASYNC_VERIFYING;
-        } else if (hdr.flags != XFER_FILE_DATA || hdr.payload_len < 8) {
+            return SECNET_OK;
+        }
+        if (hdr.flags != XFER_FILE_DATA || hdr.payload_len < 8) {
             async_consume_frame(ft, &hdr);
-            (void)secnet_file_send_error(secnet_file_conn(ft),
-                                         SECNET_ERR_INVALID_STATE, ft->timeout_ms);
-            return SECNET_ERR_INVALID_STATE;
-        } else {
+            return receiver_fail(ft, SECNET_ERR_INVALID_STATE, 1);
+        }
+        {
             uint64_t chunk_off = secnet_file_get_u64(payload);
             size_t data_len = (size_t)hdr.payload_len - 8;
             if (chunk_off < ft->transferred &&
@@ -803,22 +809,16 @@ static secnet_status_t receiver_step(secnet_file_transfer_t *ft,
             }
             if (chunk_off != ft->transferred) {
                 async_consume_frame(ft, &hdr);
-                (void)secnet_file_send_error(secnet_file_conn(ft),
-                                             SECNET_ERR_INVALID_STATE, ft->timeout_ms);
-                return SECNET_ERR_INVALID_STATE;
+                return receiver_fail(ft, SECNET_ERR_INVALID_STATE, 1);
             }
-            if (ft->transferred + data_len > ft->total_size) {
+            if (data_len > ft->total_size - ft->transferred) {
                 async_consume_frame(ft, &hdr);
-                (void)secnet_file_send_error(secnet_file_conn(ft),
-                                             SECNET_ERR_LIMIT, ft->timeout_ms);
-                return SECNET_ERR_LIMIT;
+                return receiver_fail(ft, SECNET_ERR_LIMIT, 1);
             }
             if (data_len > 0 &&
                 fwrite(payload + 8, 1, data_len, a->ofp) != data_len) {
                 async_consume_frame(ft, &hdr);
-                (void)secnet_file_send_error(secnet_file_conn(ft), SECNET_ERR_IO,
-                                             ft->timeout_ms);
-                return SECNET_ERR_IO;
+                return receiver_fail(ft, SECNET_ERR_IO, 1);
             }
             if (data_len > 0) {
                 secnet_sha256_update(&a->hasher, payload + 8, data_len);
@@ -826,18 +826,21 @@ static secnet_status_t receiver_step(secnet_file_transfer_t *ft,
             ft->transferred += data_len;
             async_consume_frame(ft, &hdr);
             secnet_file_report_progress(ft);
+            if (ft->cancelled) {
+                async_fail(ft, SECNET_ERR_CANCELLED);
+                return SECNET_ERR_CANCELLED;
+            }
+            return SECNET_OK;
         }
     }
 
-    if (a->state == SECNET_FILE_ASYNC_VERIFYING) {
+    if (a->state == SECNET_FILE_ASYNC_VERIFYING && !a->fin_queued) {
         char got_hex[65];
         if (a->ofp == NULL) {
             return SECNET_ERR_INVALID_STATE;
         }
         if (fflush(a->ofp) != 0) {
-            (void)secnet_file_send_error(secnet_file_conn(ft), SECNET_ERR_IO,
-                                         ft->timeout_ms);
-            return SECNET_ERR_IO;
+            return receiver_fail(ft, SECNET_ERR_IO, 1);
         }
         fclose(a->ofp);
         a->ofp = NULL;
@@ -849,14 +852,8 @@ static secnet_status_t receiver_step(secnet_file_transfer_t *ft,
         if (strcmp(a->fin_hex, got_hex) != 0 ||
             (ft->expected_sha256[0] != '\0' &&
              strcmp(a->fin_hex, ft->expected_sha256) != 0)) {
-#ifndef _WIN32
-            secnet_file_remove_part_file(ft->path, a->part_name);
-#else
-            (void)remove(a->temp);
-#endif
-            (void)secnet_file_send_error(secnet_file_conn(ft),
-                                         SECNET_ERR_INTEGRITY, ft->timeout_ms);
-            return SECNET_ERR_INTEGRITY;
+            async_remove_part(ft);
+            return receiver_fail(ft, SECNET_ERR_INTEGRITY, 1);
         }
         memcpy(ft->sha256, a->fin_hex, sizeof(ft->sha256));
 #ifndef _WIN32
@@ -865,19 +862,16 @@ static secnet_status_t receiver_step(secnet_file_transfer_t *ft,
                                                                 a->part_name,
                                                                 ft->name);
             if (pst != SECNET_OK) {
-                (void)secnet_file_send_error(secnet_file_conn(ft), pst,
-                                             ft->timeout_ms);
-                return pst;
+                async_remove_part(ft);
+                return receiver_fail(ft, pst, 1);
             }
         }
 #else
         if (secnet_file_path_exists(a->dest)) {
-            (void)secnet_file_send_error(secnet_file_conn(ft), SECNET_ERR_EXISTS,
-                                         ft->timeout_ms);
-            return SECNET_ERR_EXISTS;
+            return receiver_fail(ft, SECNET_ERR_EXISTS, 1);
         }
         if (rename(a->temp, a->dest) != 0) {
-            return SECNET_ERR_IO;
+            return receiver_fail(ft, SECNET_ERR_IO, 1);
         }
 #endif
         {
@@ -889,12 +883,20 @@ static secnet_status_t receiver_step(secnet_file_transfer_t *ft,
             }
         }
         a->fin_queued = 1;
+        return async_flush(ft, timeout_ms);
     }
 
     if (a->state == SECNET_FILE_ASYNC_VERIFYING && a->fin_queued) {
         if (a->woff < a->wlen) {
             st = async_flush(ft, timeout_ms);
-            if (st != SECNET_OK) {
+            if (st == SECNET_ERR_TIMEOUT ||
+                (st != SECNET_OK && (st == SECNET_ERR_IO || st == SECNET_ERR_AGAIN))) {
+                /* Verification and publication already succeeded; a lost or
+                 * failed final ACK must not undo the completed file, and the
+                 * peer will report its own failure/resume. */
+                a->wlen = 0;
+                a->woff = 0;
+            } else if (st != SECNET_OK) {
                 return st;
             }
         }
@@ -949,14 +951,6 @@ secnet_status_t secnet_file_poll_async(secnet_file_transfer_t *ft,
         return SECNET_ERR_INVALID_STATE;
     }
     a = ft->async;
-    if (a->woff < a->wlen) {
-        st = async_flush(ft, 0);
-        if (st != SECNET_OK && st != SECNET_ERR_TIMEOUT) {
-            async_fail(ft, st);
-            a->state = SECNET_FILE_ASYNC_FAILED;
-            return st;
-        }
-    }
     if (a->state == SECNET_FILE_ASYNC_COMPLETED) {
         return SECNET_OK;
     }
@@ -966,6 +960,11 @@ secnet_status_t secnet_file_poll_async(secnet_file_transfer_t *ft,
     }
     if (a->state == SECNET_FILE_ASYNC_PAUSED) {
         return SECNET_OK;
+    }
+    if (ft->cancelled) {
+        async_fail(ft, SECNET_ERR_CANCELLED);
+        a->state = SECNET_FILE_ASYNC_CANCELLED;
+        return SECNET_ERR_CANCELLED;
     }
     if (ft->role == SECNET_FILE_SENDER) {
         st = sender_step(ft, timeout_ms);
@@ -979,10 +978,15 @@ secnet_status_t secnet_file_poll_async(secnet_file_transfer_t *ft,
         async_fail(ft, st);
         a->state = (st == SECNET_ERR_CANCELLED) ? SECNET_FILE_ASYNC_CANCELLED
                                                 : SECNET_FILE_ASYNC_FAILED;
-        if (ft->role == SECNET_FILE_RECEIVER && a->state == SECNET_FILE_ASYNC_FAILED) {
-            /* keep .part for resume except integrity failure which already removed it */
-        }
         return st;
+    }
+    if (a->state == SECNET_FILE_ASYNC_PAUSED) {
+        return SECNET_OK;
+    }
+    if (ft->cancelled) {
+        async_fail(ft, SECNET_ERR_CANCELLED);
+        a->state = SECNET_FILE_ASYNC_CANCELLED;
+        return SECNET_ERR_CANCELLED;
     }
     return SECNET_OK;
 }
@@ -1004,6 +1008,7 @@ secnet_status_t secnet_file_pause_async(secnet_file_transfer_t *ft) {
     if (a->state == SECNET_FILE_ASYNC_PAUSED) {
         return SECNET_OK;
     }
+    a->paused_state = a->state;
     a->state = SECNET_FILE_ASYNC_PAUSED;
     secnet_file_report_progress(ft);
     return SECNET_OK;
@@ -1021,8 +1026,14 @@ secnet_status_t secnet_file_resume_async(secnet_file_transfer_t *ft) {
     if (a->state != SECNET_FILE_ASYNC_PAUSED) {
         return SECNET_ERR_INVALID_STATE;
     }
-    a->state = (a->meta_done || a->sent_meta) ? SECNET_FILE_ASYNC_ACTIVE
-                                              : SECNET_FILE_ASYNC_CREATED;
+    if (a->paused_state != SECNET_FILE_ASYNC_CREATED &&
+        a->paused_state != SECNET_FILE_ASYNC_NEGOTIATING &&
+        a->paused_state != SECNET_FILE_ASYNC_ACTIVE &&
+        a->paused_state != SECNET_FILE_ASYNC_VERIFYING) {
+        a->paused_state = SECNET_FILE_ASYNC_ACTIVE;
+    }
+    a->state = a->paused_state;
+    a->paused_state = 0;
     secnet_file_report_progress(ft);
     return SECNET_OK;
 }

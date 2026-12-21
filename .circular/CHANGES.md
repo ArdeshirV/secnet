@@ -267,3 +267,9 @@
 - Added 16 MiB async file-transfer test (64 KiB chunks; 0.216 s; byte-equal; ASan clean) -> 21 tests.
 
 - Async file-transfer interruption/resume validated: receiver cancels mid-transfer (CANCELLED, `.part` kept, no publish), new async transfer resumes from `.part` to COMPLETED with byte-equal result (4 MiB, 256 KiB retained). New file_async_resume_tests (22 tests).
+
+## Stage 1 — async META/FIN-stage completion (working toward 1.0.0)
+- `src/core/file_async.c`: one bounded step per `poll_async`; persistent partial-frame buffering in `async_fill`/`async_take_frame`; cancel checked before and after every step and in all non-terminal states; pause/resume saves and restores the exact state (NEGOTIATING/ACTIVE/VERIFYING); sender DATA buffer self-copy fixed; receiver publication guarded against repeated VERIFYING execution; failed final ACK after successful publication no longer turns COMPLETED into FAILED; receiver setup failures send ERR and fail; META payload length must match `name_len + 10`; stale `.part` larger than total rejected and removed.
+- `tests/unit/test_file_async_failures.c`: new focused META/FIN failure regression suite.
+- Docs: async lifecycle invariants, ownership, callback and failure semantics in API_SPECIFICATION.md and PROTOCOL.md.
+- Verified: main 23/23, ASan/UBSan 23/23, TSan 23/23, TLS-off 9/9.
