@@ -10,7 +10,7 @@
   "build_status": {
     "linux_x86_64_main": "PASS (22/22)",
     "linux_x86_64_asan_ubsan": "PASS (22/22)",
-    "linux_x86_64_tsan": "PASS 20/20 at 0.3.0 (unchanged code paths for 0.3.1/0.3.2 tests are poll-driven)",
+    "linux_x86_64_tsan": "PASS (22/22)",
     "linux_x86_64_tls_off": "PASS (9/9)",
     "mingw_windows_x86_64_cross_tls_off": "BUILT (runtime NOT TESTED)",
     "linux_aarch64_cross_tls_off": "BUILT (runtime NOT TESTED)",

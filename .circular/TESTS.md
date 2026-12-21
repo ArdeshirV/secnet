@@ -370,3 +370,6 @@ Windows/macOS/mobile; network operations (none implemented); threads/concurrency
 ## T0-71 0.3.2 async interruption + resume (2026-12-21)
 - `file_async_resume_tests`: 4 MiB async transfer cancelled at 256 KiB by receiver -> state CANCELLED, `.part` retained (262144 bytes), destination not published; fresh async receiver resumes from `.part` and completes with matching SHA-256 and byte-equal output; `.part` removed after publication.
 - Main 22/22 PASS; ASan/UBSan 22/22 PASS.
+
+## T0-72 TSan at 0.3.2 (2026-12-21)
+- TSan build: 22/22 PASS.
