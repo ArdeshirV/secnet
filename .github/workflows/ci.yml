@@ -29,12 +29,25 @@ jobs:
           cmake -S . -B build-notls -DSECNET_WITH_TLS=OFF
           cmake --build build-notls -j
           ctest --test-dir build-notls --output-on-failure
+      - name: TLS-off pure-C hash build and tests
+        run: |
+          cmake -S . -B build-purec -DSECNET_WITH_TLS=OFF -DSECNET_HASH_USE_OPENSSL=OFF
+          cmake --build build-purec -j
+          ctest --test-dir build-purec --output-on-failure
+      - name: TSan build and tests
+        run: |
+          cmake -S . -B build-tsan -DCMAKE_C_FLAGS="-fsanitize=thread -g -O1"
+          cmake --build build-tsan -j
+          ctest --test-dir build-tsan --output-on-failure
       - name: Install and build external consumer
         run: |
           cmake --install build --prefix "$PWD/_install"
           cmake -S examples/consumer -B _consumer -DCMAKE_PREFIX_PATH="$PWD/_install"
           cmake --build _consumer -j
           ./_consumer/secnet_consumer build/test-certs
+          cmake -S examples/consumer_cpp -B _consumer_cpp -DCMAKE_PREFIX_PATH="$PWD/_install"
+          cmake --build _consumer_cpp -j
+          ./_consumer_cpp/secnet_consumer_cpp
 
   mingw-cross:
     runs-on: ubuntu-latest
@@ -50,3 +63,41 @@ jobs:
           TOOL
           cmake -S . -B build-mingw -DCMAKE_TOOLCHAIN_FILE=mingw.cmake -DSECNET_WITH_TLS=OFF -DSECNET_BUILD_TESTS=OFF
           cmake --build build-mingw -j
+
+  aarch64-cross:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install cross compiler
+        run: sudo apt-get update && sudo apt-get install -y cmake gcc-aarch64-linux-gnu
+      - name: Cross-build (Linux ARM64, TLS off, pure-C hash)
+        run: |
+          cat > aarch64.cmake <<'TOOL'
+          set(CMAKE_SYSTEM_NAME Linux)
+          set(CMAKE_SYSTEM_PROCESSOR aarch64)
+          set(CMAKE_C_COMPILER aarch64-linux-gnu-gcc)
+          TOOL
+          cmake -S . -B build-arm -DCMAKE_TOOLCHAIN_FILE=aarch64.cmake -DSECNET_WITH_TLS=OFF -DSECNET_BUILD_TESTS=OFF
+          cmake --build build-arm -j
+
+  windows-wine:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install MinGW and Wine
+        run: sudo apt-get update && sudo apt-get install -y cmake gcc-mingw-w64-x86-64 wine64
+      - name: Cross-build and run Windows publication test under Wine
+        run: |
+          cat > mingw.cmake <<'TOOL'
+          set(CMAKE_SYSTEM_NAME Windows)
+          set(CMAKE_C_COMPILER x86_64-w64-mingw32-gcc)
+          TOOL
+          cmake -S . -B build-mingw -DCMAKE_TOOLCHAIN_FILE=mingw.cmake -DSECNET_WITH_TLS=OFF
+          cmake --build build-mingw -j
+          wine build-mingw/secnet_file_win_publish_tests.exe
+      - name: Public API symbol check
+        run: |
+          grep -oE "secnet_[a-z0-9_]+\(" include/secnet/secnet.h | tr -d '(' | sort -u > api_decl.txt
+          nm -D --defined-only build/libsecnet.so.0.* | awk '{print $3}' | sort -u > api_exp.txt
+          comm -23 api_decl.txt api_exp.txt
+          test "$(wc -l < api_decl.txt)" -eq 77

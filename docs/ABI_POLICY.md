@@ -1,10 +1,11 @@
-# ABI and Public API Compatibility Policy (0.1.x)
+# ABI and Public API Compatibility Policy (1.0.0)
 
 ## Versioning
 - Library version: `0.3.2` (`SECNET_VERSION_*` in `secnet/secnet.h`, CMake `project(VERSION)`).
 - ABI version: `SECNET_ABI_VERSION` (currently `2`); reported by `secnet_abi_version()`.
-- During the unreleased `0.1.x` series no binary compatibility guarantee is made,
-  but changes are made deliberately and documented in `CHANGELOG.md`.
+- v1.0.0 preserves ABI version 2 (no incompatible changes were needed since
+  the `0.3.x` series). All additions in the v1.0.0 cycle were internal or test
+  code; the public API surface remains the 77 `SECNET_API` functions.
 
 ## Rules
 1. Public function signatures in `include/secnet/secnet.h` are not changed
@@ -40,6 +41,13 @@
   and MinGW DLL export checks).
 - Static library contains internal symbols as normal archive members; consumers
   include only `secnet/secnet.h`.
+- v1.0.0 verification: `grep -c SECNET_API include/secnet/secnet.h` = 77
+  declarations; `nm -D --defined-only libsecnet.so.0.3.2` exports exactly those
+  77 names (no extras, no missing). External C consumer
+  (`examples/consumer/`, TLS end-to-end) and external C++
+  consumer (`examples/consumer_cpp/`) both run against the installed package
+  via `find_package(secnet CONFIG REQUIRED)` and via direct
+  header+shared/static links.
 
 ## Version bump checklist
 - [ ] Update `SECNET_VERSION_*` macros, CMake `project(VERSION)`, README,

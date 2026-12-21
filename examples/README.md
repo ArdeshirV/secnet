@@ -15,6 +15,16 @@ cmake --build /tmp/consumer-build
 /tmp/consumer-build/secnet_consumer build/test-certs
 ```
 
+## External C++ consumer (`examples/consumer_cpp/`)
+
+Compile-only/ABI smoke test using C++17 and the installed package:
+
+```sh
+cmake -S examples/consumer_cpp -B /tmp/consumer-cpp-build -DCMAKE_PREFIX_PATH=/tmp/secnet-install
+cmake --build /tmp/consumer-cpp-build
+/tmp/consumer-cpp-build/secnet_consumer_cpp
+```
+
 ## API walkthrough
 
 Create a context:
