@@ -269,3 +269,11 @@
 - Docs rewritten/updated: README (EN/FA) with v1.0.0 scope, compatibility notes, limitations; CHANGELOG 1.0.0; RELEASE_CHECKLIST for 1.0.0; SECURITY.md current scope and honest limitations; ABI_POLICY, API_SPECIFICATION, PROTOCOL, PLATFORM_SUPPORT, THREADING, REAL_WORLD_VALIDATION, SECURITOR_INTEGRATION counts/wording aligned.
 - Verified full matrix at 1.0.0: Linux main/ASan/TSan 25/25, TLS-off 10/10, pure-C hash 10/10; install + external C (find_package, TLS transfer) and C++ consumer PASS; MinGW TLS-off cross-build + Wine publication test PASS.
 - Release decision: IMPLEMENTATION COMPLETE — VALIDATION INCOMPLETE (native non-Linux runtime and two-device LAN blocked; independent audit/STUN deferred).
+
+## 2026-12-21 — Post-v1.0.0 mission: baseline, CI green, macOS/Windows native validation
+- Verified v1.0.0 baseline at d422b6a: main/ASan/UBSan/TSan 25/25, TLS-off 10/10, pure-C hash 10/10, external C/C++ consumers PASS.
+- Root-caused long-standing CI failures: repo uses SHA-256 git object format; actions/checkout created a sha1 repo (except the linux job's preinstalled checkout). Fixed with `GIT_DEFAULT_HASH=sha256` env; all 5 original CI jobs now green.
+- Added native CI jobs: macos (TLS on via Homebrew OpenSSL + pure-C) and windows-native (MSVC + vcpkg OpenSSL).
+- Native macOS CI surfaced real portability defects, fixed: OPENSSL_INCLUDE_DIR not propagated to `secnet_objects`; `O_NOFOLLOW`/`_POSIX_C_SOURCE` on Darwin (fallbacks + skip strict POSIX on Apple); missing `<netinet/in.h>` for `ipv6_mreq`; loopback interface discovery used hardcoded `lo` (macOS `lo0`) — now `getifaddrs`-based; CLI `interfaces` uses POSIX `ifaddrs` on all non-Windows platforms; test suite enabled on macOS (UNIX).
+- Native Windows CI now builds successfully (MSVC + vcpkg OpenSSL TLS-on); 2/2 portable tests passed; fixed test step (fuzz_bounded_tests now built on all platforms) and vcpkg path (`VCPKG_INSTALLATION_ROOT`).
+- Fixed relay test partial-send accounting (send timeout can return partial bytes; test failed to count them) and blocking receiver META length parity (`name_len + 10 == payload_len`).

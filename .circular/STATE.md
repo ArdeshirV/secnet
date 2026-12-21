@@ -1,5 +1,5 @@
 # State
-- Version: 1.0.0 RELEASED (annotated tag v1.0.0 pushed; GitHub release published 2026-12-21); ABI 2.
+- Version: 1.0.0 RELEASED (annotated tag v1.0.0 pushed; GitHub release published 2026-12-21); ABI 2. Post-v1.0.0 work in progress on main (unreleased).
 - Repository: ArdeshirV/secnet, branch main, origin/main synchronized (records commit follows the tag).
 - v1.0.0 mission Stages 0-8 complete:
   - Stage 1 async META/FIN state machine + tests/docs.
@@ -12,5 +12,11 @@
   - Stage 8 fresh-clone build + tests 25/25, annotated tag v1.0.0, GitHub release published and verified.
 - Verified: Linux x86_64 main/ASan/UBSan/TSan 25/25; TLS-off 10/10; TLS-off pure-C hash 10/10; install + external C and C++ consumers; MinGW TLS-off cross-build + Wine publication test PASS; aarch64 TLS-off cross-build BUILT.
 - Classification: v1.0.0 RELEASED — PRODUCTION VALIDATION INCOMPLETE.
-- Blockers: native Windows/macOS/Android/iOS runtime hosts; two physical devices.
+- Post-v1.0.0 (current, unreleased on main):
+  - CI fixed (SHA-256 git object format env); all jobs green.
+  - Native macOS + Windows-native CI jobs added; macOS portability fixes (OpenSSL include propagation, O_NOFOLLOW/macros, loopback interface detection, CLI interfaces, tests enabled on macOS).
+  - Native Windows job builds with MSVC+vcpkg OpenSSL (TLS on) and passes portable tests after fixing test step; full Windows runtime suite still to extend.
+  - Relay test partial-send accounting fixed; blocking META length parity with async.
+  - Still to do: native Windows full runtime coverage, macOS job completion/triage, Android NDK build, iOS evaluation, two-device LAN procedure/evidence, security hardening pass, fuzzing campaign record, examples for all workflows, patch release v1.0.1 if changes justified.
+- Blockers: native Windows/macOS/Android/iOS runtime hosts (macOS/Windows now have hosted CI); two physical devices.
 - Deferred: STUN/ICE/TURN, independent audit, long-running fuzzing.

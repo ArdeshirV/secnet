@@ -31,5 +31,27 @@
   "next_action": "v1.0.0 released. Remaining work is external-validation only: native Windows/macOS/Android/iOS runtime, two physical devices LAN, independent audit, long-running fuzzing, STUN/ICE/TURN.",
   "stage": "v1.0.0 released",
   "release_url": "https://github.com/ArdeshirV/secnet/releases/tag/v1.0.0",
-  "release_assessment": "v1.0.0 RELEASED \u2014 PRODUCTION VALIDATION INCOMPLETE"
+  "release_assessment": "v1.0.0 RELEASED \u2014 PRODUCTION VALIDATION INCOMPLETE",
+  "post_v1_0_0": {
+    "ci": "green with GIT_DEFAULT_HASH=sha256; macos+windows-native jobs added",
+    "files_changed": [
+      ".github/workflows/ci.yml",
+      "CMakeLists.txt",
+      "cli/main.c",
+      "src/transport/socket_posix.c",
+      "src/core/file.c",
+      "tests/unit/test_relay.c"
+    ],
+    "pending": [
+      "macOS native job result",
+      "Windows native full runtime tests",
+      "Android NDK build",
+      "iOS evaluation",
+      "two-device LAN",
+      "security hardening",
+      "fuzz campaign",
+      "examples",
+      "v1.0.1 release decision"
+    ]
+  }
 }
