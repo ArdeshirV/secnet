@@ -318,6 +318,137 @@ int main(void) {
         secnet_discovery_stop(dr6);
     }
 
+    /* IPv6 malformed packets and repeated discovery cycles. */
+    {
+        secnet_discovery_t *dr6 = NULL;
+        secnet_discovery_config_t dcfg6;
+        uint16_t dport6 = 48560;
+        int fd6;
+        struct sockaddr_in6 to6;
+        uint8_t pkt6[64];
+        size_t count6 = 0;
+        secnet_discovered_peer_t peers6[8];
+        uint32_t state = 0x5EED1234u;
+
+        secnet_discovery_config_init(&dcfg6);
+        dcfg6.peer_id = "v6rx2";
+        dcfg6.announce_interval_ms = 60000;
+        for (;;) {
+            secnet_status_t st6;
+            dcfg6.discovery_port = dport6;
+            st6 = secnet_discovery_start(ctx_b, &dcfg6, NULL, NULL, &dr6);
+            if (st6 == SECNET_OK) break;
+            dport6++;
+            assert(dport6 < 48660);
+        }
+        fd6 = socket(AF_INET6, SOCK_DGRAM, 0);
+        assert(fd6 >= 0);
+        memset(&to6, 0, sizeof(to6));
+        to6.sin6_family = AF_INET6;
+        to6.sin6_port = htons(dport6);
+        assert(inet_pton(AF_INET6, "::1", &to6.sin6_addr) == 1);
+
+        /* Bounded pseudo-random IPv6 payload sweep (bad/absent magic or version). */
+        for (int iter = 0; iter < 100; iter++) {
+            size_t len;
+            state ^= state << 13; state ^= state >> 17; state ^= state << 5;
+            len = (size_t)(state % 50u);
+            for (size_t j = 0; j < len; j++) {
+                state ^= state << 13; state ^= state >> 17; state ^= state << 5;
+                pkt6[j] = (uint8_t)(state & 0xffu);
+            }
+            if (len >= 5 && (iter & 1)) {
+                memcpy(pkt6, "SNPD", 4);
+                pkt6[4] = 7; /* invalid version */
+            }
+            if (len > 0) {
+                (void)sendto(fd6, pkt6, len, 0, (struct sockaddr *)&to6, sizeof(to6));
+            }
+            assert(secnet_discovery_poll(dr6, 2) == SECNET_OK);
+            assert(secnet_discovery_get_peers(dr6, peers6, 8, &count6) == SECNET_OK);
+            assert(count6 == 0);
+        }
+
+        /* Two distinct IPv6 peers are both kept, duplicates update in place. */
+        for (int n = 0; n < 2; n++) {
+            size_t plen;
+            memcpy(pkt6, "SNPD", 4);
+            pkt6[4] = 1;
+            pkt6[5] = 1;
+            pkt6[6] = 0x13;
+            pkt6[7] = (uint8_t)(0xb8 + n);
+            pkt6[8] = 4;
+            memcpy(pkt6 + 9, n == 0 ? "v6a!" : "v6b!", 4);
+            plen = 13;
+            for (int rep = 0; rep < 2; rep++) {
+                assert(sendto(fd6, pkt6, plen, 0, (struct sockaddr *)&to6, sizeof(to6)) == (ssize_t)plen);
+                for (int k = 0; k < 50; k++) {
+                    assert(secnet_discovery_poll(dr6, 20) == SECNET_OK);
+                    assert(secnet_discovery_get_peers(dr6, peers6, 8, &count6) == SECNET_OK);
+                    if (count6 >= (size_t)n + 1) {
+                        break;
+                    }
+                }
+                assert(count6 == (size_t)n + 1);
+            }
+        }
+        assert(strchr(peers6[0].endpoint.host, ':') != NULL);
+        assert(strchr(peers6[1].endpoint.host, ':') != NULL);
+        assert(peers6[0].endpoint.port == 5048 && peers6[1].endpoint.port == 5049);
+        close(fd6);
+        secnet_discovery_stop(dr6);
+
+        /* Repeated discovery start/stop cycles on the same port still work. */
+        for (int cycle = 0; cycle < 3; cycle++) {
+            secnet_discovery_t *dc = NULL;
+            found_t fc;
+            uint16_t sport = 5050;
+            memset(&fc, 0, sizeof(fc));
+            secnet_discovery_config_init(&dcfg6);
+            dcfg6.discovery_port = 48580;
+            dcfg6.service_port = (uint16_t)(5050 + cycle);
+            dcfg6.peer_id = "cycle";
+            dcfg6.announce_interval_ms = 60000;
+            assert(secnet_discovery_start(ctx_b, &dcfg6, on_peer, &fc, &dc) == SECNET_OK);
+            {
+                int fd = socket(AF_INET, SOCK_DGRAM, 0);
+                struct sockaddr_in to;
+                uint8_t pkt[32];
+                assert(fd >= 0);
+                memset(&to, 0, sizeof(to));
+                to.sin_family = AF_INET;
+                to.sin_port = htons(48580);
+                assert(inet_pton(AF_INET, "127.0.0.1", &to.sin_addr) == 1);
+                memcpy(pkt, "SNPD", 4);
+                pkt[4] = 1; pkt[5] = 1;
+                pkt[6] = (uint8_t)(sport >> 8);
+                pkt[7] = (uint8_t)(sport & 0xff);
+                pkt[8] = 4; memcpy(pkt + 9, "peer", 4);
+                assert(sendto(fd, pkt, 13, 0, (struct sockaddr *)&to, sizeof(to)) == 13);
+                assert(secnet_discovery_poll(dc, 100) == SECNET_OK);
+                assert(fc.calls == 1);
+                assert(fc.last.endpoint.port == sport);
+                close(fd);
+            }
+            secnet_discovery_stop(dc);
+        }
+
+        /* Invalid configuration rejected. */
+        {
+            secnet_discovery_t *bad = NULL;
+            secnet_discovery_config_init(&dcfg6);
+            dcfg6.discovery_port = 48581;
+            dcfg6.peer_id = NULL;
+            assert(secnet_discovery_start(ctx_b, &dcfg6, NULL, NULL, &bad) == SECNET_ERR_INVALID_ARGUMENT);
+            dcfg6.peer_id = "x";
+            dcfg6.peer_ttl_ms = 0;
+            assert(secnet_discovery_start(ctx_b, &dcfg6, NULL, NULL, &bad) == SECNET_ERR_INVALID_ARGUMENT);
+            dcfg6.peer_ttl_ms = 1000;
+            dcfg6.discovery_port = 0;
+            assert(secnet_discovery_start(ctx_b, &dcfg6, NULL, NULL, &bad) == SECNET_ERR_INVALID_ARGUMENT);
+        }
+    }
+
     secnet_destroy(ctx_a);
     secnet_destroy(ctx_b);
     printf("Discovery test OK\n");

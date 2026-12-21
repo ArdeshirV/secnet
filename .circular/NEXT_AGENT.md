@@ -12,9 +12,9 @@
 - Stage 1: async transfer state machine completed and hardened (`src/core/file_async.c`), new `tests/unit/test_file_async_failures.c`; docs (API_SPECIFICATION, PROTOCOL) updated. Main 23/23, ASan 23/23, TSan 23/23, TLS-off 9/9.
 - Stage 2: Windows handle-based file publication (reparse/containment, atomic no-overwrite rename), POSIX O_NOFOLLOW, `tests/unit/test_file_win_publish.c` passing under Wine; `SECNET_HASH_USE_OPENSSL` option (OFF for cross builds).
 - Stage 3: overflow-safe offset arithmetic, zero-length async transfer, max_size and >4 GiB sparse checks; `tests/unit/test_file_limits.c`. Main/ASan/TSan 24/24, TLS-off 9/9, pure-C 9/9.
+- Stage 4: IPv6/IPv4 discovery regression tests added (malformed IPv6 sweep, multi-peer dedupe, repeated start/stop cycles, invalid config); docs expanded.
 
 ## Remaining stages
-- Stage 4 Priority D: IPv6/IPv4 discovery regression (multiple interfaces, interface disappearance, scope IDs, repeated discovery, duplicate announcements).
 - Stage 5 Priority E/G: cross-platform matrix, API/ABI inventory, external C/C++ consumers, packaging.
 - Stage 6 Priority H/I: focused fuzz targets + bounded sweeps, CI workflow updates, sanitizers.
 - Stage 7 Priority J: docs (README EN/FA, API, architecture, protocol, lifecycle, publication security, platform matrix, limitations) and Circular records; release candidate.

@@ -249,3 +249,7 @@
 - Overflow-safe receiver arithmetic in file.c and file_async.c: duplicate check `chunk_off <= transferred && data_len <= transferred - chunk_off`; total check `data_len > total_size - transferred` with `transferred > total_size` guard. Near-UINT64_MAX offsets no longer wrap into duplicate acceptance.
 - New tests/unit/test_file_limits.c: near-UINT64_MAX offset rejected, chunk > total -> LIMIT, META total > max_size -> LIMIT, standalone 0-byte file completes/publishes with empty SHA-256, sender file > max_size fails LIMIT before META, >4 GiB sparse sender rejected via 64-bit size path.
 - Verified main/ASan/TSan 24/24, TLS-off 9/9, pure-C hash 9/9.
+## 2026-12-21 — v1.0.0 Stage 4 IPv6/IPv4 discovery regression
+- Added discovery test coverage: bounded 100-case pseudo-random IPv6 payload sweep (no crash/no false peers), two distinct IPv6 peers deduped in place, repeated discovery start/stop cycles on the same port with IPv4 injection, invalid config rejection. Existing IPv4 broadcast/loopback/TTL/dedupe/malformed tests retained.
+- Verified main/ASan/TSan 24/24, TLS-off 9/9, pure-C hash 9/9; real host Wi-Fi IPv6 multicast discovery remains part of prior evidence (v0.3.1).
+

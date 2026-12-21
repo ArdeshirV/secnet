@@ -85,13 +85,30 @@ Frames over `secnet_connection_send_frame`/`recv_frame`:
   with HMAC-SHA256 tag; clients use `secnet_connection_connect_relay_auth`.
   Legacy unauthenticated pairing allowed only when no secret is configured.
 
-## Discovery (0.3.2)
+## Discovery (0.3.2, IPv6 regression-hardened 1.0.0)
 - IPv4 UDP broadcast announcement `SNPD` + version(1) + flags(1) + service_port(u16) +
   name_len(1) + peer_id; configurable `discovery_port`, `service_port`, `peer_id`,
   `announce_interval_ms`, `peer_ttl_ms`, `enable_broadcast`.
-- `secnet_discovery_poll` sends a periodic announcement when due, receives/validates
-  announcements, ignores self, dedupes by peer_id, expires stale peers (TTL),
-  cap 64 peers, callback with `is_new`.
+- IPv6: when a UDP6 socket can bind the same `discovery_port` (`IPV6_V6ONLY`), the
+  same SNPD announcement is sent to `::1` and link-local all-nodes multicast
+  `ff02::1`. The multicast group is joined on the selected UP, multicast-capable,
+  non-loopback IPv6 interface when present (falling back to loopback). Received
+  link-local source addresses retain their zone identifier (`fe80::...%ifname`
+  or `%scopeid`) in `endpoint.host`.
+- Polling `secnet_discovery_poll(timeout_ms)` waits on IPv4+IPv6 sockets via
+  `secnet_sock_wait_any`, processes at most one datagram, validates all fields
+  (magic, version, flags, length, non-empty name, no NUL, non-zero service port),
+  ignores self, dedupes/updates by `peer_id`, expires stale peers (TTL), supports
+  up to 64 peers, and invokes the callback with `is_new`.
+- `timeout_ms == 0` is non-blocking (a ready datagram is still processed); a
+  positive timeout is clamped to the next announcement time. `enable_broadcast`
+  disables outgoing announcements; `get_peers` filters expired entries without
+  mutating state.
+- Repeated start/stop cycles are supported (socket cleanup on stop/destroy);
+  malformed IPv4 and IPv6 datagrams are ignored without affecting known peers.
+- Interface selection uses platform interface indices
+  (`if_nametoindex`/`if_indextoname` on POSIX; Windows interface index in
+  `socket_windows.c`), not interface names as portable identifiers.
 - Discovery is NOT authentication. Discovered endpoints must go through normal
   connect + TLS session establishment.
 

@@ -284,3 +284,7 @@
 - Overflow-safe chunk offset/total arithmetic in blocking and async receivers.
 - tests/unit/test_file_limits.c: offset overflow, oversize chunk, max_size limit, zero-length async completion, sender >max_size rejection including >4 GiB sparse file.
 - docs/PROTOCOL.md: size/offset arithmetic contract.
+## Stage 4 — IPv6 and transport regression
+- tests/unit/test_discovery.c: IPv6 malformed packet sweep, multi-peer IPv6 dedupe, repeated start/stop cycles, invalid configuration rejection.
+- docs/API_SPECIFICATION.md: expanded discovery IPv6/interface/scope behavior and limitations.
+

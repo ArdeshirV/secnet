@@ -383,3 +383,6 @@ Windows/macOS/mobile; network operations (none implemented); threads/concurrency
 
 ## T0-75 v1.0.0 Stage 3 size/offset limits (2026-12-21)
 - `file_limits_tests` (24th test): near-UINT64_MAX DATA offset rejected INVALID_STATE; chunk > total LIMIT; META total > max_size LIMIT; zero-length async transfer publishes 0-byte file with empty SHA-256; sender file > max_size fails LIMIT pre-META; 5 GiB sparse sender rejected. Main/ASan/TSan 24/24, TLS-off 9/9, pure-C hash 9/9 PASS.
+
+## T0-76 v1.0.0 Stage 4 IPv6/IPv4 discovery regression (2026-12-21)
+- `discovery_tests`: 100-iteration pseudo-random IPv6 datagram sweep (no crash, no false peers), two IPv6 peers + duplicate updates, 3 repeated discovery start/stop cycles on same port with IPv4 SNPD injection, invalid discovery config rejection. Existing IPv4 TTL/dedupe/malformed tests retained. Main/ASan/TSan 24/24, TLS-off 9/9 PASS.
