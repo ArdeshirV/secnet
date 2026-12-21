@@ -244,3 +244,8 @@
 - New tests/unit/test_file_win_publish.c (existing dest no overwrite, resume offset, directory destination, junction/symlink rejection, cleanup) — runs under Wine (`wine build-mingw/secnet_file_win_publish_tests.exe`: PASS; Wine hides symlink reparse attrs so those checks are conditional).
 - CMake: new `SECNET_HASH_USE_OPENSSL` option (default OFF when cross-compiling) fixes a real cross-compile defect where Linux aarch64 TLS-off builds pulled host `/usr/include` OpenSSL.
 - Verified: main/ASan/TSan 23/23, TLS-off 9/9, TLS-off pure-C hash 9/9, MinGW TLS-off cross-build + Wine publication test PASS, aarch64 TLS-off cross-build BUILT.
+
+## 2026-12-21 — v1.0.0 Stage 3 large-file and offset robustness
+- Overflow-safe receiver arithmetic in file.c and file_async.c: duplicate check `chunk_off <= transferred && data_len <= transferred - chunk_off`; total check `data_len > total_size - transferred` with `transferred > total_size` guard. Near-UINT64_MAX offsets no longer wrap into duplicate acceptance.
+- New tests/unit/test_file_limits.c: near-UINT64_MAX offset rejected, chunk > total -> LIMIT, META total > max_size -> LIMIT, standalone 0-byte file completes/publishes with empty SHA-256, sender file > max_size fails LIMIT before META, >4 GiB sparse sender rejected via 64-bit size path.
+- Verified main/ASan/TSan 24/24, TLS-off 9/9, pure-C hash 9/9.

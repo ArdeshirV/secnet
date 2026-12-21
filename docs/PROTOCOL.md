@@ -38,6 +38,18 @@ Frames over `secnet_connection_send_frame`/`recv_frame`:
 - SHA-256 uses OpenSSL EVP when available, otherwise the bundled FIPS 180-4
   implementation (`src/core/hash.c`); verified against standard vectors.
 
+### Size and offset arithmetic
+- All sizes, offsets and totals are 64-bit. Receiver duplicate detection uses
+  `chunk_off <= transferred && data_len <= transferred - chunk_off` (no
+  wrap-around), and the total check uses `data_len > total_size - transferred`
+  with an explicit `transferred > total_size` guard. A near-`UINT64_MAX` DATA
+  offset is rejected (`SECNET_ERR_INVALID_STATE`), not misread as a duplicate.
+- Zero-length files are valid: META total 0, immediate FIN with the empty
+  SHA-256 (`e3b0c442...`), receiver publishes a 0-byte destination.
+- Sender files above `max_size` (including `> 4 GiB`) are rejected with
+  `SECNET_ERR_LIMIT` before any META frame is sent; receiver META totals above
+  `max_size` are rejected with `SECNET_ERR_LIMIT`.
+
 ### Async failure behavior
 - Partial META/DATA/FIN payloads are buffered across poll timeouts and resumed; a disconnected or malformed partial frame fails the transfer (`SECNET_ERR_IO` / `SECNET_ERR_INVALID_STATE`) and is never published.
 - Receiver validates the `name_len` field against the META payload length (`name_len + 10 == payload_len`) and rejects non-safe names with `SECNET_ERR_INVALID_ARGUMENT` and an ERR frame.

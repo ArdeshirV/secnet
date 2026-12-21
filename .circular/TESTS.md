@@ -380,3 +380,6 @@ Windows/macOS/mobile; network operations (none implemented); threads/concurrency
 ## T0-74 v1.0.0 Stage 2 Windows publication security (2026-12-21)
 - `secnet_file_win_publish_tests.exe` (MinGW x86_64, TLS off): existing destination refuses overwrite (`SECNET_ERR_EXISTS`), resume offset, directory destination refused, junction rejected, symlink `.part` rejected (conditional on reparse attributes exposed), cleanup via FileDispositionInfo. Result: PASS under Wine (symlink attr checks skipped by Wine); native Windows runtime still BLOCKED.
 - Linux main/ASan/TSan 23/23, TLS-off 9/9, TLS-off pure-C hash (`-DSECNET_HASH_USE_OPENSSL=OFF`) 9/9; aarch64 TLS-off cross-build BUILT.
+
+## T0-75 v1.0.0 Stage 3 size/offset limits (2026-12-21)
+- `file_limits_tests` (24th test): near-UINT64_MAX DATA offset rejected INVALID_STATE; chunk > total LIMIT; META total > max_size LIMIT; zero-length async transfer publishes 0-byte file with empty SHA-256; sender file > max_size fails LIMIT pre-META; 5 GiB sparse sender rejected. Main/ASan/TSan 24/24, TLS-off 9/9, pure-C hash 9/9 PASS.

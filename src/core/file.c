@@ -1116,8 +1116,8 @@ static secnet_status_t receiver_run(secnet_file_transfer_t *ft) {
         }
         chunk_off = secnet_file_get_u64(frame_buf);
         data_len = (size_t)len - 8;
-        if (chunk_off < ft->transferred &&
-            chunk_off + data_len <= ft->transferred) {
+        if (chunk_off <= ft->transferred &&
+            data_len <= ft->transferred - chunk_off) {
             continue;
         }
         if (chunk_off != ft->transferred) {
@@ -1129,7 +1129,8 @@ static secnet_status_t receiver_run(secnet_file_transfer_t *ft) {
             free(temp);
             return SECNET_ERR_INVALID_STATE;
         }
-        if (ft->transferred + data_len > ft->total_size) {
+        if (ft->transferred > ft->total_size ||
+            data_len > ft->total_size - ft->transferred) {
             secnet_file_send_error(conn, SECNET_ERR_LIMIT, ft->timeout_ms);
             secnet_sha256_free(&hasher);
             fclose(fp);

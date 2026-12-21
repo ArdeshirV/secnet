@@ -764,8 +764,8 @@ static secnet_status_t receiver_step(secnet_file_transfer_t *ft,
         {
             uint64_t chunk_off = secnet_file_get_u64(payload);
             size_t data_len = (size_t)hdr.payload_len - 8;
-            if (chunk_off < ft->transferred &&
-                chunk_off + data_len <= ft->transferred) {
+            if (chunk_off <= ft->transferred &&
+                data_len <= ft->transferred - chunk_off) {
                 async_consume_frame(ft, &hdr);
                 return SECNET_OK; /* duplicate, ignore */
             }
@@ -773,7 +773,8 @@ static secnet_status_t receiver_step(secnet_file_transfer_t *ft,
                 async_consume_frame(ft, &hdr);
                 return receiver_fail(ft, SECNET_ERR_INVALID_STATE, 1);
             }
-            if (data_len > ft->total_size - ft->transferred) {
+            if (ft->transferred > ft->total_size ||
+                data_len > ft->total_size - ft->transferred) {
                 async_consume_frame(ft, &hdr);
                 return receiver_fail(ft, SECNET_ERR_LIMIT, 1);
             }

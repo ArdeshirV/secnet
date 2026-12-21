@@ -279,3 +279,8 @@
 - `tests/unit/test_file_win_publish.c` + CMake WIN32 target; ran under Wine (PASS) with symlink/junction checks conditional where Wine hides reparse attributes.
 - `CMakeLists.txt`: `SECNET_HASH_USE_OPENSSL` option (OFF for cross builds) to prevent host OpenSSL include leak on cross-compiled TLS-off builds.
 - Docs: PROTOCOL.md, PLATFORM_SUPPORT.md, SECURITY_REVIEW.md updated.
+
+## Stage 3 — large-file and transfer robustness
+- Overflow-safe chunk offset/total arithmetic in blocking and async receivers.
+- tests/unit/test_file_limits.c: offset overflow, oversize chunk, max_size limit, zero-length async completion, sender >max_size rejection including >4 GiB sparse file.
+- docs/PROTOCOL.md: size/offset arithmetic contract.
