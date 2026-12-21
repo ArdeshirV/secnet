@@ -11,6 +11,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
       - name: Install dependencies
         run: sudo apt-get update && sudo apt-get install -y cmake gcc openssl libssl-dev
       - name: Configure and build (TLS on)
@@ -53,6 +55,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
       - name: Install MinGW
         run: sudo apt-get update && sudo apt-get install -y cmake gcc-mingw-w64-x86-64
       - name: Cross-build (Windows, TLS off)
@@ -68,6 +72,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
       - name: Install cross compiler
         run: sudo apt-get update && sudo apt-get install -y cmake gcc-aarch64-linux-gnu
       - name: Cross-build (Linux ARM64, TLS off, pure-C hash)
@@ -84,6 +90,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
       - name: Install MinGW and Wine
         run: sudo apt-get update && sudo apt-get install -y cmake gcc-mingw-w64-x86-64 wine64
       - name: Cross-build and run Windows publication test under Wine
@@ -106,6 +114,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
       - name: Install dependencies
         run: sudo apt-get update && sudo apt-get install -y cmake clang libssl-dev
       - name: Bounded libFuzzer runs (60 s each)
