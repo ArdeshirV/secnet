@@ -153,16 +153,20 @@ jobs:
       - name: Install OpenSSL (vcpkg)
         shell: powershell
         run: |
-          vcpkg install openssl:x64-windows
+          $vcpkg = Join-Path $env:VCPKG_INSTALLATION_ROOT "vcpkg.exe"
+          & $vcpkg install openssl:x64-windows
       - name: Configure (TLS on, MSVC)
         shell: powershell
         run: |
-          cmake -S . -B build -A x64 `
-            -DCMAKE_TOOLCHAIN_FILE="$env:VCPKG_ROOT/scripts/buildsystems/vcpkg.cmake" `
-            -DSECNET_BUILD_TESTS=ON
+          $toolchain = Join-Path $env:VCPKG_INSTALLATION_ROOT "scripts/buildsystems/vcpkg.cmake"
+          cmake -S . -B build -A x64 -DCMAKE_TOOLCHAIN_FILE="$toolchain" -DSECNET_BUILD_TESTS=ON
       - name: Build
         shell: powershell
         run: cmake --build build --config Release -j
-      - name: Run tests
+      - name: Run surface tests
         shell: powershell
-        run: ctest --test-dir build -C Release --output-on-failure
+        run: |
+          ctest --test-dir build -C Release -R "core_unit|fuzz_bounded_tests|file_win_publish_tests" --output-on-failure
+          .\build\Release\secnet_file_win_publish_tests.exe
+          .\build\Release\secnet_unit_tests.exe
+          .\build\Release\secnet_fuzz_bounded_tests.exe

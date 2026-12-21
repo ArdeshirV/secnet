@@ -381,11 +381,11 @@ int main(void) {
                 chunk[j] = (uint8_t)((total_sent + j) * 13u + 7u);
             }
             st = secnet_connection_send(w, chunk, sizeof(chunk), 20, &sent);
+            total_sent += sent;
             if (st != SECNET_OK) {
                 blocked = 1;
                 break;
             }
-            total_sent += sent;
             secnet_relay_poll(brelay, 1);
         }
         assert(blocked == 1);

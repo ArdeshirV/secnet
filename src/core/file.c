@@ -889,7 +889,7 @@ static secnet_status_t receiver_run(secnet_file_transfer_t *ft) {
     }
     name_len = secnet_file_get_u16(frame_buf);
     total_size = secnet_file_get_u64(frame_buf + 2);
-    if (name_len == 0 || (uint32_t)name_len + 10 > len ||
+    if (name_len == 0 || (uint32_t)name_len + 10 != len ||
         !secnet_file_filename_safe((const char *)frame_buf + 10, name_len)) {
         secnet_file_send_error(conn, SECNET_ERR_INVALID_ARGUMENT, ft->timeout_ms);
         free(frame_buf);
