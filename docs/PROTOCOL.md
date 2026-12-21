@@ -1,4 +1,4 @@
-# Wire Protocol (0.3.0)
+# Wire Protocol (0.3.1)
 
 All multi-byte integers are big-endian. Frames use the 8-byte header
 (`secnet_frame_encode`): version(1), flags(1), payload length(u32), reserved.
@@ -50,8 +50,9 @@ Sent over IPv4 UDP broadcast (255.255.255.255) and, when a dual-stack IPv6 UDP
 socket could be bound on the same port, over IPv6 loopback `::1` and link-local
 all-nodes multicast `ff02::1`. Receivers accept from both stacks; peers deduped
 by peer_id (first-seen address kept), self announcements ignored, expire after
-`peer_ttl_ms`; not authentication. IPv6 link-local/multicast source addresses are
-reported as text (`%`-free, scope not included).
+`peer_ttl_ms`; not authentication. IPv6 link-local source addresses are reported with a zone suffix
+(`fe80::...%ifname` or `%scopeid`); multicast announcements use the first UP
+multicast-capable non-loopback interface when present, otherwise loopback.
 
 ## Relay
 - Legacy: `"SNRL"` + room_len(1) + room (1..32 bytes). Accepted only when the

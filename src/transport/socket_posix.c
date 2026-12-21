@@ -7,7 +7,17 @@
 #include <errno.h>
 #include <fcntl.h>
 #include <arpa/inet.h>
+#include <ifaddrs.h>
 #include <net/if.h>
+#ifndef IFF_UP
+#define IFF_UP 0x1
+#endif
+#ifndef IFF_LOOPBACK
+#define IFF_LOOPBACK 0x8
+#endif
+#ifndef IFF_MULTICAST
+#define IFF_MULTICAST 0x1000
+#endif
 #include <netdb.h>
 #include <poll.h>
 #include <stdlib.h>
@@ -480,6 +490,47 @@ secnet_status_t secnet_sock_udp_recv(secnet_socket_t sock, void *buf, size_t cap
 }
 
 
+
+/* Picks an UP multicast-capable non-loopback IPv6 interface, or loopback. */
+static unsigned int pick_v6_mcast_if(void) {
+    struct ifaddrs *ifap = NULL;
+    struct ifaddrs *ifa;
+    unsigned int chosen = 0;
+    unsigned int lo = 0;
+
+    if (getifaddrs(&ifap) != 0) {
+        return 0;
+    }
+    for (ifa = ifap; ifa != NULL; ifa = ifa->ifa_next) {
+        if (ifa->ifa_addr == NULL || ifa->ifa_name == NULL) {
+            continue;
+        }
+        if (!(ifa->ifa_flags & IFF_UP)) {
+            continue;
+        }
+        if (ifa->ifa_flags & IFF_LOOPBACK) {
+            if (lo == 0) {
+                lo = if_nametoindex(ifa->ifa_name);
+            }
+            continue;
+        }
+        if (!(ifa->ifa_flags & IFF_MULTICAST)) {
+            continue;
+        }
+        if (ifa->ifa_addr->sa_family == AF_INET6 && chosen == 0) {
+            chosen = if_nametoindex(ifa->ifa_name);
+        }
+    }
+    freeifaddrs(ifap);
+    if (chosen != 0) {
+        return chosen;
+    }
+    if (lo != 0) {
+        return lo;
+    }
+    return if_nametoindex("lo");
+}
+
 secnet_status_t secnet_sock_udp6_open(uint16_t port, secnet_socket_t *out) {
     struct sockaddr_in6 addr;
     secnet_socket_t sock;
@@ -507,12 +558,20 @@ secnet_status_t secnet_sock_udp6_open(uint16_t port, secnet_socket_t *out) {
      * IPv6 discovery works; real interfaces use ff02::1 too. Failure is not fatal. */
     memset(&mreq, 0, sizeof(mreq));
     if (inet_pton(AF_INET6, "ff02::1", &mreq.ipv6mr_multiaddr) == 1) {
-        unsigned int ifidx = if_nametoindex("lo");
+        unsigned int ifidx = pick_v6_mcast_if();
         if (ifidx != 0) {
             mreq.ipv6mr_interface = ifidx;
             (void)setsockopt(sock, IPPROTO_IPV6, IPV6_JOIN_GROUP, &mreq, sizeof(mreq));
         }
+        if (ifidx != 0) {
+            unsigned int loidx = if_nametoindex("lo");
+            if (loidx != 0 && loidx != ifidx) {
+                mreq.ipv6mr_interface = loidx;
+                (void)setsockopt(sock, IPPROTO_IPV6, IPV6_JOIN_GROUP, &mreq, sizeof(mreq));
+            }
+        }
     }
+    setsockopt(sock, IPPROTO_IPV6, IPV6_MULTICAST_LOOP, &one, sizeof(one));
     if (set_nonblocking(sock, 1) != SECNET_OK) {
         secnet_sock_close(sock);
         return SECNET_ERR_IO;
@@ -538,7 +597,10 @@ secnet_status_t secnet_sock_udp6_send(secnet_socket_t sock, const char *host,
     }
     addr.sin6_addr = in6;
     if (IN6_IS_ADDR_LINKLOCAL(&in6) || IN6_IS_ADDR_MULTICAST(&in6)) {
-        scope = if_nametoindex("lo");
+        scope = pick_v6_mcast_if();
+        if (scope == 0) {
+            scope = if_nametoindex("lo");
+        }
         if (scope == 0) {
             scope = 1;
         }
@@ -569,6 +631,25 @@ secnet_status_t secnet_sock_udp6_recv(secnet_socket_t sock, void *buf, size_t ca
                 if (inet_ntop(AF_INET6, &from.sin6_addr, out_ip,
                               (socklen_t)out_ip_cap) == NULL) {
                     out_ip[0] = '\0';
+                } else if (IN6_IS_ADDR_LINKLOCAL(&from.sin6_addr) &&
+                           from.sin6_scope_id != 0) {
+                    /* Preserve scope for link-local addresses as zone suffix
+                     * ("fe80::1%eth0" or "%N"), which getaddrinfo accepts. */
+                    char zone[IF_NAMESIZE + 1];
+                    char suf[24];
+                    if (if_indextoname(from.sin6_scope_id, zone) != NULL) {
+                        snprintf(suf, sizeof(suf), "%%%s", zone);
+                    } else {
+                        snprintf(suf, sizeof(suf), "%%%u",
+                                 (unsigned)from.sin6_scope_id);
+                    }
+                    {
+                        size_t cur = strlen(out_ip);
+                        size_t add = strlen(suf);
+                        if (cur + add + 1 <= out_ip_cap) {
+                            memcpy(out_ip + cur, suf, add + 1);
+                        }
+                    }
                 }
             }
             if (out_port != NULL) {

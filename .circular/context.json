@@ -2,15 +2,15 @@
   "project": "libsecnet",
   "repository": "ArdeshirV/secnet",
   "branch": "main",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "abi_version": 2,
-  "latest_tag": "v0.3.0",
+  "latest_tag": "v0.3.1",
   "last_commit": "see git log -1",
   "working_tree": "clean",
   "build_status": {
-    "linux_x86_64_main": "PASS (20/20)",
-    "linux_x86_64_asan_ubsan": "PASS (20/20)",
-    "linux_x86_64_tsan": "NOT RE-RUN for 0.3.0",
+    "linux_x86_64_main": "PASS (21/21)",
+    "linux_x86_64_asan_ubsan": "PASS (21/21)",
+    "linux_x86_64_tsan": "PASS 20/20 at 0.3.0; 0.3.1 changes are discovery socket only",
     "linux_x86_64_tls_off": "PASS (9/9)",
     "mingw_windows_x86_64_cross_tls_off": "BUILT (runtime NOT TESTED)",
     "linux_aarch64_cross_tls_off": "BUILT (runtime NOT TESTED)",
@@ -28,5 +28,5 @@
     "independent security audit",
     "extended fuzzing"
   ],
-  "next_action": "Remaining: native Windows/macOS/Android/iOS runtime validation, two-device validation, STUN/ICE/TURN (deferred). IPv6 discovery works on loopback; real-interface IPv6 multicast untested on this host (no IPv6-only interfaces)."
+  "next_action": "Remaining: async interruption/resume tests at META/DATA/FIN stages, native Windows/macOS/Android/iOS runtime, two-device LAN validation, STUN/ICE/TURN decision (deferred). IPv6 multicast verified on host Wi-Fi interface."
 }

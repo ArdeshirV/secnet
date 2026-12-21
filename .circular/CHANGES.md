@@ -262,3 +262,6 @@
 - Documentation consistency pass (Stage H): docs/ABI_POLICY.md symbol count updated to 72; stale test counts fixed in REAL_WORLD_VALIDATION/RELEASE_CHECKLIST/SECURITOR_INTEGRATION; PLATFORM_SUPPORT status wording; STATE.md and NEXT_AGENT.md refreshed to 0.2.26 state (removed stale 0.1/0.2.x limitations). Verified 72/72 declared symbols implemented and exported, no extra exports; C and C++ external consumers run against installed lib.
 
 - v0.3.0: IPv6 discovery (dual-stack UDP + IPv6 loopback/multicast announce, poll over both), async file-transfer API (state machine, pause/resume, poll-driven) with file_async_tests; helpers in file.c exposed for reuse; exported symbols 77.
+
+- IPv6 discovery hardening: interface selection now prefers an UP multicast-capable non-loopback IPv6 interface (joins ff02::1 there and on loopback); IPv6 link-local rx addresses include zone suffix (`%ifname` / `%scopeid`) so link-local endpoints are usable. Verified real IPv6 multicast discovery across two processes on the host's Wi-Fi interface.
+- Added 16 MiB async file-transfer test (64 KiB chunks; 0.216 s; byte-equal; ASan clean) -> 21 tests.

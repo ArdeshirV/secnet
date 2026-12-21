@@ -522,6 +522,18 @@ secnet_status_t secnet_sock_udp6_recv(secnet_socket_t sock, void *buf, size_t ca
                 if (inet_ntop(AF_INET6, &from.sin6_addr, out_ip,
                               (DWORD)out_ip_cap) == NULL) {
                     out_ip[0] = '\0';
+                } else if (IN6_IS_ADDR_LINKLOCAL(&from.sin6_addr) &&
+                           from.sin6_scope_id != 0 && out_ip_cap > 20) {
+                    char suf[24];
+                    snprintf(suf, sizeof(suf), "%%%u",
+                             (unsigned)from.sin6_scope_id);
+                    {
+                        size_t cur = strlen(out_ip);
+                        size_t add = strlen(suf);
+                        if (cur + add + 1 <= out_ip_cap) {
+                            memcpy(out_ip + cur, suf, add + 1);
+                        }
+                    }
                 }
             }
             if (out_port != NULL) {

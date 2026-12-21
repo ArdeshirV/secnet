@@ -361,3 +361,8 @@ Windows/macOS/mobile; network operations (none implemented); threads/concurrency
 - discovery_tests: IPv6 loopback SNPD datagram received (peer id v6tx, host contains ':', port 5036).
 - file_async_tests: 3.5 KiB file transferred via async sender/receiver over TLS loopback with pause/resume, progress callbacks, SHA-256, byte-equal output; COMPLETED both sides; 60 s timeout guard.
 - Main 20/20 PASS; ASan/UBSan 20/20 PASS; TLS-off 9/9 PASS; 77 declared/implemented/exported symbols.
+
+## T0-70 0.3.1 IPv6 interface scope + 16 MiB async transfer (2026-12-21)
+- Real IPv6 multicast on Wi-Fi interface (ff02::1): two CLI processes discover each other's link-local address with scope suffix (`fe80::...%wlx...`); raw SNPD multicast from Python received (peer v6tx port 5037).
+- IPv6 link-local scope preserved in `secnet_sock_udp6_recv` (`%ifname`/`%N` suffix).
+- `file_async_large_tests`: 16 MiB async file transfer over TLS loopback (64 KiB chunks) in 0.216 s; byte-equal; main 21/21 PASS; ASan/LSan 21/21 PASS.

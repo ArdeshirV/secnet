@@ -1,12 +1,12 @@
-# Verification Summary (0.3.0)
+# Verification Summary (0.3.1)
 
 | Config | Result |
 |---|---|
-| Main Linux x86_64 (GCC 15, -Werror) | CTest 20/20 PASS |
-| ASan/UBSan | CTest 20/20 PASS |
-| TSan | CTest 20/20 PASS |
+| Main Linux x86_64 (GCC 15, -Werror) | CTest 21/21 PASS |
+| ASan/UBSan | CTest 21/21 PASS |
+| TSan | CTest 21/21 PASS |
 | TLS-off (`-DSECNET_WITH_TLS=OFF`) | CTest 6/6 PASS |
-| Release / Debug | CTest 20/20 each PASS |
+| Release / Debug | CTest 21/21 each PASS |
 | Install + external consumer | PASS ("external consumer TLS transfer OK") |
 | CLI smoke (TLS listen/connect, message, file SHA-256, discovery, relay auth) | PASS |
 | MinGW Windows x86_64 cross (TLS off, no tests) | BUILT (`libsecnet.a`, `secnet.exe`); runtime NOT TESTED |

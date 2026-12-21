@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.1 — 2026-12-21
+- IPv6 discovery: prefers an UP multicast-capable non-loopback interface for ff02::1 (plus loopback); link-local rx addresses carry a `%ifname`/`%scopeid` zone suffix; real Wi-Fi IPv6 multicast discovery verified between two processes.
+- Added 16 MiB async file-transfer test (64 KiB chunks), byte-equal, ASan clean (21 tests total).
+
 ## 0.3.0 — 2026-12-21
 - IPv6 LAN discovery (dual-stack): IPv6 UDP helpers (`secnet_sock_udp6_*`), discovery opens an IPv6 socket on the same port when available and announces over IPv4 broadcast + IPv6 loopback/link-local multicast; receiver accepts both stacks; IPv6 peers tested via loopback.
 - Async file-transfer API (additive, ABI stays 2): `secnet_file_start_async`, `secnet_file_poll_async`, `secnet_file_pause_async`, `secnet_file_resume_async`, `secnet_file_async_state_of`; reuses META/RESUME/DATA/FIN/ERR, SHA-256, `.part` resume and symlink-safe publication; new `file_async_tests`.
