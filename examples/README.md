@@ -25,6 +25,27 @@ cmake --build /tmp/consumer-cpp-build
 /tmp/consumer-cpp-build/secnet_consumer_cpp
 ```
 
+## Feature examples (`examples/features/`)
+
+Single binary exercising TCP messaging, LAN discovery, blocking file transfer and
+async file transfer with pause/resume (TLS 1.3 over loopback):
+
+```sh
+cmake --install build --prefix /tmp/secnet-install
+cmake -S examples/features -B /tmp/features-build -DCMAKE_PREFIX_PATH=/tmp/secnet-install
+cmake --build /tmp/features-build
+/tmp/features-build/secnet_features build/test-certs
+```
+
+Expected output:
+```
+example: TCP messaging OK
+example: IPv4 discovery OK
+example: blocking file transfer OK
+example: async file transfer OK
+examples OK
+```
+
 ## API walkthrough
 
 Create a context:
