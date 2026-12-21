@@ -265,3 +265,5 @@
 
 - IPv6 discovery hardening: interface selection now prefers an UP multicast-capable non-loopback IPv6 interface (joins ff02::1 there and on loopback); IPv6 link-local rx addresses include zone suffix (`%ifname` / `%scopeid`) so link-local endpoints are usable. Verified real IPv6 multicast discovery across two processes on the host's Wi-Fi interface.
 - Added 16 MiB async file-transfer test (64 KiB chunks; 0.216 s; byte-equal; ASan clean) -> 21 tests.
+
+- Async file-transfer interruption/resume validated: receiver cancels mid-transfer (CANCELLED, `.part` kept, no publish), new async transfer resumes from `.part` to COMPLETED with byte-equal result (4 MiB, 256 KiB retained). New file_async_resume_tests (22 tests).

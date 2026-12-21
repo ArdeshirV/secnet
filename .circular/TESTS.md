@@ -366,3 +366,7 @@ Windows/macOS/mobile; network operations (none implemented); threads/concurrency
 - Real IPv6 multicast on Wi-Fi interface (ff02::1): two CLI processes discover each other's link-local address with scope suffix (`fe80::...%wlx...`); raw SNPD multicast from Python received (peer v6tx port 5037).
 - IPv6 link-local scope preserved in `secnet_sock_udp6_recv` (`%ifname`/`%N` suffix).
 - `file_async_large_tests`: 16 MiB async file transfer over TLS loopback (64 KiB chunks) in 0.216 s; byte-equal; main 21/21 PASS; ASan/LSan 21/21 PASS.
+
+## T0-71 0.3.2 async interruption + resume (2026-12-21)
+- `file_async_resume_tests`: 4 MiB async transfer cancelled at 256 KiB by receiver -> state CANCELLED, `.part` retained (262144 bytes), destination not published; fresh async receiver resumes from `.part` and completes with matching SHA-256 and byte-equal output; `.part` removed after publication.
+- Main 22/22 PASS; ASan/UBSan 22/22 PASS.

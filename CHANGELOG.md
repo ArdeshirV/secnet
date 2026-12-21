@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.3.2 — 2026-12-21
+- Added async interrupted-transfer + resume test (`file_async_resume_tests`): cancel at 256 KiB, `.part` preserved, fresh async transfer resumes and completes byte-equal with SHA-256.
+
 ## 0.3.1 — 2026-12-21
 - IPv6 discovery: prefers an UP multicast-capable non-loopback interface for ff02::1 (plus loopback); link-local rx addresses carry a `%ifname`/`%scopeid` zone suffix; real Wi-Fi IPv6 multicast discovery verified between two processes.
 - Added 16 MiB async file-transfer test (64 KiB chunks), byte-equal, ASan clean (21 tests total).

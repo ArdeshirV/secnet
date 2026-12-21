@@ -5,8 +5,8 @@
 - **Location**: `/home/asohishn/Documents/Projects/C-C++/Plain C++/secnet`
 - **Primary Branch**: `main`
 - **Remote**: `origin` → `https://github.com/ArdeshirV/secnet.git`
-- **Current Version**: `0.3.1` (released, tag `v0.3.1`; ABI 2)
-- **Latest Verified Commit**: release 0.3.1 commit (see `git log -1`), tagged `v0.3.1`.
+- **Current Version**: `0.3.2` (released, tag `v0.3.2`; ABI 2)
+- **Latest Verified Commit**: release 0.3.2 commit (see `git log -1`), tagged `v0.3.2`.
 
 ## Milestone Status
 - **M0 Foundation**: COMPLETE
@@ -54,7 +54,7 @@ None — roadmap stages 1-10 complete for initial scope. Deferred/verification i
 - **GCC**: 15.2.0
 
 ## Last Successful Build / Test
-- **Main Build**: PASS; CTest 21/21 PASS
+- **Main Build**: PASS; CTest 22/22 PASS
 - **ASan/UBSan**: PASS 19/19, no leaks
 - **TLS-off Build**: PASS 9/9
 - **Install + external consumer**: PASS (consumer runs TLS transfer)
