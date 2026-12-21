@@ -1,4 +1,6 @@
+#if !defined(__APPLE__)
 #define _POSIX_C_SOURCE 200809L
+#endif
 #include "internal/secnet_socket.h"
 #include "internal/secnet_socket_platform.h"
 
@@ -19,6 +21,8 @@
 #define IFF_MULTICAST 0x1000
 #endif
 #include <netdb.h>
+#include <net/if.h>
+#include <netinet/in.h>
 #include <poll.h>
 #include <stdlib.h>
 #include <string.h>

@@ -1,4 +1,6 @@
+#if !defined(_WIN32) && !defined(__APPLE__)
 #define _POSIX_C_SOURCE 200809L
+#endif
 #include "internal/secnet_internal.h"
 #include "internal/secnet_frame.h"
 #include "internal/secnet_frame_internal.h"
@@ -12,6 +14,15 @@
 #ifndef _WIN32
 #include <fcntl.h>
 #include <unistd.h>
+#ifndef O_NOFOLLOW
+#define O_NOFOLLOW 0
+#endif
+#ifndef O_CLOEXEC
+#define O_CLOEXEC 0
+#endif
+#ifndef O_DIRECTORY
+#define O_DIRECTORY 0
+#endif
 #else
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
