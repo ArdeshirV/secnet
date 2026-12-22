@@ -229,8 +229,9 @@ int main(int argc, char **argv) {
             secnet_file_info_t itx, irx;
             secnet_file_get_info(tx, &itx);
             secnet_file_get_info(rx, &irx);
-            fprintf(stderr, "DIAG final ts=%d rs=%d txdone=%d txoff=%llu rxdone=%d rxoff=%llu traded=%llu rread=%llu\n",
-                    (int)ts, (int)rs, itx.completed, (unsigned long long)itx.transferred,
+            fprintf(stderr, "DIAG final txstate=%d rxstate=%d txdone=%d txoff=%llu rxdone=%d rxoff=%llu traded=%llu rread=%llu\n",
+                    (int)secnet_file_async_state_of(tx), (int)secnet_file_async_state_of(rx),
+                    itx.completed, (unsigned long long)itx.transferred,
                     irx.completed, (unsigned long long)irx.transferred,
                     (unsigned long long)itx.total_size, (unsigned long long)irx.total_size);
         }
