@@ -83,3 +83,7 @@ All releases published as source only (no platform binaries). Every tag annotate
 ## v1.1.5 — 2026-12-22
 - Tag v1.1.5 -> e92d37b; GitHub release https://github.com/ArdeshirV/secnet/releases/tag/v1.1.5
 - Fix secnet_session_close overwriting pending connection operation; regression test; CI netcheck smoke retry. ABI 2, 78 functions, 31 tests main/ASan/TSan, 14 TLS-off/pure-C. CI 8 jobs green on e92d37b.
+
+## v1.1.6 — 2026-12-22
+- Tag v1.1.6 -> 6e85cc1; GitHub release https://github.com/ArdeshirV/secnet/releases/tag/v1.1.6
+- Pure-C HMAC key material and relay auth key zeroization. ABI 2, 78 functions, 31 tests main/ASan/TSan, 14 TLS-off/pure-C. CI 8 jobs green on 6e85cc1.
