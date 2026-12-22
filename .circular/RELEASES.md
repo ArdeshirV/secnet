@@ -42,3 +42,10 @@ All releases published as source only (no platform binaries). Every tag annotate
 - ABI: 2 (unchanged); 77 SECNET_API functions.
 - Verification: Linux x86_64 main/ASan/UBSan/TSan 25/25; TLS-off 10/10; TLS-off pure-C hash 10/10; fresh clone 25/25; install + external C/C++ consumers PASS; MinGW TLS-off cross-build + Wine publication test PASS; aarch64 TLS-off cross-build BUILT.
 - Classification: v1.0.0 RELEASED — PRODUCTION VALIDATION INCOMPLETE (native non-Linux runtime, two-device LAN, independent audit, STUN/ICE/TURN deferred/blocked).
+
+## v1.0.1 — 2026-12-22
+- Commit: 1138ee0 (tag v1.0.1, tag object 0e876e0); records follow at abebe58. ABI 2, 77 public functions.
+- GitHub release: https://github.com/ArdeshirV/secnet/releases/tag/v1.0.1 (published).
+- Contents: CI object-format fix and native macOS/Windows/Android jobs, macOS portability, portable Windows test suite (portable_integration + 5 TLS tests, CMake cert generation), TLS server_name OOB fix, blocking sender cancel fix, META length parity, features example, ADR D-002.
+- Verification: Linux main/ASan/TSan 26/26, TLS-off/pure-C 11/11; CI 9 jobs green at f821193 (linux, macos 26/26, windows-native 9/9, mingw-cross, windows-wine, aarch64-cross, fuzz, android-ndk); install + C/C++ consumers + features example PASS.
+- Classification: v1.0.1 RELEASED — PRODUCTION VALIDATION INCOMPLETE.
