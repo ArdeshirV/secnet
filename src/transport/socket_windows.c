@@ -75,7 +75,7 @@ secnet_status_t secnet_sock_listen(const char *host, uint16_t port,
         freeaddrinfo(res);
         return SECNET_ERR_IO;
     }
-    setsockopt(sock, SOL_SOCKET, SO_REUSEADDR, (const char *)&one, sizeof(one));
+    setsockopt(sock, SOL_SOCKET, SO_EXCLUSIVEADDRUSE, (const char *)&one, sizeof(one));
     if (bind(sock, res->ai_addr, (int)res->ai_addrlen) != 0 ||
         listen(sock, backlog > 0 ? (int)backlog : 16) != 0) {
         freeaddrinfo(res);
