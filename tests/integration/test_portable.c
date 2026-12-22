@@ -65,8 +65,9 @@ static void temp_dir(char *out, size_t cap) {
     char tmp[MAX_PATH];
     DWORD n = GetTempPathA(sizeof(tmp), tmp);
     assert(n > 0 && n < sizeof(tmp));
-    snprintf(out, cap, "%s\\secnet_port_%lu", tmp,
-             (unsigned long)GetCurrentProcessId());
+    snprintf(out, cap, "%s\\secnet_port_%lu_%llu", tmp,
+             (unsigned long)GetCurrentProcessId(),
+             (unsigned long long)GetTickCount64());
     assert(CreateDirectoryA(out, NULL) != 0 || GetLastError() == ERROR_ALREADY_EXISTS);
 #else
     snprintf(out, cap, "/tmp/secnet_port_XXXXXX");
@@ -206,12 +207,10 @@ int main(int argc, char **argv) {
             secnet_status_t st;
             st = secnet_file_poll_async(tx, 2);
             if (st != SECNET_OK) {
-                fprintf(stderr, "DIAG tx poll st=%d ts=%d rs=%d i=%d\n", (int)st, (int)secnet_file_async_state_of(tx), (int)secnet_file_async_state_of(rx), i);
                 break;
             }
             st = secnet_file_poll_async(rx, 2);
             if (st != SECNET_OK) {
-                fprintf(stderr, "DIAG rx poll st=%d ts=%d rs=%d i=%d\n", (int)st, (int)secnet_file_async_state_of(tx), (int)secnet_file_async_state_of(rx), i);
                 break;
             }
             ts = secnet_file_async_state_of(tx);
@@ -223,9 +222,6 @@ int main(int argc, char **argv) {
                 assert(secnet_file_resume_async(tx) == SECNET_OK);
                 paused = 1;
             }
-        }
-        if (ts != SECNET_FILE_ASYNC_COMPLETED || rs != SECNET_FILE_ASYNC_COMPLETED) {
-            fprintf(stderr, "DIAG portable async ts=%d rs=%d\n", (int)ts, (int)rs);
         }
         assert(ts == SECNET_FILE_ASYNC_COMPLETED);
         assert(rs == SECNET_FILE_ASYNC_COMPLETED);
