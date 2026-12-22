@@ -206,10 +206,12 @@ int main(int argc, char **argv) {
             secnet_status_t st;
             st = secnet_file_poll_async(tx, 2);
             if (st != SECNET_OK) {
+                fprintf(stderr, "DIAG tx poll st=%d ts=%d rs=%d i=%d\n", (int)st, (int)secnet_file_async_state_of(tx), (int)secnet_file_async_state_of(rx), i);
                 break;
             }
             st = secnet_file_poll_async(rx, 2);
             if (st != SECNET_OK) {
+                fprintf(stderr, "DIAG rx poll st=%d ts=%d rs=%d i=%d\n", (int)st, (int)secnet_file_async_state_of(tx), (int)secnet_file_async_state_of(rx), i);
                 break;
             }
             ts = secnet_file_async_state_of(tx);
