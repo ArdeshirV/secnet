@@ -23,3 +23,11 @@
   - Still to do: confirm Windows-native run with expanded tests; iOS build/evaluation attempt; two-device LAN evidence/procedure; fuzz campaign record; docs sync for new platforms; release decision v1.0.1 if changes justified.
 - Blockers: native Windows/macOS/Android/iOS runtime hosts (macOS/Windows now have hosted CI); two physical devices.
 - Deferred: STUN/ICE/TURN, independent audit, long-running fuzzing.
+
+# State (updated)
+- Version: 1.0.1 released; ABI 2; 77 public functions.
+- Baseline release v1.0.0 immutable. Patch release v1.0.1 contains post-v1.0.0 portability/security/test/CI fixes.
+- CI: 9 jobs green (linux, macos, windows-native, mingw-cross, windows-wine, aarch64-cross, fuzz, android-ndk, plus API check in jobs).
+- Verified local: main/ASan/UBSan/TSan 26/26; TLS-off 11/11; pure-C 11/11; install + C/C++ consumers + features example.
+- Blockers: two physical devices; iOS toolchain/device; Android emulator/device runtime; independent audit; long-running fuzzing.
+- Deferred: STUN/ICE/TURN (D-002).

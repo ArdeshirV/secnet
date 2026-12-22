@@ -294,3 +294,9 @@
 - Five TLS unit tests (mtls, op_cancel, relay_tls, session_close, sigpipe) made portable via `tests/unit/test_compat.h` (Sleep on Windows) and moved out of UNIX-only CMake block into SECNET_WITH_TLS-gated block with MSVC warnings/sanitizer gating.
 - TLS test certificate generation replaced `sh` script dependency with `tests/certs/gen_certs.cmake` (CMake -P + openssl executable) so Windows CI can generate certs; `gen_certs.sh` retained.
 - Earlier: `tests/unit/test_win_publish` passes on native Windows MSVC CI; all 8-9 CI jobs (linux, macos, windows-native, mingw-cross, windows-wine, aarch64-cross, fuzz, android-ndk) green on c0c1307 except transient vcpkg download failure which now retries.
+
+## 2026-12-22 — v1.0.1 patch release
+- All CI jobs green on 1c512c0..f821193: linux, macos (native, 26/26 + pure-C), windows-native (9/9 incl. portable TLS/async with unique temp dir fix), mingw-cross, windows-wine, aarch64-cross, fuzz, android-ndk.
+- Version bumped to 1.0.1; ABI 2 unchanged; 77 exported symbols verified == declarations.
+- Local matrix at 1.0.1: main/ASan/UBSan/TSan 26/26, TLS-off 11/11, pure-C 11/11; install + C consumer TLS, C++ consumer, features example PASS; `secnet version` = 1.0.1 (abi 2).
+- Docs version updated to 1.0.1; CHANGELOG 1.0.1; RELEASE_CHECKLIST updated.

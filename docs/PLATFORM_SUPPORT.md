@@ -1,6 +1,6 @@
 # Platform Support
 
-Status of libsecnet 1.0.0 per platform. No platform is claimed
+Status of libsecnet 1.0.1 per platform. No platform is claimed
 supported beyond the evidence recorded here.
 
 | Platform | Configured | Built | Tested | Functionally Verified | Notes |

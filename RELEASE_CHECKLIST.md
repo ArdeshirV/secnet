@@ -1,6 +1,6 @@
-# Release Checklist — libsecnet 1.0.0
+# Release Checklist — libsecnet 1.0.1
 
-Version: `1.0.0`. ABI version: `2` (unchanged from 0.3.2).
+Version: `1.0.1` (patch release). ABI version: `2` (unchanged from 1.0.0).
 
 ## Gate status (2026-12-21)
 - [x] Public API declarations match implementations and exports: 77/77 `SECNET_API` functions; `nm -D` shows no missing/extra symbols.
@@ -14,7 +14,8 @@ Version: `1.0.0`. ABI version: `2` (unchanged from 0.3.2).
 - [x] Large-file/size arithmetic verified (overflow-safe offsets, zero-length file, >4 GiB sparse sender limit) (`file_limits_tests`).
 - [x] IPv4 and IPv6 discovery regression tests; hot-interface multicast verified in 0.3.1 on host Wi-Fi.
 - [x] Bounded fuzz test in CTest; optional Clang libFuzzer harnesses and CI job present.
-- [x] Cross-builds: MinGW Windows x86_64 TLS-off, aarch64 Linux TLS-off (pure-C hash) PASS.
+- [x] Cross-builds: MinGW Windows x86_64 TLS-off, aarch64 Linux TLS-off (pure-C hash), Android NDK arm64-v8a TLS-off PASS.
+- [x] Native CI: macOS TLS-on 26/26 + pure-C 11/11; Windows MSVC/vcpkg TLS-on 9/9 portable suite (core_unit, file_win_publish, portable_integration with TLS/async file, op_cancel, mtls, relay_tls, session_close, sigpipe, fuzz_bounded).
 - [x] CI workflow covers Linux TLS-on/off/pure-C, ASan, TSan, C/C++ consumers, C/API checks, MinGW cross, Wine test, aarch64 cross, bounded fuzz.
 - [x] `git diff --check` clean; no generated binaries, secrets, or temporary files committed.
 - [ ] Native Windows/macOS/Android/iOS runtime validation — BLOCKED (no hosts); documented.

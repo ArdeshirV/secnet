@@ -297,3 +297,6 @@
 
 ## Stage 7 — documentation and release candidate
 - Version 1.0.0; README EN/FA, CHANGELOG, RELEASE_CHECKLIST, SECURITY, ABI_POLICY, API/PROTOCOL/PLATFORM/THREADING/VALIDATION docs updated; compatibility and limitation notes.
+
+## v1.0.1 patch release
+- Post-v1.0.0 fixes: macOS portability (OpenSSL include propagation, Darwin macros, getifaddrs loopback, CLI interfaces, tests enabled), Windows test portability (CMake cert generation, portable_integration, 5 TLS tests, port scan widening), TLS server_name OOB fix, blocking sender cancel at last chunk, blocking META length parity, relay test partial-send fix, CI SHA-256 checkout/object-format fix, macOS/Windows/Android CI jobs, features example, ADR D-002.

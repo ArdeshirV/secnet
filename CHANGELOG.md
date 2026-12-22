@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.0.1 — 2026-12-22
+- CI: initialize checkouts with `GIT_DEFAULT_HASH=sha256` (repository uses SHA-256 git objects; actions/checkout defaulted to sha1 and failed to fetch).
+- Native platform CI: added macOS (`macos-latest`, Homebrew OpenSSL 3) and Windows (`windows-latest`, MSVC + vcpkg OpenSSL) jobs; added Android NDK arm64-v8a cross-build job (compile-only).
+- macOS portability: propagate `OPENSSL_INCLUDE_DIR` to `secnet_objects`; Darwin `O_NOFOLLOW`/`_POSIX_C_SOURCE` handling; `<netinet/in.h>` for `ipv6_mreq`; `getifaddrs`-based loopback interface detection (`lo0`); CLI `interfaces` on all non-Windows platforms; enable CTest on macOS; `_DARWIN_C_SOURCE` for test `mkdtemp`/`fork`; `SO_REUSEPORT` same-port loopback limitation documented.
+- Windows: portable test cert generation via CMake script (no `sh` dependency); five TLS unit tests and new `portable_integration` test ported to Windows/macOS CI; listener port scans widened to ephemeral range; `fuzz_bounded_tests` built on all platforms; Windows CI retries transient vcpkg download failures.
+- Fixes: TLS `secnet_tls_conn_attach` client `server_name` validation no longer reads up to 255 bytes past short strings; blocking file sender honors `secnet_file_cancel` from the last chunk callback; blocking receiver META length check requires `name_len + 10 == payload_len` (parity with async); relay test partial-send accounting; `SO_REUSEPORT` for UDP discovery on BSD/macOS.
+- Tests: 26 tests on Linux main/ASan/UBSan/TSan; 11 on TLS-off/pure-C hash; `portable_integration` (TCP messaging, TLS session pair, async file transfer pause/resume/verify) on all platforms; native Windows 9/9; native macOS 26/26.
+- Examples: added `examples/features` (TCP, discovery, blocking/async file transfer).
+- Decisions: ADR D-002 records STUN/ICE/TURN deferral with rationale.
+
 ## 1.0.0 — 2026-12-21
 - Async transfer state machine completed and hardened: one bounded step per poll, partial-frame retention across timeouts, cancel in all non-terminal states, pause/resume restoring the exact state (NEGOTIATING/ACTIVE/VERIFYING), malformed META rejection (`name_len + 10 == payload_len`), stale oversized `.part` cleanup, publish-once guard, lost/failed final ACK after verified publication no longer rolls back COMPLETED.
 - Windows file publication security: handle-based validation (`CreateFileW` + `FILE_FLAG_OPEN_REPARSE_POINT`, `GetFinalPathNameByHandleW` containment, reparse/non-regular rejection, atomic no-overwrite rename via `SetFileInformationByHandle(FileRenameInfo)`), shared by blocking and async receivers; POSIX directory open uses `O_NOFOLLOW`.

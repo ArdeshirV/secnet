@@ -1,6 +1,6 @@
 # libsecnet — Cross-Platform Secure Networking Library
 
-Independent C11 networking library (current release: **1.0.0**, ABI version 2).
+Independent C11 networking library (current release: **1.0.1**, ABI version 2).
 
 ## Current scope (implemented)
 - Public messaging helpers: `secnet_connection_send_message` / `secnet_connection_recv_message` (flag 0x10 frames).
@@ -22,10 +22,10 @@ Independent C11 networking library (current release: **1.0.0**, ABI version 2).
 ## Documentation
 - `docs/PROTOCOL.md` (wire formats), `docs/API_SPECIFICATION.md`, `docs/CLI_REFERENCE.md`, `docs/TROUBLESHOOTING.md`, `docs/PLATFORM_SUPPORT.md`, `docs/THREADING.md`, `docs/SECURITY_REVIEW.md`
 
-## v1.0.0 compatibility notes
+## v1.0.1 compatibility notes
 - ABI version remains 2; all 77 public functions and public struct layouts/enums are unchanged from 0.3.2. No source or binary migration is required for existing 0.3.x consumers.
 - Wire protocol META/RESUME/DATA/FIN/ERR is unchanged. Receivers now enforce `name_len + 10 == payload_len` for META and reject stale `.part` larger than the declared total.
-- STUN/ICE/TURN remains deferred for 1.0.0; LAN discovery and direct/relay transfers are the supported networking paths.
+- STUN/ICE/TURN remains deferred for 1.0.1; LAN discovery and direct/relay transfers are the supported networking paths.
 - Validation limits: Linux x86_64 main/ASan/TSan 26/26 and TLS-off 11/11 are verified; Windows publication test runs under Wine; native Windows/macOS/Android/iOS runtime, two physical devices, and an independent security audit are not available on this host.
 
 ## Command-line tool
