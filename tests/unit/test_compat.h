@@ -22,6 +22,13 @@ static inline int secnet_test_pton_v4(const char *s, struct in_addr *out) {
     return inet_pton(AF_INET, s, out) == 1;
 #endif
 }
+static inline int secnet_test_pton_v6(const char *s, void *out) {
+#if defined(_MSC_VER)
+    return InetPtonA(AF_INET6, s, out) == 1;
+#else
+    return inet_pton(AF_INET6, s, out) == 1;
+#endif
+}
 #else
 #include <time.h>
 #include <unistd.h>
@@ -47,6 +54,9 @@ static inline int secnet_test_connect_raw(int fd, const struct sockaddr *sa, int
 }
 static inline int secnet_test_pton_v4(const char *s, struct in_addr *out) {
     return inet_pton(AF_INET, s, out) == 1;
+}
+static inline int secnet_test_pton_v6(const char *s, void *out) {
+    return inet_pton(AF_INET6, s, out) == 1;
 }
 #endif
 
