@@ -1,4 +1,4 @@
-# Real-World Validation Report (1.0.1)
+# Real-World Validation Report (1.0.2)
 
 ## Test environment discovered
 - Host: single Linux x86_64 machine (`HP-ProDesk-600-G5-SFF`, kernel 7.0.0-48-generic, GCC 15.2.0, CMake 4.2.3, OpenSSL 3.5.5).
@@ -25,7 +25,7 @@ It performs: TCP connect/accept → TLS 1.3 handshake via `secnet_session_establ
 | Relay pairing/forwarding | PASS | `relay_tests` (opaque bytes) and `relay_tls_tests` (full TLS 1.3 handshake + framed data both directions through relay, client fingerprint captured) |
 | Interruption/recovery | PASS | `netcheck` server SIGKILLed mid file transfer: client exits cleanly (SECNET_ERR_IO, exit 1) instead of dying on SIGPIPE (fixed); abort/connect failures/reconnect covered by CTest 19/19 |
 | TLS-off build | PASS | CTest 12/12 |
-| ASan/UBSan, TSan | PASS | CTest 27/27 each (1.0.1) |
+| ASan/UBSan, TSan | PASS | CTest 27/27 each (1.0.2) |
 
 ## NOT TESTED (documented, not claimed)
 - Two independent physical devices (no second device available).

@@ -1,4 +1,4 @@
-# API Reference (libsecnet 1.0.1)
+# API Reference (libsecnet 1.0.2)
 
 Complete per-function reference for the 77 `SECNET_API` functions in
 `include/secnet/secnet.h`. All functions use the C ABI; the header is C11 and
@@ -25,7 +25,7 @@ C++17 compatible. Error returns are `secnet_status_t` values unless noted.
 ## Version and lifecycle
 | Function | Purpose | Notes |
 |---|---|---|
-| `secnet_version()` | Library version string ("1.0.1") | Never NULL. |
+| `secnet_version()` | Library version string ("1.0.2") | Never NULL. |
 | `secnet_abi_version()` | ABI number (2) | Stable across 1.0.x. |
 | `secnet_status_string(st)` | Human-readable name of a status code | Never NULL; unknown codes return "UNKNOWN". |
 | `secnet_config_init(cfg)` | Default config (`max_connections`, `max_queued_bytes`, etc.) | Must be called before `secnet_create`. |

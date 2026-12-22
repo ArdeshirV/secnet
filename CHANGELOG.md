@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.2 — 2026-12-22
+- Windows: TCP listeners use `SO_EXCLUSIVEADDRUSE` so duplicate port binds fail (concurrent contexts no longer share a port; POSIX-consistent).
+- Reliability tests (`tests/unit/test_reliability.c`): three concurrent independent contexts; repeated async transfers on one TLS session; slow-receiver backpressure pacing; `.part` permission check (0600); unwritable-destination failure and recovery; byte-equality and `.part` removal checks. 27 tests on Linux main/ASan/UBSan/TSan; 12 on TLS-off/pure-C hash.
+- Documentation: new `docs/API_REFERENCE.md` covering all 77 public functions; new `docs/FUZZING.md` with CI campaign evidence (70.4M frame-parser, 57.3M file-parser execs, 0 findings).
+- Native Windows CI now runs 10 portable tests (adds reliability_tests); all 9 CI jobs green.
+
 ## 1.0.1 — 2026-12-22
 - CI: initialize checkouts with `GIT_DEFAULT_HASH=sha256` (repository uses SHA-256 git objects; actions/checkout defaulted to sha1 and failed to fetch).
 - Native platform CI: added macOS (`macos-latest`, Homebrew OpenSSL 3) and Windows (`windows-latest`, MSVC + vcpkg OpenSSL) jobs; added Android NDK arm64-v8a cross-build job (compile-only).

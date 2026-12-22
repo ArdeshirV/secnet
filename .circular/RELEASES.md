@@ -49,3 +49,7 @@ All releases published as source only (no platform binaries). Every tag annotate
 - Contents: CI object-format fix and native macOS/Windows/Android jobs, macOS portability, portable Windows test suite (portable_integration + 5 TLS tests, CMake cert generation), TLS server_name OOB fix, blocking sender cancel fix, META length parity, features example, ADR D-002.
 - Verification: Linux main/ASan/TSan 26/26, TLS-off/pure-C 11/11; CI 9 jobs green at f821193 (linux, macos 26/26, windows-native 9/9, mingw-cross, windows-wine, aarch64-cross, fuzz, android-ndk); install + C/C++ consumers + features example PASS.
 - Classification: v1.0.1 RELEASED — PRODUCTION VALIDATION INCOMPLETE.
+
+## v1.0.2 — 2026-12-22
+- Patch release: Windows SO_EXCLUSIVEADDRUSE listener fix; reliability test suite; API reference and fuzzing documentation.
+- ABI 2, 77 public functions; 27 tests main/ASan/TSan, 12 TLS-off/pure-C.

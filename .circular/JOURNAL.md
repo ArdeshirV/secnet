@@ -300,3 +300,10 @@
 - Version bumped to 1.0.1; ABI 2 unchanged; 77 exported symbols verified == declarations.
 - Local matrix at 1.0.1: main/ASan/UBSan/TSan 27/27, TLS-off 12/12, pure-C 12/12; install + C consumer TLS, C++ consumer, features example PASS; `secnet version` = 1.0.1 (abi 2).
 - Docs version updated to 1.0.1; CHANGELOG 1.0.1; RELEASE_CHECKLIST updated.
+
+## 2026-12-22 — reliability tests, Windows listener fix, fuzz record, v1.0.2
+- Added `tests/unit/test_reliability.c`: 3 concurrent independent contexts; repeated async transfers on one TLS session; slow-receiver pacing; POSIX `.part` 0600 check; unwritable-destination failure + recovery. 27 tests main/ASan/TSan, 12 TLS-off/pure-C; Wine run passes.
+- Windows defect fixed: TCP listener used SO_REUSEADDR which on Windows permits duplicate binds (concurrent contexts shared a port); switched to SO_EXCLUSIVEADDRUSE.
+- Docs: `docs/API_REFERENCE.md` (all 77 functions), `docs/FUZZING.md` (CI libFuzzer evidence: frame 70,396,365 execs / 0 findings, file_parse 57,272,529 execs / 0 findings).
+- CI: all 9 jobs green including native Windows 10/10 portable suite and macOS 27/27.
+- Released v1.0.2 (patch; ABI 2, 77 symbols).
