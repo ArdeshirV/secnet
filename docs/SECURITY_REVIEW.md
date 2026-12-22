@@ -42,7 +42,9 @@ reading. Not a substitute for an independent security audit or certification.
 - macOS portability: `getifaddrs` loopback detection, `_DARWIN_C_SOURCE`, `SO_REUSEPORT` same-port limitation documented.
 
 ## Residual risks (documented)
-- No independent security audit. Bounded local fuzzing: deterministic sweeps
+- No independent security audit. Bounded local fuzzing (see `docs/FUZZING.md` for
+  campaign evidence: 70.4M frame-parser and 57.3M file-parser executions with no
+  findings): deterministic sweeps
   (`fuzz_bounded_tests`: 20k frame decode/encode inputs, 20k random + exhaustive
   byte-range filename validation, 5k hex decoders) run in every CTest matrix; optional
   Clang libFuzzer harnesses (`tests/fuzz/fuzz_frame.c`,
