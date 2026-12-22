@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.3 — 2026-12-22
+- Portable integration test now covers IPv6 TCP (`::1`) messaging on Windows/macOS CI.
+- Reliability suite extended with 1 MiB and 4 MiB async transfers (mixed workload 1.14 s, 8.6 MiB peak RSS).
+- Documentation: `docs/PERFORMANCE.md` baseline measurements; Android NDK example in CI; static-analysis record in `SECURITY_REVIEW.md`; README build-options table.
+- No library code changes; ABI 2, 77 public functions unchanged.
+
 ## 1.0.2 — 2026-12-22
 - Windows: TCP listeners use `SO_EXCLUSIVEADDRUSE` so duplicate port binds fail (concurrent contexts no longer share a port; POSIX-consistent).
 - Reliability tests (`tests/unit/test_reliability.c`): three concurrent independent contexts; repeated async transfers on one TLS session; slow-receiver backpressure pacing; `.part` permission check (0600); unwritable-destination failure and recovery; byte-equality and `.part` removal checks. 27 tests on Linux main/ASan/UBSan/TSan; 12 on TLS-off/pure-C hash.

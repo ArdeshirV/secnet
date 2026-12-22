@@ -314,3 +314,7 @@
 - Static analysis: clang-tidy 23.1.6 (analyzer/bugprone/cert) over core/transport/cli — no memory-safety findings; notes recorded in SECURITY_REVIEW.
 - Reliability test suite added earlier (reliability_tests), Windows SO_EXCLUSIVEADDRUSE listener fix, API_REFERENCE.md (77 functions), FUZZING.md (CI campaign evidence).
 - Doc fix: context-destroy ownership semantics corrected in API_REFERENCE.
+
+## 2026-12-22 — v1.0.3 patch
+- Added IPv6 TCP (::1) to portable_integration (Windows/macOS CI coverage); reliability transfers extended to 1 MiB and 4 MiB (1.14 s, 8.6 MiB RSS); docs/PERFORMANCE.md baseline; README build-options; Android example CI build; STATIC analysis record.
+- Local main/ASan/TSan 27/27, TLS-off/pure-C 12/12; CI all jobs green at 7f1da6b.

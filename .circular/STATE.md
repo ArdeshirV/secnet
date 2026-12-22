@@ -1,11 +1,11 @@
 # State — libsecnet
 
 - Repository: `ArdeshirV/secnet`, branch `main`.
-- Version: `1.0.1` (patch release; ABI version 2; 77 `SECNET_API` functions).
+- Version: `1.0.3` (patch release; ABI version 2; 77 `SECNET_API` functions).
 - Previous releases: `v1.0.0` (release commit 4636918, tag immutable), `v0.3.2` baseline commit e167b04.
 - Classification: **IMPLEMENTATION COMPLETE — PRODUCTION VALIDATION INCOMPLETE** (two-device LAN, iOS, Android runtime, independent audit outstanding).
 
-## v1.0.1 contents
+## v1.0.3 contents (cumulative since v1.0.0)
 - CI: SHA-256 object-format checkout fix (`GIT_DEFAULT_HASH=sha256`); native macOS and Windows (MSVC+vcpkg) jobs; Android NDK arm64-v8a cross-build job; vcpkg retry; portable test suite expansion.
 - macOS portability: OpenSSL include propagation, Darwin macros, `getifaddrs` loopback detection (`lo0`), CLI `interfaces`, CTest enabled on macOS, `SO_REUSEPORT` same-port limitation documented.
 - Windows: handle-based publication security (from 1.0.0) validated in native CI (`file_win_publish_tests`); CMake-based test cert generation; portable_integration (TCP/TLS/async file pause/resume) + 5 TLS unit tests enabled; listener port scans widened to ephemeral range.
@@ -28,3 +28,8 @@
 - BLOCKED: two independent physical devices LAN validation; iOS build/simulator/device; Android emulator/physical runtime; independent security audit.
 - DEFERRED: STUN/ICE/TURN (D-002), long-running fuzzing.
 - KNOWN LIMITATION: BSD/macOS same-host dual-instance discovery not guaranteed (SO_REUSEPORT load balancing); Windows/macOS coverage limited to portable CTest subset.
+
+## v1.0.3 additions
+- Portable IPv6 TCP test; 1 MiB/4 MiB reliability transfers; `docs/PERFORMANCE.md`;
+  Android example in CI; static-analysis record; README build options.
+- Local: main/ASan/TSan 27/27, TLS-off/pure-C 12/12; CI all 8 jobs green at 7f1da6b.

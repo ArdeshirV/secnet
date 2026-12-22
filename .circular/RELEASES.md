@@ -53,3 +53,7 @@ All releases published as source only (no platform binaries). Every tag annotate
 ## v1.0.2 — 2026-12-22
 - Patch release: Windows SO_EXCLUSIVEADDRUSE listener fix; reliability test suite; API reference and fuzzing documentation.
 - ABI 2, 77 public functions; 27 tests main/ASan/TSan, 12 TLS-off/pure-C.
+
+## v1.0.3 — 2026-12-22
+- Patch release: no library code changes; IPv6 portable test, larger reliability transfers, performance baseline, Android example CI, docs.
+- ABI 2, 77 functions; 27 tests main/ASan/TSan, 12 TLS-off/pure-C.
