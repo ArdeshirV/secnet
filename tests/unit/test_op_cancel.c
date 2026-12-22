@@ -4,14 +4,9 @@
 #include <assert.h>
 #include <stdio.h>
 #include <string.h>
-#include <time.h>
+#include "test_compat.h"
 
-static void sleep_ms(unsigned ms) {
-    struct timespec ts;
-    ts.tv_sec = (time_t)(ms / 1000u);
-    ts.tv_nsec = (long)(ms % 1000u) * 1000000L;
-    nanosleep(&ts, NULL);
-}
+static void sleep_ms(unsigned ms) { secnet_test_sleep_ms(ms); }
 
 static secnet_operation_t *g_op = NULL;
 static int g_calls = 0;
