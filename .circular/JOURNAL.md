@@ -277,3 +277,14 @@
 - Native macOS CI surfaced real portability defects, fixed: OPENSSL_INCLUDE_DIR not propagated to `secnet_objects`; `O_NOFOLLOW`/`_POSIX_C_SOURCE` on Darwin (fallbacks + skip strict POSIX on Apple); missing `<netinet/in.h>` for `ipv6_mreq`; loopback interface discovery used hardcoded `lo` (macOS `lo0`) — now `getifaddrs`-based; CLI `interfaces` uses POSIX `ifaddrs` on all non-Windows platforms; test suite enabled on macOS (UNIX).
 - Native Windows CI now builds successfully (MSVC + vcpkg OpenSSL TLS-on); 2/2 portable tests passed; fixed test step (fuzz_bounded_tests now built on all platforms) and vcpkg path (`VCPKG_INSTALLATION_ROOT`).
 - Fixed relay test partial-send accounting (send timeout can return partial bytes; test failed to count them) and blocking receiver META length parity (`name_len + 10 == payload_len`).
+
+## 2026-12-22 — Post-v1.0.0: native macOS/Windows CI, portability & security fixes
+- Native macOS `macos-latest` CI added and made green: 25/25 CTest (TLS on, Homebrew OpenSSL 3) + TLS-off pure-C hash job.
+  - Fixed CMake OpenSSL include propagation to `secnet_objects`, `O_NOFOLLOW`/`_POSIX_C_SOURCE` handling on Darwin, `<netinet/in.h>` for `ipv6_mreq`, `getifaddrs`-based loopback interface selection (`lo0`), CLI `interfaces` on POSIX, test `_DARWIN_C_SOURCE` for `mkdtemp`/`fork`, `SO_REUSEPORT` same-port loopback limit in discovery tests (dual-instance + TTL rewritten to raw UDP sender + single receiver).
+- Native Windows `windows-latest` CI (MSVC + vcpkg OpenSSL, TLS on) builds and passes portable tests (`core_unit`, `file_win_publish_tests`, `fuzz_bounded_tests` via CTest); fixed vcpkg path and `fuzz_bounded` build gating.
+- Added Android NDK arm64-v8a cross-build CI job (TLS off, pure-C hash; compile-only).
+- Security fix: `secnet_tls_conn_attach` client `server_name` validation used `memchr(name, '\0', 255)` which could read past short strings; replaced with `strlen >= 256` check.
+- Fixed blocking sender to honor cancel set from the last chunk's progress callback; fixed relay test partial-send accounting; aligned blocking receiver META length check (`name_len + 10 == len`).
+- Added `examples/features` (TCP messaging, IPv4 discovery, blocking and async file transfer with pause/resume) verified against installed package.
+- ADR D-002 recorded: STUN/ICE/TURN remains deferred with explicit architectural rationale.
+- Verified locally: Linux main/ASan/TSan 25/25, TLS-off 10/10, pure-C 10/10. CI: linux, msan? no, all jobs; Windows native, macOS, aarch64, MinGW+Wine, fuzz, API check, Android NDK (fixed setup pending re-run).

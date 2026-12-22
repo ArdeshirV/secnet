@@ -17,6 +17,7 @@
   - Native macOS + Windows-native CI jobs added; macOS portability fixes (OpenSSL include propagation, O_NOFOLLOW/macros, loopback interface detection, CLI interfaces, tests enabled on macOS).
   - Native Windows job builds with MSVC+vcpkg OpenSSL (TLS on) and passes portable tests after fixing test step; full Windows runtime suite still to extend.
   - Relay test partial-send accounting fixed; blocking META length parity with async.
-  - Still to do: native Windows full runtime coverage, macOS job completion/triage, Android NDK build, iOS evaluation, two-device LAN procedure/evidence, security hardening pass, fuzzing campaign record, examples for all workflows, patch release v1.0.1 if changes justified.
+  - Native macOS CI green (25/25 + TLS-off/pure-C); native Windows CI green (MSVC+vcpkg TLS-on, portable tests); Android NDK arm64-v8a cross-build job added; ADR D-002 (STUN/ICE/TURN deferred) recorded; TLS server_name OOB-read fix; blocking sender cancel fix; features example added.
+  - Still to do: Android NDK job green confirmation, iOS build/evaluation attempt, full Windows runtime test suite expansion, two-device LAN evidence/procedure, fuzz campaign record, docs sync for new platforms, v1.0.1 release decision if changes justified.
 - Blockers: native Windows/macOS/Android/iOS runtime hosts (macOS/Windows now have hosted CI); two physical devices.
 - Deferred: STUN/ICE/TURN, independent audit, long-running fuzzing.

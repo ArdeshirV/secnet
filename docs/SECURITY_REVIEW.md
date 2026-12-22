@@ -36,6 +36,11 @@ reading. Not a substitute for an independent security audit or certification.
 - All parser paths check frame lengths and enums before use; bounded allocations everywhere.
 - No custom cryptographic primitives; content encryption remains the application's responsibility (BENC).
 
+## 1.0.0 post-release fixes
+- `secnet_tls_conn_attach`: client `server_name` validation read `memchr(..., 255)` past short strings; fixed to `strlen(name) >= 256` bound. No observable security impact beyond out-of-bounds read in caller-provided string.
+- Blocking file sender honors `secnet_file_cancel` from the last chunk's progress callback.
+- macOS portability: `getifaddrs` loopback detection, `_DARWIN_C_SOURCE`, `SO_REUSEPORT` same-port limitation documented.
+
 ## Residual risks (documented)
 - No independent security audit. Bounded local fuzzing: deterministic sweeps
   (`fuzz_bounded_tests`: 20k frame decode/encode inputs, 20k random + exhaustive
