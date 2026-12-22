@@ -79,3 +79,7 @@ All releases published as source only (no platform binaries). Every tag annotate
 ## v1.1.4 — 2026-12-22
 - Tag v1.1.4 -> 1ac3b9f; GitHub release https://github.com/ArdeshirV/secnet/releases/tag/v1.1.4
 - STUN response source address/port validation (RFC 5389 7.3.1), spoofed-source regression test. ABI 2, 78 functions, 31 tests main/ASan/TSan, 14 TLS-off/pure-C. CI all green on code commit 0ec23b7; macOS runner cancelled in queue on version-bump commit.
+
+## v1.1.5 — 2026-12-22
+- Tag v1.1.5 -> e92d37b; GitHub release https://github.com/ArdeshirV/secnet/releases/tag/v1.1.5
+- Fix secnet_session_close overwriting pending connection operation; regression test; CI netcheck smoke retry. ABI 2, 78 functions, 31 tests main/ASan/TSan, 14 TLS-off/pure-C. CI 8 jobs green on e92d37b.
