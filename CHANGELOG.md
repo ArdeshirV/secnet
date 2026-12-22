@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.2 — 2026-12-22
+- STUN tests ported to native Windows/macOS CI (thread-based fake server instead of fork; POSIX threads + Win32 CreateThread; IPv6 `::1` transport round trip; Windows ICMP port-unreachable accepted for ignored-response cases).
+- `test_poll` non-blocking elapsed bound relaxed for slow macOS CI runners (500 ms -> 3 s; still far below a blocking wait).
+- Cross-container validation script hardened: pre-clean network, IPv4/IPv6 TLS async transfers with SHA-256 cross-check, IPv4 + IPv6 (`ff02::1` link-local `%eth0` peers) discovery assertions, clean teardown; documented. Simulated evidence only.
+- No library code changes; ABI 2, 78 `SECNET_API` functions unchanged. 30 tests main/ASan/UBSan/TSan; 14 TLS-off/pure-C.
+
 ## 1.1.1 — 2026-12-22
 - `tools/netcheck.c`: `--sni` no longer replaces the TCP destination host (uses `--host` for connect, `--sni` only for TLS verification) — found during cross-container validation.
 - STUN hardening: magic cookie and transaction ID are validated before error-response classification, so spoofed/foreign error responses are ignored (regression test added); IPv6 XOR-MAPPED, attribute overrun, bad-cookie, duplicate-attribute, and spoofed-error tests added.
