@@ -1,6 +1,6 @@
-# API Reference (libsecnet 1.0.3)
+# API Reference (libsecnet 1.0.3+; 78 functions with STUN)
 
-Complete per-function reference for the 77 `SECNET_API` functions in
+Complete per-function reference for the `SECNET_API` functions in
 `include/secnet/secnet.h`. All functions use the C ABI; the header is C11 and
 C++17 compatible. Error returns are `secnet_status_t` values unless noted.
 
@@ -131,6 +131,11 @@ C++17 compatible. Error returns are `secnet_status_t` values unless noted.
 | `secnet_discovery_announce(discovery)` | Sends an announcement immediately | |
 | `secnet_discovery_get_peers(discovery, out, cap, &count)` | Copies live non-expired peers | Filters TTL without mutating. |
 | `secnet_discovery_stop(discovery)` | Closes sockets and frees handle | |
+
+## NAT traversal primitive: STUN Binding (additive, 1.0.4)
+| Function | Purpose | Notes |
+|---|---|---|
+| `secnet_stun_binding(server, timeout_ms, &result)` | One RFC 5389 STUN Binding transaction over UDP (IPv4 or IPv6 server literal) | Returns server-reflexive `mapped_addr`/`mapped_port` and RFC 5389 `xor_mapped_addr`/`xor_mapped_port` plus optional `other_addr` (RFC 5780-style attribute if present). Transaction ID from OS CSPRNG (`/dev/urandom` / `BCryptGenRandom`). Retransmits with exponential backoff (500 ms..4 s) until `timeout_ms` (default 3000). Validates magic cookie, transaction ID, message type and attribute bounds; ignores foreign/spoofed responses. Error response -> `SECNET_ERR_AUTH`; truncated/invalid -> `SECNET_ERR_IO`; no reply -> `SECNET_ERR_TIMEOUT`. `result.struct_size` and `abi_version` must be set (`sizeof`, `SECNET_ABI_VERSION`). No ICE/TURN; no authentication attributes; no long-term credentials. |
 
 ## Relay
 | Function | Purpose | Notes |

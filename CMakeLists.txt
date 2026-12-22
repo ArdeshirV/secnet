@@ -25,11 +25,12 @@ add_library(secnet_objects OBJECT
     src/core/file_async.c
     src/core/discovery.c
     src/core/relay.c
+    src/core/stun.c
     src/core/hash.c
 )
 if(WIN32)
     target_sources(secnet_objects PRIVATE src/transport/socket_windows.c)
-    target_link_libraries(secnet_objects PUBLIC ws2_32)
+    target_link_libraries(secnet_objects PUBLIC ws2_32 bcrypt)
 else()
     target_sources(secnet_objects PRIVATE src/transport/socket_posix.c)
 endif()
@@ -82,7 +83,7 @@ if(SECNET_WITH_TLS)
     target_link_libraries(secnet PUBLIC OpenSSL::SSL OpenSSL::Crypto)
 endif()
 if(WIN32)
-    target_link_libraries(secnet PUBLIC ws2_32)
+    target_link_libraries(secnet PUBLIC ws2_32 bcrypt)
 endif()
 set_target_properties(secnet PROPERTIES OUTPUT_NAME secnet)
 target_include_directories(secnet PUBLIC
@@ -108,7 +109,7 @@ if(SECNET_BUILD_SHARED)
         target_link_libraries(secnet_shared PUBLIC OpenSSL::SSL OpenSSL::Crypto)
     endif()
     if(WIN32)
-        target_link_libraries(secnet_shared PUBLIC ws2_32)
+        target_link_libraries(secnet_shared PUBLIC ws2_32 bcrypt)
     endif()
     if(SECNET_ENABLE_SANITIZERS AND NOT MSVC)
         target_link_options(secnet_shared PRIVATE -fsanitize=address,undefined)
@@ -511,6 +512,19 @@ if(SECNET_BUILD_TESTS)
         endif()
 
     endif()
+
+    add_executable(secnet_stun_tests tests/unit/test_stun.c)
+    target_link_libraries(secnet_stun_tests PRIVATE secnet)
+    if(MSVC)
+        target_compile_options(secnet_stun_tests PRIVATE /W4)
+    else()
+        target_compile_options(secnet_stun_tests PRIVATE -Wall -Wextra -Wpedantic -Werror)
+    endif()
+    if(SECNET_ENABLE_SANITIZERS AND NOT MSVC)
+        target_compile_options(secnet_stun_tests PRIVATE -fsanitize=address,undefined -fno-omit-frame-pointer)
+        target_link_options(secnet_stun_tests PRIVATE -fsanitize=address,undefined)
+    endif()
+    add_test(NAME stun_tests COMMAND secnet_stun_tests)
 
     add_executable(secnet_fuzz_bounded_tests tests/unit/test_fuzz_bounded.c)
     target_link_libraries(secnet_fuzz_bounded_tests PRIVATE secnet)

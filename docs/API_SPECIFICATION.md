@@ -195,6 +195,12 @@ CREATED -> NEGOTIATING -> ACTIVE -> VERIFYING -> COMPLETED
   CI runs 60 s bounded fuzz sessions; longer campaigns are optional and not
   claimed as an independent audit.
 
+## STUN Binding primitive (additive in 1.0.4)
+- `secnet_stun_binding(&server, timeout_ms, &result)` performs one RFC 5389
+  Binding transaction over UDP and fills `secnet_stun_result_t` with
+  `MAPPED-ADDRESS` / `XOR-MAPPED-ADDRESS` (and `OTHER-ADDRESS` if present).
+  See `docs/STUN_ICE_TURN.md`. ICE and TURN remain deferred (D-002).
+
 ## Lifecycle/callback notes
 - Connection close transitions sessions whose peer used that connection from ESTABLISHED to CLOSED, detaches peers referencing it, and invalidates the handle before callbacks.
 - Session establish marks peer authenticated only when a verified peer certificate

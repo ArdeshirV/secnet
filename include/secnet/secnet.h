@@ -489,6 +489,31 @@ SECNET_API secnet_status_t secnet_connection_connect_relay_auth(secnet_context_t
                                                                 uint32_t timeout_ms,
                                                                 secnet_connection_t **out_conn);
 
+typedef struct secnet_stun_result {
+    size_t struct_size;
+    uint16_t abi_version;
+    int mapped_present;
+    char mapped_addr[64];
+    uint16_t mapped_port;
+    int xor_mapped_present;
+    char xor_mapped_addr[64];
+    uint16_t xor_mapped_port;
+    int other_present;
+    char other_addr[64];
+    uint16_t other_port;
+    uint8_t transaction_id[12];
+} secnet_stun_result_t;
+
+/* Performs one RFC 5389 STUN Binding transaction against a STUN server
+ * (IP literal in `server->host`, IPv4 dotted or IPv6) over UDP and returns
+ * the server-reflexive address. Blocks up to timeout_ms with bounded
+ * retransmission. This is a client-side primitive only; it does not perform
+ * ICE or TURN. Returns SECNET_ERR_TIMEOUT, SECNET_ERR_INVALID_ARGUMENT,
+ * SECNET_ERR_IO, or SECNET_ERR_INTERNAL. */
+SECNET_API secnet_status_t secnet_stun_binding(const secnet_endpoint_t *server,
+                                                uint32_t timeout_ms,
+                                                secnet_stun_result_t *out_result);
+
 #ifdef __cplusplus
 }
 #endif

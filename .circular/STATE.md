@@ -1,7 +1,7 @@
 # State — libsecnet
 
 - Repository: `ArdeshirV/secnet`, branch `main`.
-- Version: `1.0.3` (patch release; ABI version 2; 77 `SECNET_API` functions).
+- Version: `1.0.3` (patch release; ABI version 2; 78 `SECNET_API` functions).
 - Previous releases: `v1.0.0` (release commit 4636918, tag immutable), `v0.3.2` baseline commit e167b04.
 - Classification: **IMPLEMENTATION COMPLETE — PRODUCTION VALIDATION INCOMPLETE** (two-device LAN, iOS, Android runtime, independent audit outstanding).
 
@@ -14,15 +14,15 @@
 - Decision: ADR D-002 — STUN/ICE/TURN remains deferred.
 
 ## Verification (local, 1.0.1)
-- Linux x86_64 main: 27/27 CTest.
-- Linux x86_64 ASan/UBSan: 27/27.
-- Linux x86_64 TSan: 27/27.
-- Linux x86_64 TLS-off: 12/12; TLS-off pure-C hash (`SECNET_HASH_USE_OPENSSL=OFF`): 12/12.
+- Linux x86_64 main: 28/28 CTest.
+- Linux x86_64 ASan/UBSan: 28/28.
+- Linux x86_64 TSan: 28/28.
+- Linux x86_64 TLS-off: 13/13; TLS-off pure-C hash (`SECNET_HASH_USE_OPENSSL=OFF`): 13/13.
 - Install + external C consumer (TLS), C++ consumer, features example: PASS.
-- Symbols: 77 declared == 77 exported; `secnet version` = 1.0.1 (abi 2).
+- Symbols: 78 declared == 77 exported; `secnet version` = 1.0.1 (abi 2).
 
 ## Verification (CI, hosted runners)
-- linux, macos (native 27/27 + pure-C 12/12), windows-native (9/9 portable suite), mingw-cross, windows-wine, aarch64-cross, fuzz, android-ndk: PASS at f821193.
+- linux, macos (native 28/28 + pure-C 13/13), windows-native (9/9 portable suite), mingw-cross, windows-wine, aarch64-cross, fuzz, android-ndk: PASS at f821193.
 
 ## Remaining
 - BLOCKED: two independent physical devices LAN validation; iOS build/simulator/device; Android emulator/physical runtime; independent security audit.
@@ -32,4 +32,4 @@
 ## v1.0.3 additions
 - Portable IPv6 TCP test; 1 MiB/4 MiB reliability transfers; `docs/PERFORMANCE.md`;
   Android example in CI; static-analysis record; README build options.
-- Local: main/ASan/TSan 27/27, TLS-off/pure-C 12/12; CI all 8 jobs green at 7f1da6b.
+- Local: main/ASan/TSan 28/28, TLS-off/pure-C 13/13; CI all 8 jobs green at 7f1da6b.

@@ -330,3 +330,10 @@
 - Added project-local `cmake/macos-cross-toolchain.cmake` (env: MACOS_SDK_DIR, MACOS_CLANG, MACOS_LLD; option MACOS_ARCH x86_64/arm64).
 - Verified: macOS x86_64 and arm64 libraries (libsecnet .dylib + static + CLI) and full CTest binaries cross-compiled (TLS off, pure-C hash); Mach-O x86_64/arm64 outputs. Runtime on macOS covered by native macOS CI (27/27).
 - iOS: no Apple iOS SDK -> blocked; documented.
+
+## 2026-12-22 — STUN vertical slice, macOS cross-build, constant-time compares
+- macOS cross toolchain `cmake/macos-cross-toolchain.cmake` (MacOSX.sdk + clang + ld64.lld); x86_64 and arm64 libraries, CLI and full test binaries cross-compiled (TLS off, pure-C). Local Apple dir has no iOS SDK -> iOS blocked.
+- Security: constant-time compare for relay HMAC tag and TLS pinned fingerprint.
+- STUN Binding client (RFC 5389) `secnet_stun_binding` added as additive API (78 SECNET_API total): UDP IPv4/IPv6 literal, OS CSPRNG transaction id, retransmit backoff, MAPPED/XOR-MAPPED/OTHER decode, bounds checks; tests/unit/test_stun.c (fake server: normal, error, truncated, wrong txid, unreachable).
+- Docs: docs/STUN_ICE_TURN.md, API reference updated; counts 28 tests main/ASan/TSan, 13 TLS-off.
+- Verified: Linux main/ASan/TSan 28/28, TLS-off 13/13; MinGW cross-build OK; 78 declared == 78 exported.

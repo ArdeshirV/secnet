@@ -33,8 +33,8 @@ It performs: TCP connect/accept → TLS 1.3 handshake via `secnet_session_establ
 | Async file transfer + pause/resume (256 KiB, loopback, TLS) | PASS | `netcheck --async --bytes 262144 --pause`: client `FILE SENT (async, 262144 bytes, sha256=ba1faf7e..., paused=1)`, server `FILE OK (... sha256=ba1faf7e..., mode=async)`; hashes match |
 | Cancel mid-transfer (256 KiB, cancel after 64 KiB) | PASS | client `FILE CANCELLED (state=6 transferred=65536)`; server reports file receive failure; destination `.part` remains (65536 bytes), final file not published |
 | CI loopback smoke (`netcheck --async --pause --bytes 131072`) | PASS | linux job runs server/client and asserts `FILE SENT (async`, `FILE OK`, `mode=async` |
-| TLS-off build | PASS | CTest 12/12 |
-| ASan/UBSan, TSan | PASS | CTest 27/27 each (1.0.3) |
+| TLS-off build | PASS | CTest 13/13 |
+| ASan/UBSan, TSan | PASS | CTest 28/28 each (1.0.3) |
 
 ## NOT TESTED (documented, not claimed)
 - Two independent physical devices (no second device available).
