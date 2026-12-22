@@ -46,6 +46,25 @@ example: async file transfer OK
 examples OK
 ```
 
+## Android NDK example (`examples/android/`)
+
+Minimal Android integration (`secnet_android` static lib + optional
+`secnet_android_check` console self-check for `adb shell`). Build with the NDK
+toolchain:
+
+```sh
+cmake -S examples/android -B build-android-app \
+  -DCMAKE_TOOLCHAIN_FILE=$ANDROID_NDK/build/cmake/android.toolchain.cmake \
+  -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-24 \
+  -DSECNET_SOURCE_DIR=<secnet checkout> -DSECNET_WITH_TLS=OFF
+cmake --build build-android-app -j
+```
+
+The example validates the library ABI and TCP messaging; TLS 1.3 and file
+transfer on Android require an OpenSSL 3 build for Android (not cross-built in
+this repo). See `docs/PLATFORM_SUPPORT.md` for permissions, multicast locks,
+scoped storage and background limitations.
+
 ## API walkthrough
 
 Create a context:

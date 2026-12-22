@@ -307,3 +307,10 @@
 - Docs: `docs/API_REFERENCE.md` (all 77 functions), `docs/FUZZING.md` (CI libFuzzer evidence: frame 70,396,365 execs / 0 findings, file_parse 57,272,529 execs / 0 findings).
 - CI: all 9 jobs green including native Windows 10/10 portable suite and macOS 27/27.
 - Released v1.0.2 (patch; ABI 2, 77 symbols).
+
+## 2026-12-22 — Post-v1.0.2 mobile/prep, static analysis, reliability
+- Android: `examples/android` added (NDK CMake static lib + console self-check); local NDK arm64-v8a cross-build PASS; native host self-check PASS (TCP/messaging; TLS/file transfer requires Android OpenSSL 3). CI android-ndk job builds the example too. No emulator/device possible (x86_64 image only, no AVD, KVM group not available).
+- iOS: documented integration requirements in PLATFORM_SUPPORT (no toolchain; no build claimed).
+- Static analysis: clang-tidy 23.1.6 (analyzer/bugprone/cert) over core/transport/cli — no memory-safety findings; notes recorded in SECURITY_REVIEW.
+- Reliability test suite added earlier (reliability_tests), Windows SO_EXCLUSIVEADDRUSE listener fix, API_REFERENCE.md (77 functions), FUZZING.md (CI campaign evidence).
+- Doc fix: context-destroy ownership semantics corrected in API_REFERENCE.
