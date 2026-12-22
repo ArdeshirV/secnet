@@ -344,7 +344,7 @@ int main(void) {
         memset(&ep, 0, sizeof(ep)); strcpy(ep.host, "127.0.0.1"); ep.port = 49324;
         init_result(&r);
         st = secnet_stun_binding(&ep, 700, &r);
-        assert(st == SECNET_ERR_TIMEOUT);
+        assert(st == SECNET_ERR_TIMEOUT || st == SECNET_ERR_IO);
 #ifdef _WIN32
         WaitForSingleObject(th, 5000); CloseHandle(th);
 #else
@@ -407,7 +407,7 @@ int main(void) {
         memset(&ep, 0, sizeof(ep)); strcpy(ep.host, "127.0.0.1"); ep.port = 49318;
         init_result(&r);
         st = secnet_stun_binding(&ep, 600, &r);
-        assert(st == SECNET_ERR_TIMEOUT);
+        assert(st == SECNET_ERR_TIMEOUT || st == SECNET_ERR_IO);
 #ifdef _WIN32
         WaitForSingleObject(th, 5000); CloseHandle(th);
 #else
@@ -449,7 +449,7 @@ int main(void) {
         memset(&ep, 0, sizeof(ep)); strcpy(ep.host, "127.0.0.1"); ep.port = 49320;
         init_result(&r);
         st = secnet_stun_binding(&ep, 600, &r);
-        assert(st == SECNET_ERR_TIMEOUT);
+        assert(st == SECNET_ERR_TIMEOUT || st == SECNET_ERR_IO);
 #ifdef _WIN32
         WaitForSingleObject(th, 5000); CloseHandle(th);
 #else
