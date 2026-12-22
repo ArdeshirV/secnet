@@ -288,3 +288,9 @@
 - Added `examples/features` (TCP messaging, IPv4 discovery, blocking and async file transfer with pause/resume) verified against installed package.
 - ADR D-002 recorded: STUN/ICE/TURN remains deferred with explicit architectural rationale.
 - Verified locally: Linux main/ASan/TSan 25/25, TLS-off 10/10, pure-C 10/10. CI: linux, msan? no, all jobs; Windows native, macOS, aarch64, MinGW+Wine, fuzz, API check, Android NDK (fixed setup pending re-run).
+
+## 2026-12-22 — Native Windows/macOS test expansion
+- Portable single-process integration test `tests/integration/test_portable.c`: TCP messaging, TLS 1.3 session pair, async file transfer with pause/resume and verification; no fork/POSIX-only calls. Registered on all platforms (26/26 Linux main/ASan/TSan; 11/11 TLS-off/pure-C).
+- Five TLS unit tests (mtls, op_cancel, relay_tls, session_close, sigpipe) made portable via `tests/unit/test_compat.h` (Sleep on Windows) and moved out of UNIX-only CMake block into SECNET_WITH_TLS-gated block with MSVC warnings/sanitizer gating.
+- TLS test certificate generation replaced `sh` script dependency with `tests/certs/gen_certs.cmake` (CMake -P + openssl executable) so Windows CI can generate certs; `gen_certs.sh` retained.
+- Earlier: `tests/unit/test_win_publish` passes on native Windows MSVC CI; all 8-9 CI jobs (linux, macos, windows-native, mingw-cross, windows-wine, aarch64-cross, fuzz, android-ndk) green on c0c1307 except transient vcpkg download failure which now retries.
