@@ -73,6 +73,18 @@ cmake --build build-asan
 ctest --test-dir build-asan --output-on-failure
 ```
 
+## Build options
+| Option | Default | Meaning |
+|---|---|---|
+| `SECNET_WITH_TLS` | `ON` | TLS 1.3 via OpenSSL 3.x (requires OpenSSL 3 dev package) |
+| `SECNET_HASH_USE_OPENSSL` | `ON` (OFF when cross-compiling) | Use OpenSSL for SHA-256/HMAC when TLS is off; OFF uses the bundled pure-C implementation |
+| `SECNET_BUILD_TESTS` | `ON` | Build the CTest suite |
+| `SECNET_BUILD_SHARED` | `ON` | Build `libsecnet` shared library |
+| `SECNET_BUILD_CLI` | `ON` | Build the `secnet` CLI executable |
+| `SECNET_ENABLE_SANITIZERS` | `OFF` | ASan/UBSan for tests (non-MSVC) |
+| `SECNET_BUILD_FUZZ` | `OFF` | Clang libFuzzer harnesses (`tests/fuzz/`) |
+| `SECNET_BUILD_TOOLS` | `OFF` | Build `tools/netcheck.c` real-world validation tool |
+
 ## API principles
 - C ABI with opaque `secnet_context_t`.
 - `secnet_config_t` carries `struct_size` and `abi_version` for compatibility.
