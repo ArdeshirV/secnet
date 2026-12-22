@@ -24,8 +24,8 @@ It performs: TCP connect/accept → TLS 1.3 handshake via `secnet_session_establ
 | LAN discovery (two processes on same host, port 47899, broadcast) | PASS | alpha saw `PEER beta host=10.194.248.169 service_port=47781`; beta saw alpha 47780 |
 | Relay pairing/forwarding | PASS | `relay_tests` (opaque bytes) and `relay_tls_tests` (full TLS 1.3 handshake + framed data both directions through relay, client fingerprint captured) |
 | Interruption/recovery | PASS | `netcheck` server SIGKILLed mid file transfer: client exits cleanly (SECNET_ERR_IO, exit 1) instead of dying on SIGPIPE (fixed); abort/connect failures/reconnect covered by CTest 19/19 |
-| TLS-off build | PASS | CTest 10/10 |
-| ASan/UBSan, TSan | PASS | CTest 25/25 each (1.0.0) |
+| TLS-off build | PASS | CTest 11/11 |
+| ASan/UBSan, TSan | PASS | CTest 26/26 each (1.0.0) |
 
 ## NOT TESTED (documented, not claimed)
 - Two independent physical devices (no second device available).

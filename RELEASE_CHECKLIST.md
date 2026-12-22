@@ -7,7 +7,7 @@ Version: `1.0.0`. ABI version: `2` (unchanged from 0.3.2).
 - [x] Header compiles as C11 and C++17 with warnings-as-errors; external C and C++ consumers pass.
 - [x] Version string consistent: `SECNET_VERSION_STRING`, CMake `project(VERSION)`, package version file, pkg-config, docs, `secnet version`.
 - [x] Static + shared builds; TLS-on, TLS-off, and TLS-off pure-C hash builds.
-- [x] Linux x86_64: CTest 25/25 (main, ASan/UBSan, TSan); TLS-off 10/10; pure-C hash 10/10.
+- [x] Linux x86_64: CTest 26/26 (main, ASan/UBSan, TSan); TLS-off 11/11; pure-C hash 11/11.
 - [x] Install layout verified (headers, libs, CMake config/targets, pkg-config); external C consumer via `find_package`/`secnet::secnet`, direct shared and static link, pkg-config, and external C++ consumer.
 - [x] Async META/FIN failure handling, state invariants and resource ownership documented and tested (`file_async_failures_tests`).
 - [x] Windows publication security implemented with handle-based validation and atomic no-overwrite rename; `secnet_file_win_publish_tests.exe` passes under Wine (symlink reparse attributes hidden by Wine; native Windows runtime still required for full confirmation).

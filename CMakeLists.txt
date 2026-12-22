@@ -178,6 +178,36 @@ if(SECNET_BUILD_TESTS)
         add_test(NAME file_win_publish_tests COMMAND secnet_file_win_publish_tests)
     endif()
 
+    if(SECNET_WITH_TLS)
+        set(SECNET_TEST_CERT_DIR ${CMAKE_CURRENT_BINARY_DIR}/test-certs)
+        add_custom_command(
+            OUTPUT ${SECNET_TEST_CERT_DIR}/server.pem
+            COMMAND ${CMAKE_COMMAND} -E make_directory ${SECNET_TEST_CERT_DIR}
+            COMMAND sh ${CMAKE_CURRENT_SOURCE_DIR}/tests/certs/gen_certs.sh ${SECNET_TEST_CERT_DIR}
+            DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/tests/certs/gen_certs.sh
+            COMMENT "Generating test-only TLS certificates"
+        )
+        add_custom_target(secnet_test_certs DEPENDS ${SECNET_TEST_CERT_DIR}/server.pem)
+    endif()
+
+    add_executable(secnet_portable_tests tests/integration/test_portable.c)
+    target_link_libraries(secnet_portable_tests PRIVATE secnet)
+    if(MSVC)
+        target_compile_options(secnet_portable_tests PRIVATE /W4)
+    else()
+        target_compile_options(secnet_portable_tests PRIVATE -Wall -Wextra -Wpedantic -Werror)
+    endif()
+    if(SECNET_ENABLE_SANITIZERS AND NOT MSVC)
+        target_compile_options(secnet_portable_tests PRIVATE -fsanitize=address,undefined -fno-omit-frame-pointer)
+        target_link_options(secnet_portable_tests PRIVATE -fsanitize=address,undefined)
+    endif()
+    if(SECNET_WITH_TLS)
+        add_dependencies(secnet_portable_tests secnet_test_certs)
+        add_test(NAME portable_integration COMMAND secnet_portable_tests ${SECNET_TEST_CERT_DIR})
+    else()
+        add_test(NAME portable_integration COMMAND secnet_portable_tests)
+    endif()
+
     if(UNIX)
         add_executable(secnet_tcp_tests tests/integration/test_tcp.c)
         target_link_libraries(secnet_tcp_tests PRIVATE secnet)
@@ -199,15 +229,6 @@ if(SECNET_BUILD_TESTS)
 
         if(SECNET_WITH_TLS)
             find_program(OPENSSL_EXECUTABLE openssl REQUIRED)
-            set(SECNET_TEST_CERT_DIR ${CMAKE_CURRENT_BINARY_DIR}/test-certs)
-            add_custom_command(
-                OUTPUT ${SECNET_TEST_CERT_DIR}/server.pem
-                COMMAND ${CMAKE_COMMAND} -E make_directory ${SECNET_TEST_CERT_DIR}
-                COMMAND sh ${CMAKE_CURRENT_SOURCE_DIR}/tests/certs/gen_certs.sh ${SECNET_TEST_CERT_DIR}
-                DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/tests/certs/gen_certs.sh
-                COMMENT "Generating test-only TLS certificates"
-            )
-            add_custom_target(secnet_test_certs DEPENDS ${SECNET_TEST_CERT_DIR}/server.pem)
             add_executable(secnet_tls_tests tests/integration/test_tls.c)
             add_dependencies(secnet_tls_tests secnet_test_certs)
             target_link_libraries(secnet_tls_tests PRIVATE secnet)
