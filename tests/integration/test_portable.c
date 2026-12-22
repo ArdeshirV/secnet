@@ -122,6 +122,37 @@ int main(int argc, char **argv) {
     secnet_connection_close(client);
     secnet_connection_close(server);
 
+    /* 1b. IPv6 TCP connection pair and messaging (::1). */
+    {
+        secnet_listener_t *l6 = NULL;
+        secnet_endpoint_t ep6;
+        secnet_connection_t *c6 = NULL, *s6 = NULL;
+        uint16_t p6 = 0;
+        memset(&ep6, 0, sizeof(ep6));
+        strcpy(ep6.host, "::1");
+        for (uint32_t p = 51100; p < 65535; p++) {
+            l6 = NULL;
+            ep6.port = (uint16_t)p;
+            if (secnet_listen(ctx, &ep6, 8, &l6) == SECNET_OK) {
+                p6 = (uint16_t)p;
+                break;
+            }
+        }
+        if (l6 != NULL) {
+            assert(secnet_connect(ctx, &ep6, 2000, &c6) == SECNET_OK);
+            assert(secnet_listener_accept(l6, 2000, &s6) == SECNET_OK);
+            assert(secnet_connection_send_message(c6, "v6", 2, 2000) == SECNET_OK);
+            assert(secnet_connection_recv_message(s6, msg, sizeof(msg), 2000, &got) == SECNET_OK);
+            assert(got == 2 && memcmp(msg, "v6", 2) == 0);
+            secnet_connection_close(c6);
+            secnet_connection_close(s6);
+            secnet_listener_close(l6);
+        } else {
+            printf("note: IPv6 loopback listener unavailable; skipped\n");
+        }
+        (void)p6;
+    }
+
     if (cert_dir[0] != '\0') {
         /* 2. TLS 1.3 session pair in one context, then async file transfer. */
         secnet_peer_t *cpeer = NULL, *speer = NULL;
