@@ -47,7 +47,14 @@ static void fake_server(int port, int mode) {
     assert(((uint32_t)req[4] << 24 | (uint32_t)req[5] << 16 |
             (uint32_t)req[6] << 8 | req[7]) == 0x2112A442u);
     memset(resp, 0, sizeof(resp));
-    if (mode == 1) {
+    if (mode == 6) {
+        /* bad magic cookie: must be ignored by client */
+        put16(resp, 0x0101);
+        put16(resp + 2, 12);
+        put32(resp + 4, 0xDEADBEEFu);
+        memcpy(resp + 8, req + 8, 12);
+        sendto(fd, resp, 20, 0, (struct sockaddr *)&from, fl);
+    } else if (mode == 1) {
         put16(resp, 0x0111);
         put16(resp + 2, 0);
         put32(resp + 4, 0x2112A442u);
@@ -85,7 +92,51 @@ static void fake_server(int port, int mode) {
         put16(resp + off + 6, mapped_port);
         memcpy(resp + off + 8, ip, 4);
         off += 12;
-        if (mode == 2) {
+        if (mode == 4) {
+            /* XOR-MAPPED-ADDRESS IPv6: 2001:db8::1, port 40000 */
+            uint8_t v6[16] = {0x20,0x01,0x0d,0xb8,0,0,0,0,0,0,0,0,0,0,0,0x01};
+            uint8_t mask[16];
+            uint16_t xport = (uint16_t)(40000 ^ (uint16_t)(0x2112A442u >> 16));
+            size_t o = 20;
+            memset(resp, 0, sizeof(resp));
+            put16(resp, 0x0101);
+            put32(resp + 4, 0x2112A442u);
+            memcpy(resp + 8, req + 8, 12);
+            put16(resp + o, 0x0020);
+            put16(resp + o + 2, 20);
+            resp[o + 4] = 0;
+            resp[o + 5] = 2;
+            put16(resp + o + 6, xport);
+            put32(mask, 0x2112A442u);
+            memcpy(mask + 4, req + 8, 12);
+            for (int i = 0; i < 16; i++) resp[o + 8 + i] = v6[i] ^ mask[i];
+            o += 4 + 20;
+            put16(resp + 2, (uint16_t)(o - 20));
+            sendto(fd, resp, o, 0, (struct sockaddr *)&from, fl);
+        } else if (mode == 5) {
+            /* attribute length overruns message */
+            put16(resp + 2, 12);
+            put16(resp + 20, 0x0020);
+            put16(resp + 22, 40);
+            sendto(fd, resp, 32, 0, (struct sockaddr *)&from, fl);
+        } else if (mode == 7) {
+            /* duplicate conflicting MAPPED attrs: last valid one wins */
+            size_t o = 20;
+            memset(resp, 0, sizeof(resp));
+            put16(resp, 0x0101);
+            put32(resp + 4, 0x2112A442u);
+            memcpy(resp + 8, req + 8, 12);
+            put16(resp + o, 0x0001); put16(resp + o + 2, 8);
+            resp[o + 4] = 0; resp[o + 5] = 1; put16(resp + o + 6, 1111);
+            { uint8_t a[4] = {10,0,0,1}; memcpy(resp + o + 8, a, 4); }
+            o += 12;
+            put16(resp + o, 0x0001); put16(resp + o + 2, 8);
+            resp[o + 4] = 0; resp[o + 5] = 1; put16(resp + o + 6, 2222);
+            { uint8_t b[4] = {10,0,0,2}; memcpy(resp + o + 8, b, 4); }
+            o += 12;
+            put16(resp + 2, (uint16_t)(o - 20));
+            sendto(fd, resp, o, 0, (struct sockaddr *)&from, fl);
+        } else if (mode == 2) {
             put16(resp + 2, 40); /* declares more than sent */
             sendto(fd, resp, 24, 0, (struct sockaddr *)&from, fl);
         } else {
@@ -181,6 +232,63 @@ int main(void) {
         init_result(&r);
         st = secnet_stun_binding(&ep, 300, &r);
         assert(st == SECNET_ERR_TIMEOUT || st == SECNET_ERR_IO);
+    }
+    /* IPv6 XOR-MAPPED decode (family 2) */
+    {
+        pid_t pid;
+        int port = 49316;
+        ep.port = (uint16_t)port;
+        init_result(&r);
+        pid = fork();
+        assert(pid >= 0);
+        if (pid == 0) fake_server(port, 4);
+        st = secnet_stun_binding(&ep, 1500, &r);
+        assert(st == SECNET_OK);
+        assert(r.xor_mapped_present);
+        assert(strcmp(r.xor_mapped_addr, "2001:db8::1") == 0);
+        assert(r.xor_mapped_port == 40000);
+        waitpid(pid, &status, 0);
+    }
+    /* Attribute length overruns message -> IO (fail closed) */
+    {
+        pid_t pid;
+        int port = 49317;
+        ep.port = (uint16_t)port;
+        init_result(&r);
+        pid = fork();
+        assert(pid >= 0);
+        if (pid == 0) fake_server(port, 5);
+        st = secnet_stun_binding(&ep, 1500, &r);
+        assert(st == SECNET_ERR_IO);
+        waitpid(pid, &status, 0);
+    }
+    /* Bad magic cookie ignored -> timeout */
+    {
+        pid_t pid;
+        int port = 49318;
+        ep.port = (uint16_t)port;
+        init_result(&r);
+        pid = fork();
+        assert(pid >= 0);
+        if (pid == 0) fake_server(port, 6);
+        st = secnet_stun_binding(&ep, 600, &r);
+        assert(st == SECNET_ERR_TIMEOUT);
+        waitpid(pid, &status, 0);
+    }
+    /* Duplicate conflicting attrs: deterministic (last valid wins), no crash */
+    {
+        pid_t pid;
+        int port = 49319;
+        ep.port = (uint16_t)port;
+        init_result(&r);
+        pid = fork();
+        assert(pid >= 0);
+        if (pid == 0) fake_server(port, 7);
+        st = secnet_stun_binding(&ep, 1500, &r);
+        assert(st == SECNET_OK);
+        assert(r.mapped_present && strcmp(r.mapped_addr, "10.0.0.2") == 0);
+        assert(r.mapped_port == 2222);
+        waitpid(pid, &status, 0);
     }
     printf("STUN binding tests OK\n");
     return 0;

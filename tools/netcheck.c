@@ -361,7 +361,10 @@ static int run_client(int argc, char **argv) {
     snprintf(ep.host, sizeof(ep.host), "%s", sni != NULL ? sni : host);
     ep.port = port;
     {
+        /* TCP destination is always --host; --sni only sets the TLS
+         * verification name carried in the peer endpoint. */
         secnet_endpoint_t cep = ep;
+        snprintf(cep.host, sizeof(cep.host), "%s", host);
         if (secnet_connect(ctx, &cep, 15000, &conn) != SECNET_OK) {
             fprintf(stderr, "connect failed\n");
             return 1;

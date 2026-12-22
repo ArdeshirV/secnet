@@ -36,6 +36,12 @@ It performs: TCP connect/accept → TLS 1.3 handshake via `secnet_session_establ
 | TLS-off build | PASS | CTest 13/13 |
 | ASan/UBSan, TSan | PASS | CTest 28/28 each (1.1.0) |
 
+## Cross-container network validation
+See `docs/CROSS_NETWORK_VALIDATION.md`: two Docker containers on independent
+network namespaces passed IPv4/IPv6 TCP+TLS async transfers (SHA-256 matched),
+pause/resume, and IPv4 LAN discovery. This is simulated multi-host evidence,
+not physical-device validation.
+
 ## NOT TESTED (documented, not claimed)
 - Two independent physical devices (no second device available).
 - Wi-Fi client isolation / VLAN / OS firewall blocking of broadcast or connections.
