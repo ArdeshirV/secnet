@@ -125,7 +125,7 @@ jobs:
           grep -oE "secnet_[a-z0-9_]+\(" include/secnet/secnet.h | tr -d '(' | sort -u > api_decl.txt
           nm -D --defined-only build/libsecnet.so.0.* | awk '{print $3}' | sort -u > api_exp.txt
           comm -23 api_decl.txt api_exp.txt
-          test "$(wc -l < api_decl.txt)" -eq 77
+          test "$(wc -l < api_decl.txt)" -eq 78
 
   fuzz:
     runs-on: ubuntu-latest
