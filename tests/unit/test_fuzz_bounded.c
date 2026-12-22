@@ -9,6 +9,9 @@
 /* Internal helpers exported from the static library. */
 int secnet_file_filename_safe(const char *name, size_t len);
 int secnet_file_hex64_to_bytes(const char *hex, uint8_t out[32]);
+int secnet_stun_parse_response(const uint8_t *msg, size_t n,
+                               const uint8_t expected_txid[12],
+                               secnet_stun_result_t *out);
 
 static uint32_t rng_state = 0x12345678u;
 
@@ -95,6 +98,42 @@ int main(void) {
         valid[64] = '\0';
         assert(secnet_file_hex64_to_bytes(valid, raw) == 0);
         assert(secnet_file_hex64_to_bytes("zz", raw) != 0);
+    }
+
+    /* STUN response parser sweep: structured pseudo-random messages plus
+     * biased valid headers with wild attribute lengths. */
+    for (int iter = 0; iter < 20000; iter++) {
+        uint8_t msg[256];
+        secnet_stun_result_t out;
+        size_t len = (size_t)(rnd() % sizeof(msg));
+        uint8_t txid[12];
+        for (size_t i = 0; i < len; i++) {
+            msg[i] = (uint8_t)(rnd() & 0xffu);
+        }
+        for (int i = 0; i < 12; i++) txid[i] = (uint8_t)(rnd() & 0xffu);
+        if (len >= 20 && (iter & 1)) {
+            uint16_t atype = (rnd() & 3u) == 0 ? 0x0020u :
+                             (rnd() & 1u) ? 0x0001u : 0x802Cu;
+            msg[0] = 0x01;
+            msg[1] = (rnd() & 3u) == 0 ? 0x11 : 0x01;
+            msg[2] = 0;
+            msg[3] = (uint8_t)(4 + (rnd() % 32u));
+            msg[4] = 0x21; msg[5] = 0x12; msg[6] = 0xA4; msg[7] = 0x42;
+            memcpy(msg + 8, txid, 12);
+            msg[20] = (uint8_t)(atype >> 8);
+            msg[21] = (uint8_t)atype;
+            msg[22] = (uint8_t)((rnd() & 0x3fu));
+            msg[23] = (uint8_t)(rnd() & 0x7fu);
+            if (len >= 24) {
+                msg[24] = 0;
+                msg[25] = (uint8_t)(rnd() & 3u);
+            }
+        }
+        memset(&out, 0, sizeof(out));
+        out.struct_size = sizeof(out);
+        out.abi_version = SECNET_ABI_VERSION;
+        (void)secnet_stun_parse_response(msg, len,
+                                         (iter & 2) ? txid : NULL, &out);
     }
 
     /* Status-string lookup sweep. */

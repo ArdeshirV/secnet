@@ -366,6 +366,14 @@ secnet_status_t secnet_transfer_recv(secnet_transfer_t *transfer,
         *out_received = 0;
         return SECNET_ERR_INVALID_STATE;
     }
+    if (len == 0 ||
+        transfer->transferred > transfer->total_size ||
+        len > transfer->total_size - transfer->transferred) {
+        transfer->state = SECNET_XFER_FAILED;
+        notify_progress(transfer);
+        *out_received = 0;
+        return len == 0 ? SECNET_ERR_INVALID_STATE : SECNET_ERR_LIMIT;
+    }
 
     st = send_ack(conn, seq, timeout_ms);
     if (st != SECNET_OK) {

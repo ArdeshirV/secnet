@@ -3,9 +3,10 @@
 ## Targets
 | Target | Type | Scope |
 |---|---|---|
-| `fuzz_bounded_tests` (`tests/unit/test_fuzz_bounded.c`) | CTest, all platforms, every run | 20,000 frame decode/re-encode inputs, 20,000 random filename validations + exhaustive 256-byte-value windows, 5,000 SHA-256 hex decoders, status-string lookups. |
+| `fuzz_bounded_tests` (`tests/unit/test_fuzz_bounded.c`) | CTest, all platforms, every run | 20,000 frame decode/re-encode inputs, 20,000 random filename validations + exhaustive 256-byte-value windows, 5,000 SHA-256 hex decoders, 20,000 STUN response parser inputs, status-string lookups. |
 | `secnet_fuzz_frame` (`tests/fuzz/fuzz_frame.c`) | Clang libFuzzer, `-DSECNET_BUILD_FUZZ=ON` | `secnet_frame_decode` on arbitrary bytes (<= 1024), re-encode of accepted headers with small buffers, status string. |
 | `secnet_fuzz_file_parse` (`tests/fuzz/fuzz_file_parse.c`) | Clang libFuzzer, `-DSECNET_BUILD_FUZZ=ON` | `secnet_file_filename_safe` on arbitrary bytes and `secnet_file_hex64_to_bytes` on 64-byte inputs. |
+| `secnet_fuzz_stun` (`tests/fuzz/fuzz_stun.c`) | Clang libFuzzer, `-DSECNET_BUILD_FUZZ=ON` | `secnet_stun_parse_response` on arbitrary bytes (<= 2048) with fixed and NULL transaction IDs; covers header/attribute/padding bounds and address decoding. |
 
 Network/protocol state machines (META/RESUME/DATA/FIN/ERR, discovery, relay) are
 covered by deterministic scenario tests (`file_async_failures_tests`,

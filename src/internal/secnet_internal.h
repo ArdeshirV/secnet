@@ -116,6 +116,12 @@ void secnet_transfer_unregister(secnet_transfer_t *transfer);
 #define SECNET_RELAY_MAGIC 0x5343524Cu
 
 void secnet_file_register(secnet_context_t *ctx, secnet_file_transfer_t *ft);
+
+/* Internal STUN response parser: returns 1 accepted, 0 ignore (foreign/
+ * unrelated), -1 protocol/IO error, -2 STUN error response (AUTH). */
+int secnet_stun_parse_response(const uint8_t *msg, size_t n,
+                               const uint8_t expected_txid[12],
+                               secnet_stun_result_t *out);
 void secnet_file_unregister(secnet_file_transfer_t *ft);
 void secnet_discovery_destroy(secnet_discovery_t *d);
 void secnet_relay_destroy_internal(secnet_relay_t *r);

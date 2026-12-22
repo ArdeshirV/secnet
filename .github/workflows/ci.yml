@@ -140,6 +140,7 @@ jobs:
           cmake --build build-fuzz -j
           ./build-fuzz/secnet_fuzz_frame -max_total_time=60 -seed=1
           ./build-fuzz/secnet_fuzz_file_parse -max_total_time=60 -seed=1
+          ./build-fuzz/secnet_fuzz_stun -max_total_time=60 -seed=1
 
   macos:
     runs-on: macos-latest

@@ -127,6 +127,76 @@ static int stun_decode_addr(const uint8_t *val, size_t len, int is_xor,
     return 0;
 }
 
+int secnet_stun_parse_response(const uint8_t *msg, size_t n,
+                               const uint8_t expected_txid[12],
+                               secnet_stun_result_t *out) {
+    uint32_t length;
+    size_t off;
+
+    if (msg == NULL || out == NULL || n < STUN_HEADER_SIZE) {
+        return 0;
+    }
+    if (stun_rd32(msg + 4) != STUN_MAGIC_COOKIE ||
+        (expected_txid != NULL &&
+         memcmp(msg + 8, expected_txid, 12) != 0)) {
+        return 0; /* not our response */
+    }
+    if (stun_rd16(msg) == STUN_BINDING_ERROR) {
+        return -2;
+    }
+    if (stun_rd16(msg) != STUN_BINDING_SUCCESS) {
+        return 0; /* unrelated message type */
+    }
+    length = stun_rd16(msg + 2);
+    if (length % 4 != 0 || (size_t)length + STUN_HEADER_SIZE > n) {
+        return -1;
+    }
+    if (expected_txid != NULL) {
+        memcpy(out->transaction_id, expected_txid, 12);
+    } else {
+        memcpy(out->transaction_id, msg + 8, 12);
+    }
+    memset(out->mapped_addr, 0, sizeof(out->mapped_addr));
+    memset(out->xor_mapped_addr, 0, sizeof(out->xor_mapped_addr));
+    memset(out->other_addr, 0, sizeof(out->other_addr));
+    out->mapped_present = 0;
+    out->xor_mapped_present = 0;
+    out->other_present = 0;
+    out->mapped_port = 0;
+    out->xor_mapped_port = 0;
+    out->other_port = 0;
+    off = STUN_HEADER_SIZE;
+    while (off + 4 <= STUN_HEADER_SIZE + (size_t)length) {
+        uint16_t atype = stun_rd16(msg + off);
+        uint16_t alen = stun_rd16(msg + off + 2);
+        size_t padded = (size_t)((alen + 3u) & ~3u);
+        const uint8_t *val = msg + off + 4;
+        if (off + 4 + (size_t)alen > STUN_HEADER_SIZE + (size_t)length ||
+            off + 4 + padded > STUN_HEADER_SIZE + (size_t)length) {
+            return -1;
+        }
+        if (atype == STUN_ATTR_MAPPED_ADDRESS &&
+            stun_decode_addr(val, alen, 0, msg + 8, out->mapped_addr,
+                             sizeof(out->mapped_addr), &out->mapped_port) == 0) {
+            out->mapped_present = 1;
+        } else if (atype == STUN_ATTR_XOR_MAPPED_ADDRESS &&
+                   stun_decode_addr(val, alen, 1, msg + 8, out->xor_mapped_addr,
+                                    sizeof(out->xor_mapped_addr),
+                                    &out->xor_mapped_port) == 0) {
+            out->xor_mapped_present = 1;
+        } else if (atype == STUN_ATTR_OTHER_ADDRESS &&
+                   stun_decode_addr(val, alen, 0, msg + 8, out->other_addr,
+                                    sizeof(out->other_addr), &out->other_port) == 0) {
+            out->other_present = 1;
+        }
+        off += 4 + padded;
+    }
+    if (!out->mapped_present && !out->xor_mapped_present) {
+        return -1;
+    }
+    return 1;
+}
+
 secnet_status_t secnet_stun_binding(const secnet_endpoint_t *server,
                                     uint32_t timeout_ms,
                                     secnet_stun_result_t *out_result) {
@@ -140,8 +210,6 @@ secnet_status_t secnet_stun_binding(const secnet_endpoint_t *server,
     secnet_status_t st;
     char from_ip[64];
     uint16_t from_port = 0;
-    uint32_t length;
-    size_t off;
 
     if (server == NULL || out_result == NULL ||
         server->host[0] == '\0' || server->port == 0 ||
@@ -223,62 +291,24 @@ secnet_status_t secnet_stun_binding(const secnet_endpoint_t *server,
             secnet_sock_close(sock);
             return st;
         }
-        /* Validate response header and transaction id. */
-        if (n < STUN_HEADER_SIZE) {
-            continue;
-        }
-        if (stun_rd32(resp + 4) != STUN_MAGIC_COOKIE ||
-            memcmp(resp + 8, out_result->transaction_id, 12) != 0) {
-            continue; /* not our response (cookie/transaction mismatch) */
-        }
-        if (stun_rd16(resp) == STUN_BINDING_ERROR) {
-            secnet_sock_close(sock);
-            return SECNET_ERR_AUTH;
-        }
-        if (stun_rd16(resp) != STUN_BINDING_SUCCESS) {
-            continue; /* unrelated message type */
-        }
-        length = stun_rd16(resp + 2);
-        if (length % 4 != 0 || (size_t)length + STUN_HEADER_SIZE > n) {
-            secnet_sock_close(sock);
-            return SECNET_ERR_IO;
-        }
-        off = STUN_HEADER_SIZE;
-        while (off + 4 <= STUN_HEADER_SIZE + (size_t)length) {
-            uint16_t atype = stun_rd16(resp + off);
-            uint16_t alen = stun_rd16(resp + off + 2);
-            size_t padded = (size_t)((alen + 3u) & ~3u);
-            const uint8_t *val = resp + off + 4;
-            if (off + 4 + (size_t)alen > STUN_HEADER_SIZE + (size_t)length ||
-                off + 4 + padded > STUN_HEADER_SIZE + (size_t)length) {
+        {
+            int pr = secnet_stun_parse_response(resp, n,
+                                                out_result->transaction_id,
+                                                out_result);
+            if (pr == 0) {
+                continue; /* foreign/unrelated response */
+            }
+            if (pr == -2) {
+                secnet_sock_close(sock);
+                return SECNET_ERR_AUTH;
+            }
+            if (pr < 0) {
                 secnet_sock_close(sock);
                 return SECNET_ERR_IO;
             }
-            if (atype == STUN_ATTR_MAPPED_ADDRESS &&
-                stun_decode_addr(val, alen, 0, out_result->transaction_id,
-                                 out_result->mapped_addr,
-                                 sizeof(out_result->mapped_addr),
-                                 &out_result->mapped_port) == 0) {
-                out_result->mapped_present = 1;
-            } else if (atype == STUN_ATTR_XOR_MAPPED_ADDRESS &&
-                       stun_decode_addr(val, alen, 1, out_result->transaction_id,
-                                        out_result->xor_mapped_addr,
-                                        sizeof(out_result->xor_mapped_addr),
-                                        &out_result->xor_mapped_port) == 0) {
-                out_result->xor_mapped_present = 1;
-            } else if (atype == STUN_ATTR_OTHER_ADDRESS &&
-                       stun_decode_addr(val, alen, 0, out_result->transaction_id,
-                                        out_result->other_addr,
-                                        sizeof(out_result->other_addr),
-                                        &out_result->other_port) == 0) {
-                out_result->other_present = 1;
-            }
-            off += 4 + padded;
+            secnet_sock_close(sock);
+            return SECNET_OK;
         }
-        secnet_sock_close(sock);
-        if (!out_result->mapped_present && !out_result->xor_mapped_present) {
-            return SECNET_ERR_IO;
-        }
-        return SECNET_OK;
     }
 }
+
