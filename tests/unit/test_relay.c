@@ -1,26 +1,22 @@
+#if !defined(_WIN32)
 #define _POSIX_C_SOURCE 200809L
+#endif
 #include "secnet/secnet.h"
+#include "test_compat.h"
 
 #include <assert.h>
 #include <stdio.h>
 #include <string.h>
+#ifndef _WIN32
 #include <time.h>
 #include <sys/socket.h>
 #include <arpa/inet.h>
 #include <unistd.h>
+#endif
 
-static uint64_t now_ms(void) {
-    struct timespec ts;
-    clock_gettime(CLOCK_MONOTONIC, &ts);
-    return (uint64_t)ts.tv_sec * 1000ULL + (uint64_t)(ts.tv_nsec / 1000000L);
-}
+static uint64_t now_ms(void) { return secnet_test_now_ms(); }
 
-static void sleep_ms(unsigned ms) {
-    struct timespec ts;
-    ts.tv_sec = (time_t)(ms / 1000u);
-    ts.tv_nsec = (long)(ms % 1000u) * 1000000L;
-    nanosleep(&ts, NULL);
-}
+static void sleep_ms(unsigned ms) { secnet_test_sleep_ms(ms); }
 
 static secnet_listener_t *unused_listener_placeholder(void) { return NULL; }
 
@@ -437,34 +433,34 @@ int main(void) {
             memset(&a, 0, sizeof(a));
             a.sin_family = AF_INET;
             a.sin_port = htons(hport);
-            assert(inet_pton(AF_INET, "127.0.0.1", &a.sin_addr) == 1);
+            assert(secnet_test_pton_v4("127.0.0.1", &a.sin_addr));
             assert(fd >= 0);
-            assert(connect(fd, (struct sockaddr *)&a, sizeof(a)) == 0);
+            assert(secnet_test_connect_raw(fd, (struct sockaddr *)&a, (int)sizeof(a)) == 0);
             memset(buf, 0, sizeof(buf));
             if (k == 0) {
                 memcpy(buf, "XXXX", 4); buf[4] = 4; memcpy(buf + 5, "room", 4);
-                assert(send(fd, buf, 9, 0) == 9);
+                assert(send(fd, (const char *)buf, 9, 0) == 9);
             } else if (k == 1) {
                 memcpy(buf, "SNRA", 4); buf[4] = 0; /* zero room */
-                assert(send(fd, buf, 5, 0) == 5);
+                assert(send(fd, (const char *)buf, 5, 0) == 5);
             } else if (k == 2) {
                 memcpy(buf, "SNRA", 4); buf[4] = 200; /* over-long room */
-                assert(send(fd, buf, 5, 0) == 5);
+                assert(send(fd, (const char *)buf, 5, 0) == 5);
             } else if (k == 3) {
                 memcpy(buf, "SNRA", 4); buf[4] = 4; memcpy(buf + 5, "room", 4);
-                assert(send(fd, buf, 9, 0) == 9); /* truncated tag */
+                assert(send(fd, (const char *)buf, 9, 0) == 9); /* truncated tag */
             } else if (k == 4) {
                 memcpy(buf, "SNRA", 4); buf[4] = 4; memcpy(buf + 5, "room", 4);
                 memset(buf + 9, 0xAA, 32); /* wrong tag */
-                assert(send(fd, buf, 41, 0) == 41);
+                assert(send(fd, (const char *)buf, 41, 0) == 41);
             } else {
                 memset(buf, 0xff, 20); /* garbage */
-                assert(send(fd, buf, 20, 0) == 20);
+                assert(send(fd, (const char *)buf, 20, 0) == 20);
             }
             for (int j = 0; j < 10; j++) {
                 secnet_relay_poll(hrelay, 2);
             }
-            close(fd);
+            secnet_test_close_socket(fd);
         }
         /* Deterministic pseudo-random malformed handshakes (bounded fuzz-style). */
         {
@@ -481,9 +477,9 @@ int main(void) {
                 memset(&a, 0, sizeof(a));
                 a.sin_family = AF_INET;
                 a.sin_port = htons(hport);
-                assert(inet_pton(AF_INET, "127.0.0.1", &a.sin_addr) == 1);
+                assert(secnet_test_pton_v4("127.0.0.1", &a.sin_addr));
                 assert(fd >= 0);
-                assert(connect(fd, (struct sockaddr *)&a, sizeof(a)) == 0);
+                assert(secnet_test_connect_raw(fd, (struct sockaddr *)&a, (int)sizeof(a)) == 0);
                 for (size_t j = 0; j < len; j++) {
                     state ^= state << 13;
                     state ^= state >> 17;
@@ -495,12 +491,12 @@ int main(void) {
                     if (len >= 1) memcpy(buf, "SNRA", len < 4 ? len : 4);
                 }
                 if (len > 0) {
-                    (void)send(fd, buf, len, 0);
+                    (void)send(fd, (const char *)buf, len, 0);
                 }
                 for (int j = 0; j < 3; j++) {
                     secnet_relay_poll(hrelay, 1);
                 }
-                close(fd);
+                secnet_test_close_socket(fd);
             }
         }
         /* Relay still works for a valid authenticated pair afterwards. */

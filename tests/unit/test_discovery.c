@@ -1,20 +1,22 @@
+#if !defined(_WIN32)
 #define _POSIX_C_SOURCE 200809L
+#endif
 #include "secnet/secnet.h"
+#include "test_compat.h"
 
 #include <assert.h>
 #include <stdio.h>
 #include <string.h>
+#ifndef _WIN32
 #include <time.h>
 #include <sys/socket.h>
 #include <arpa/inet.h>
 #include <unistd.h>
+#elif defined(__MINGW32__)
+#include <ws2tcpip.h>
+#endif
 
-static void sleep_ms(unsigned ms) {
-    struct timespec ts;
-    ts.tv_sec = (time_t)(ms / 1000u);
-    ts.tv_nsec = (long)(ms % 1000u) * 1000000L;
-    nanosleep(&ts, NULL);
-}
+static void sleep_ms(unsigned ms) { secnet_test_sleep_ms(ms); }
 
 typedef struct found {
     int calls;
@@ -135,7 +137,7 @@ int main(void) {
         memset(&to, 0, sizeof(to));
         to.sin_family = AF_INET;
         to.sin_port = htons(ttl_port);
-        assert(inet_pton(AF_INET, "127.0.0.1", &to.sin_addr) == 1);
+        assert(secnet_test_pton_v4("127.0.0.1", &to.sin_addr));
 
         memcpy(pkt, "SNPD", 4);
         pkt[4] = 1;
@@ -144,7 +146,7 @@ int main(void) {
         pkt[7] = (uint8_t)(5011 & 0xff);
         pkt[8] = 10;
         memcpy(pkt + 9, "ttl-sender", 10);
-        assert(sendto(fd, pkt, 19, 0, (struct sockaddr *)&to, sizeof(to)) == 19);
+        assert(sendto(fd, (const char *)pkt, 19, 0, (struct sockaddr *)&to, sizeof(to)) == 19);
         for (int i = 0; i < 50 && fr.calls == 0; i++) {
             assert(secnet_discovery_poll(dr, 20) == SECNET_OK);
         }
@@ -159,7 +161,7 @@ int main(void) {
         assert(secnet_discovery_get_peers(dr, peers, 4, &count) == SECNET_OK);
         assert(count == 0);
 
-        close(fd);
+        secnet_test_close_socket(fd);
         secnet_discovery_stop(dr);
     }
 
@@ -188,15 +190,15 @@ int main(void) {
         memset(&to, 0, sizeof(to));
         to.sin_family = AF_INET;
         to.sin_port = htons(dport);
-        assert(inet_pton(AF_INET, "127.0.0.1", &to.sin_addr) == 1);
+        assert(secnet_test_pton_v4("127.0.0.1", &to.sin_addr));
 
         /* 1: garbage */
         memcpy(pkt, "GARBAGE", 7);
-        assert(sendto(fd, pkt, 7, 0, (struct sockaddr *)&to, sizeof(to)) == 7);
+        assert(sendto(fd, (const char *)pkt, 7, 0, (struct sockaddr *)&to, sizeof(to)) == 7);
         assert(secnet_discovery_poll(dr, 200) == SECNET_OK);
         /* 2: truncated SNPD header */
         memcpy(pkt, "SNPD", 4);
-        assert(sendto(fd, pkt, 4, 0, (struct sockaddr *)&to, sizeof(to)) == 4);
+        assert(sendto(fd, (const char *)pkt, 4, 0, (struct sockaddr *)&to, sizeof(to)) == 4);
         assert(secnet_discovery_poll(dr, 200) == SECNET_OK);
         /* 3: wrong version */
         memcpy(pkt, "SNPD", 4);
@@ -206,7 +208,7 @@ int main(void) {
         pkt[7] = 80;
         pkt[8] = 3;
         memcpy(pkt + 9, "abc", 3);
-        assert(sendto(fd, pkt, 12, 0, (struct sockaddr *)&to, sizeof(to)) == 12);
+        assert(sendto(fd, (const char *)pkt, 12, 0, (struct sockaddr *)&to, sizeof(to)) == 12);
         assert(secnet_discovery_poll(dr, 200) == SECNET_OK);
         /* 4: name_len 0 */
         memcpy(pkt, "SNPD", 4);
@@ -215,7 +217,7 @@ int main(void) {
         pkt[6] = 0;
         pkt[7] = 80;
         pkt[8] = 0;
-        assert(sendto(fd, pkt, 9, 0, (struct sockaddr *)&to, sizeof(to)) == 9);
+        assert(sendto(fd, (const char *)pkt, 9, 0, (struct sockaddr *)&to, sizeof(to)) == 9);
         assert(secnet_discovery_poll(dr, 200) == SECNET_OK);
         /* 5: name_len longer than actual payload */
         memcpy(pkt, "SNPD", 4);
@@ -225,7 +227,7 @@ int main(void) {
         pkt[7] = 80;
         pkt[8] = 10;
         memcpy(pkt + 9, "ab", 2);
-        assert(sendto(fd, pkt, 11, 0, (struct sockaddr *)&to, sizeof(to)) == 11);
+        assert(sendto(fd, (const char *)pkt, 11, 0, (struct sockaddr *)&to, sizeof(to)) == 11);
         assert(secnet_discovery_poll(dr, 200) == SECNET_OK);
         /* 6: embedded NUL in peer_id */
         memcpy(pkt, "SNPD", 4);
@@ -235,7 +237,7 @@ int main(void) {
         pkt[7] = 80;
         pkt[8] = 3;
         memcpy(pkt + 9, "a\0b", 3);
-        assert(sendto(fd, pkt, 12, 0, (struct sockaddr *)&to, sizeof(to)) == 12);
+        assert(sendto(fd, (const char *)pkt, 12, 0, (struct sockaddr *)&to, sizeof(to)) == 12);
         assert(secnet_discovery_poll(dr, 200) == SECNET_OK);
         /* 7: self id ignored */
         memcpy(pkt, "SNPD", 4);
@@ -245,7 +247,7 @@ int main(void) {
         pkt[7] = 80;
         pkt[8] = 2;
         memcpy(pkt + 9, "rx", 2);
-        assert(sendto(fd, pkt, 11, 0, (struct sockaddr *)&to, sizeof(to)) == 11);
+        assert(sendto(fd, (const char *)pkt, 11, 0, (struct sockaddr *)&to, sizeof(to)) == 11);
         assert(secnet_discovery_poll(dr, 200) == SECNET_OK);
         assert(secnet_discovery_get_peers(dr, peers, 4, &count) == SECNET_OK);
         assert(count == 0);
@@ -258,7 +260,7 @@ int main(void) {
         pkt[7] = 0xa7;
         pkt[8] = 5;
         memcpy(pkt + 9, "ember", 5);
-        assert(sendto(fd, pkt, 14, 0, (struct sockaddr *)&to, sizeof(to)) == 14);
+        assert(sendto(fd, (const char *)pkt, 14, 0, (struct sockaddr *)&to, sizeof(to)) == 14);
         for (int k = 0; k < 10 && count == 0; k++) {
             assert(secnet_discovery_poll(dr, 100) == SECNET_OK);
             assert(secnet_discovery_get_peers(dr, peers, 4, &count) == SECNET_OK);
@@ -284,7 +286,7 @@ int main(void) {
                     pkt[4] = 9; /* invalid version */
                 }
                 if (len > 0) {
-                    assert(sendto(fd, pkt, len, 0, (struct sockaddr *)&to, sizeof(to)) == (ssize_t)len);
+                    assert(sendto(fd, (const char *)pkt, len, 0, (struct sockaddr *)&to, sizeof(to)) == (ssize_t)len);
                 }
                 assert(secnet_discovery_poll(dr, 2) == SECNET_OK);
                 assert(secnet_discovery_get_peers(dr, peers, 4, &count) == SECNET_OK);
@@ -294,7 +296,7 @@ int main(void) {
                 }
             }
         }
-        close(fd);
+        secnet_test_close_socket(fd);
         secnet_discovery_stop(dr);
     }
 
@@ -325,7 +327,11 @@ int main(void) {
         memset(&to6, 0, sizeof(to6));
         to6.sin6_family = AF_INET6;
         to6.sin6_port = htons(dport6);
+#ifdef _WIN32
+        assert(InetPtonA(AF_INET6, "::1", &to6.sin6_addr) == 1);
+#else
         assert(inet_pton(AF_INET6, "::1", &to6.sin6_addr) == 1);
+#endif
         memcpy(pkt6, "SNPD", 4);
         pkt6[4] = 1;
         pkt6[5] = 1;
@@ -333,7 +339,7 @@ int main(void) {
         pkt6[7] = 0xac;
         pkt6[8] = 4;
         memcpy(pkt6 + 9, "v6tx", 4);
-        assert(sendto(fd6, pkt6, 13, 0, (struct sockaddr *)&to6, sizeof(to6)) == 13);
+        assert(sendto(fd6, (const char *)pkt6, 13, 0, (struct sockaddr *)&to6, sizeof(to6)) == 13);
         for (int k = 0; k < 50 && count6 == 0; k++) {
             assert(secnet_discovery_poll(dr6, 20) == SECNET_OK);
             assert(secnet_discovery_get_peers(dr6, peers6, 4, &count6) == SECNET_OK);
@@ -342,7 +348,7 @@ int main(void) {
         assert(strcmp(peers6[0].peer_id, "v6tx") == 0);
         assert(strchr(peers6[0].endpoint.host, ':') != NULL);
         assert(peers6[0].endpoint.port == 5036);
-        close(fd6);
+        secnet_test_close_socket(fd6);
         secnet_discovery_stop(dr6);
     }
 
@@ -374,7 +380,11 @@ int main(void) {
         memset(&to6, 0, sizeof(to6));
         to6.sin6_family = AF_INET6;
         to6.sin6_port = htons(dport6);
+#ifdef _WIN32
+        assert(InetPtonA(AF_INET6, "::1", &to6.sin6_addr) == 1);
+#else
         assert(inet_pton(AF_INET6, "::1", &to6.sin6_addr) == 1);
+#endif
 
         /* Bounded pseudo-random IPv6 payload sweep (bad/absent magic or version). */
         for (int iter = 0; iter < 100; iter++) {
@@ -390,7 +400,7 @@ int main(void) {
                 pkt6[4] = 7; /* invalid version */
             }
             if (len > 0) {
-                (void)sendto(fd6, pkt6, len, 0, (struct sockaddr *)&to6, sizeof(to6));
+                (void)sendto(fd6, (const char *)pkt6, len, 0, (struct sockaddr *)&to6, sizeof(to6));
             }
             assert(secnet_discovery_poll(dr6, 2) == SECNET_OK);
             assert(secnet_discovery_get_peers(dr6, peers6, 8, &count6) == SECNET_OK);
@@ -409,7 +419,7 @@ int main(void) {
             memcpy(pkt6 + 9, n == 0 ? "v6a!" : "v6b!", 4);
             plen = 13;
             for (int rep = 0; rep < 2; rep++) {
-                assert(sendto(fd6, pkt6, plen, 0, (struct sockaddr *)&to6, sizeof(to6)) == (ssize_t)plen);
+                assert(sendto(fd6, (const char *)pkt6, plen, 0, (struct sockaddr *)&to6, sizeof(to6)) == (ssize_t)plen);
                 for (int k = 0; k < 50; k++) {
                     assert(secnet_discovery_poll(dr6, 20) == SECNET_OK);
                     assert(secnet_discovery_get_peers(dr6, peers6, 8, &count6) == SECNET_OK);
@@ -423,7 +433,7 @@ int main(void) {
         assert(strchr(peers6[0].endpoint.host, ':') != NULL);
         assert(strchr(peers6[1].endpoint.host, ':') != NULL);
         assert(peers6[0].endpoint.port == 5048 && peers6[1].endpoint.port == 5049);
-        close(fd6);
+        secnet_test_close_socket(fd6);
         secnet_discovery_stop(dr6);
 
         /* Repeated discovery start/stop cycles on the same port still work. */
@@ -446,17 +456,17 @@ int main(void) {
                 memset(&to, 0, sizeof(to));
                 to.sin_family = AF_INET;
                 to.sin_port = htons(48580);
-                assert(inet_pton(AF_INET, "127.0.0.1", &to.sin_addr) == 1);
+                assert(secnet_test_pton_v4("127.0.0.1", &to.sin_addr));
                 memcpy(pkt, "SNPD", 4);
                 pkt[4] = 1; pkt[5] = 1;
                 pkt[6] = (uint8_t)(sport >> 8);
                 pkt[7] = (uint8_t)(sport & 0xff);
                 pkt[8] = 4; memcpy(pkt + 9, "peer", 4);
-                assert(sendto(fd, pkt, 13, 0, (struct sockaddr *)&to, sizeof(to)) == 13);
+                assert(sendto(fd, (const char *)pkt, 13, 0, (struct sockaddr *)&to, sizeof(to)) == 13);
                 assert(secnet_discovery_poll(dc, 100) == SECNET_OK);
                 assert(fc.calls == 1);
                 assert(fc.last.endpoint.port == sport);
-                close(fd);
+                secnet_test_close_socket(fd);
             }
             secnet_discovery_stop(dc);
         }
