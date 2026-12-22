@@ -1,33 +1,30 @@
-# State
-- Version: 1.0.0 RELEASED (annotated tag v1.0.0 pushed; GitHub release published 2026-12-21); ABI 2. Post-v1.0.0 work in progress on main (unreleased).
-- Repository: ArdeshirV/secnet, branch main, origin/main synchronized (records commit follows the tag).
-- v1.0.0 mission Stages 0-8 complete:
-  - Stage 1 async META/FIN state machine + tests/docs.
-  - Stage 2 Windows handle-based publication security + Wine test.
-  - Stage 3 large-file/offset robustness + tests.
-  - Stage 4 IPv6/IPv4 discovery regression tests.
-  - Stage 5 API/ABI 77 symbols verified, external C/C++ consumers, CI.
-  - Stage 6 bounded fuzz test + libFuzzer harnesses + CI fuzz job.
-  - Stage 7 docs/version 1.0.0/RC.
-  - Stage 8 fresh-clone build + tests 25/25, annotated tag v1.0.0, GitHub release published and verified.
-- Verified: Linux x86_64 main/ASan/UBSan/TSan 25/25; TLS-off 10/10; TLS-off pure-C hash 10/10; install + external C and C++ consumers; MinGW TLS-off cross-build + Wine publication test PASS; aarch64 TLS-off cross-build BUILT.
-- Classification: v1.0.0 RELEASED — PRODUCTION VALIDATION INCOMPLETE.
-- Post-v1.0.0 (current, unreleased on main):
-  - CI fixed (SHA-256 git object format env); all jobs green.
-  - Native macOS + Windows-native CI jobs added; macOS portability fixes (OpenSSL include propagation, O_NOFOLLOW/macros, loopback interface detection, CLI interfaces, tests enabled on macOS).
-  - Native Windows job builds with MSVC+vcpkg OpenSSL (TLS on) and passes portable tests after fixing test step; full Windows runtime suite still to extend.
-  - Relay test partial-send accounting fixed; blocking META length parity with async.
-  - Native macOS CI green (25/25 + TLS-off/pure-C); native Windows CI green (MSVC+vcpkg TLS-on, portable tests); Android NDK arm64-v8a cross-build job added; ADR D-002 (STUN/ICE/TURN deferred) recorded; TLS server_name OOB-read fix; blocking sender cancel fix; features example added.
-  - Android NDK arm64-v8a cross-build CI green; Windows retry for transient vcpkg failures.
-  - Tests: portable_integration (TCP/TLS/async file pause/resume) added for all platforms; 5 TLS unit tests made portable and enabled on Windows/macOS; CMake-based cert generation replaces sh dependency on Windows.
-  - Still to do: confirm Windows-native run with expanded tests; iOS build/evaluation attempt; two-device LAN evidence/procedure; fuzz campaign record; docs sync for new platforms; release decision v1.0.1 if changes justified.
-- Blockers: native Windows/macOS/Android/iOS runtime hosts (macOS/Windows now have hosted CI); two physical devices.
-- Deferred: STUN/ICE/TURN, independent audit, long-running fuzzing.
+# State — libsecnet
 
-# State (updated)
-- Version: 1.0.1 released; ABI 2; 77 public functions.
-- Baseline release v1.0.0 immutable. Patch release v1.0.1 contains post-v1.0.0 portability/security/test/CI fixes.
-- CI: 9 jobs green (linux, macos, windows-native, mingw-cross, windows-wine, aarch64-cross, fuzz, android-ndk, plus API check in jobs).
-- Verified local: main/ASan/UBSan/TSan 26/26; TLS-off 11/11; pure-C 11/11; install + C/C++ consumers + features example.
-- Blockers: two physical devices; iOS toolchain/device; Android emulator/device runtime; independent audit; long-running fuzzing.
-- Deferred: STUN/ICE/TURN (D-002).
+- Repository: `ArdeshirV/secnet`, branch `main`.
+- Version: `1.0.1` (patch release; ABI version 2; 77 `SECNET_API` functions).
+- Previous releases: `v1.0.0` (release commit 4636918, tag immutable), `v0.3.2` baseline commit e167b04.
+- Classification: **IMPLEMENTATION COMPLETE — PRODUCTION VALIDATION INCOMPLETE** (two-device LAN, iOS, Android runtime, independent audit outstanding).
+
+## v1.0.1 contents
+- CI: SHA-256 object-format checkout fix (`GIT_DEFAULT_HASH=sha256`); native macOS and Windows (MSVC+vcpkg) jobs; Android NDK arm64-v8a cross-build job; vcpkg retry; portable test suite expansion.
+- macOS portability: OpenSSL include propagation, Darwin macros, `getifaddrs` loopback detection (`lo0`), CLI `interfaces`, CTest enabled on macOS, `SO_REUSEPORT` same-port limitation documented.
+- Windows: handle-based publication security (from 1.0.0) validated in native CI (`file_win_publish_tests`); CMake-based test cert generation; portable_integration (TCP/TLS/async file pause/resume) + 5 TLS unit tests enabled; listener port scans widened to ephemeral range.
+- Security/defects: TLS `server_name` out-of-bounds read fixed; blocking sender honors cancel from final chunk callback; blocking receiver META `name_len+10 == payload_len`; relay test partial-send accounting; `SO_REUSEPORT` for discovery on BSD/macOS.
+- Examples: `examples/features` (TCP messaging, IPv4 discovery, blocking/async file transfer); existing C/C++ consumers.
+- Decision: ADR D-002 — STUN/ICE/TURN remains deferred.
+
+## Verification (local, 1.0.1)
+- Linux x86_64 main: 26/26 CTest.
+- Linux x86_64 ASan/UBSan: 26/26.
+- Linux x86_64 TSan: 26/26.
+- Linux x86_64 TLS-off: 11/11; TLS-off pure-C hash (`SECNET_HASH_USE_OPENSSL=OFF`): 11/11.
+- Install + external C consumer (TLS), C++ consumer, features example: PASS.
+- Symbols: 77 declared == 77 exported; `secnet version` = 1.0.1 (abi 2).
+
+## Verification (CI, hosted runners)
+- linux, macos (native 26/26 + pure-C 11/11), windows-native (9/9 portable suite), mingw-cross, windows-wine, aarch64-cross, fuzz, android-ndk: PASS at f821193.
+
+## Remaining
+- BLOCKED: two independent physical devices LAN validation; iOS build/simulator/device; Android emulator/physical runtime; independent security audit.
+- DEFERRED: STUN/ICE/TURN (D-002), long-running fuzzing.
+- KNOWN LIMITATION: BSD/macOS same-host dual-instance discovery not guaranteed (SO_REUSEPORT load balancing); Windows/macOS coverage limited to portable CTest subset.

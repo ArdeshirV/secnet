@@ -36,3 +36,9 @@
   - BLOCKED: native Windows/macOS/Android/iOS runtime; two physical devices.
   - DEFERRED: STUN/ICE/TURN, independent security audit, long-running fuzzing.
 - Commands for external validation are documented in docs/PLATFORM_SUPPORT.md and docs/REAL_WORLD_VALIDATION.md.
+
+## v1.0.1 status
+- Tag v1.0.1 release on 1.0.1 commit; ABI 2 unchanged, 77 functions unchanged.
+- CI: all 9 jobs green (linux, macos native, windows-native MSVC/vcpkg, mingw-cross, windows-wine, aarch64-cross, fuzz, android-ndk).
+- Local: main/ASan/TSan 26/26; TLS-off/pure-C 11/11; install + C/C++ consumers + features example.
+- Next external-only work: two-device LAN procedure; iOS Xcode/CMake build; Android emulator/device runtime; independent audit; long-running libFuzzer (manual: `cmake -DSECNET_BUILD_FUZZ=ON -DCMAKE_C_COMPILER=clang`, `-max_total_time=3600`).
