@@ -351,3 +351,9 @@
 - Docs: ICE_TURN_ROADMAP.md, SECURITY_REVIEW_PACKAGE.md; README EN/FA links.
 - Local: main/ASan/TSan 30/30, TLS-off/pure-C 14/14; 78 declared == 78 exported.
 - Released v1.1.1 (patch; ABI 2).
+
+## 2026-12-22 — Portable STUN tests, cross-container IPv6 discovery, v1.1.2
+- test_stun.c rewritten to threads (POSIX pthreads / Win32 CreateThread) so STUN tests run on Windows/macOS CI; added IPv6 ::1 transport case; Windows ICMP port-unreachable accepted for ignored-response timeout cases.
+- test_poll non-blocking elapsed bound relaxed to 3 s for macOS CI.
+- scripts/validate_cross_containers.sh extended and re-run: IPv4 TLS async 1 MiB pause (SHA-256 match), IPv6 TLS async 64 KiB (SHA-256 match), IPv4 + IPv6 ff02::1 discovery (link-local %eth0 peers observed), clean teardown.
+- Local: main/ASan/TSan 30/30, TLS-off/pure-C 14/14; CI 8 jobs green at 0ba7db7; released v1.1.2 (patch, ABI 2, 78 functions).
