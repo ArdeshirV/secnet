@@ -1,19 +1,19 @@
+#if !defined(_WIN32)
 #define _POSIX_C_SOURCE 200809L
+#endif
 #include "secnet/secnet.h"
+#include "test_compat.h"
 
 #include <assert.h>
 #include <stdio.h>
 #include <string.h>
+#ifndef _WIN32
 #include <time.h>
 #include <sys/socket.h>
 #include <arpa/inet.h>
-#include <unistd.h>
+#endif
 
-static uint64_t now_ms(void) {
-    struct timespec ts;
-    clock_gettime(CLOCK_MONOTONIC, &ts);
-    return (uint64_t)ts.tv_sec * 1000ULL + (uint64_t)(ts.tv_nsec / 1000000L);
-}
+static uint64_t now_ms(void) { return secnet_test_now_ms(); }
 
 int main(void) {
     secnet_config_t cfg;
@@ -68,7 +68,7 @@ int main(void) {
         memset(&to, 0, sizeof(to));
         to.sin_family = AF_INET;
         to.sin_port = htons(dport);
-        assert(inet_pton(AF_INET, "127.0.0.1", &to.sin_addr) == 1);
+        assert(secnet_test_pton_v4("127.0.0.1", &to.sin_addr));
         memcpy(pkt, "SNPD", 4);
         pkt[4] = 1;
         pkt[5] = 1;
@@ -76,7 +76,7 @@ int main(void) {
         pkt[7] = 0xa8;
         pkt[8] = 3;
         memcpy(pkt + 9, "pne", 3);
-        assert(sendto(fd, pkt, 12, 0, (struct sockaddr *)&to, sizeof(to)) == 12);
+        assert(sendto(fd, (const char *)pkt, 12, 0, (struct sockaddr *)&to, sizeof(to)) == 12);
         /* Give loopback time to deliver, then one non-blocking poll must ingest. */
         for (int i = 0; i < 50; i++) {
             assert(secnet_discovery_poll(disc, 0) == SECNET_OK);
@@ -84,13 +84,12 @@ int main(void) {
             if (count > 0) {
                 break;
             }
-            struct timespec ts = {0, 2000000L};
-            nanosleep(&ts, NULL);
+            secnet_test_sleep_ms(1);
         }
         assert(count == 1);
         assert(strcmp(peers[0].peer_id, "pne") == 0);
         assert(peers[0].endpoint.port == 5032);
-        close(fd);
+        secnet_test_close_socket(fd);
     }
     /* Positive timeout with no data returns after roughly the timeout. */
     {

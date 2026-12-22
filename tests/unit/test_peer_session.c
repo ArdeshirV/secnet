@@ -4,10 +4,15 @@
 #include <assert.h>
 #include <stdio.h>
 #include <string.h>
+#include "test_compat.h"
+#ifdef _WIN32
+#include <signal.h>
+#else
 #include <sys/wait.h>
 #include <time.h>
 #include <unistd.h>
 #include <signal.h>
+#endif
 
 static void dummy_cb(void *ud, secnet_status_t st, size_t n) {
     (void)ud; (void)st; (void)n;
@@ -48,7 +53,9 @@ int main(void) {
     signal(SIGSEGV, sig_handler);
     signal(SIGABRT, sig_handler);
     signal(SIGFPE, sig_handler);
+#ifndef _WIN32
     signal(SIGBUS, sig_handler);
+#endif
     signal(SIGILL, sig_handler);
 
     secnet_config_t cfg;

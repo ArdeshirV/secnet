@@ -1,13 +1,18 @@
+#if !defined(_WIN32)
 #define _POSIX_C_SOURCE 200809L
+#endif
 #include "secnet/secnet.h"
+#include "../unit/test_compat.h"
 
 #include <assert.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#ifndef _WIN32
 #include <sys/wait.h>
 #include <time.h>
 #include <unistd.h>
+#endif
 
 static const char *g_cert_dir = "tests/certs/";
 static char g_cert_path_buf[512];
@@ -24,12 +29,7 @@ typedef struct cb_ctx {
     int did_close;
 } cb_ctx_t;
 
-static void sleep_ms(unsigned ms) {
-    struct timespec ts;
-    ts.tv_sec = (time_t)(ms / 1000u);
-    ts.tv_nsec = (long)(ms % 1000u) * 1000000L;
-    nanosleep(&ts, NULL);
-}
+static void sleep_ms(unsigned ms) { secnet_test_sleep_ms(ms); }
 
 static void on_io(void *ud, secnet_status_t st, size_t n) {
     cb_ctx_t *c = (cb_ctx_t *)ud;
