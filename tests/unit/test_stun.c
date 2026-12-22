@@ -156,6 +156,51 @@ static void fake_server(int port, int mode) {
     _exit(0);
 }
 
+static void fake_server6(int port) {
+    int fd = socket(AF_INET6, SOCK_DGRAM, 0);
+    struct sockaddr_in6 addr, from;
+    socklen_t fl = sizeof(from);
+    uint8_t req[64], resp[128];
+    ssize_t n;
+    assert(fd >= 0);
+    {
+        int one = 1;
+        setsockopt(fd, SOL_SOCKET, SO_REUSEADDR, &one, sizeof(one));
+        setsockopt(fd, IPPROTO_IPV6, IPV6_V6ONLY, &one, sizeof(one));
+    }
+    memset(&addr, 0, sizeof(addr));
+    addr.sin6_family = AF_INET6;
+    addr.sin6_port = htons((uint16_t)port);
+    assert(inet_pton(AF_INET6, "::1", &addr.sin6_addr) == 1);
+    assert(bind(fd, (struct sockaddr *)&addr, sizeof(addr)) == 0);
+    n = recvfrom(fd, req, sizeof(req), 0, (struct sockaddr *)&from, &fl);
+    assert(n >= 20);
+    {
+        uint8_t ip[4] = {198, 51, 100, 9};
+        uint8_t xip[4];
+        uint8_t cookie[4];
+        uint16_t xport = (uint16_t)(54321 ^ (uint16_t)(0x2112A442u >> 16));
+        size_t o = 20;
+        memset(resp, 0, sizeof(resp));
+        put16(resp, 0x0101);
+        put32(resp + 4, 0x2112A442u);
+        memcpy(resp + 8, req + 8, 12);
+        put16(resp + o, 0x0020);
+        put16(resp + o + 2, 8);
+        resp[o + 4] = 0;
+        resp[o + 5] = 1;
+        put16(resp + o + 6, xport);
+        put32(cookie, 0x2112A442u);
+        for (int i = 0; i < 4; i++) xip[i] = ip[i] ^ cookie[i];
+        memcpy(resp + o + 8, xip, 4);
+        o += 12;
+        put16(resp + 2, (uint16_t)(o - 20));
+        sendto(fd, resp, o, 0, (struct sockaddr *)&from, fl);
+    }
+    close(fd);
+    _exit(0);
+}
+
 int main(void) {
     secnet_endpoint_t ep;
     secnet_stun_result_t r;
@@ -311,9 +356,71 @@ int main(void) {
         assert(st == SECNET_ERR_TIMEOUT);
         waitpid(pid, &status, 0);
     }
+    /* IPv6 transport to an IPv4-mapped response (dual-stack STUN server) */
+    {
+        pid_t pid;
+        int port = 49321;
+        snprintf(ep.host, sizeof(ep.host), "::1");
+        ep.port = (uint16_t)port;
+        init_result(&r);
+        pid = fork();
+        assert(pid >= 0);
+        if (pid == 0) fake_server6(port);
+        st = secnet_stun_binding(&ep, 2000, &r);
+        assert(st == SECNET_OK);
+        assert(r.xor_mapped_present);
+        assert(strcmp(r.xor_mapped_addr, "198.51.100.9") == 0);
+        assert(r.xor_mapped_port == 54321);
+        waitpid(pid, &status, 0);
+    }
     printf("STUN binding tests OK\n");
     return 0;
 }
 #else
+static void fake_server6(int port) {
+    int fd = socket(AF_INET6, SOCK_DGRAM, 0);
+    struct sockaddr_in6 addr, from;
+    socklen_t fl = sizeof(from);
+    uint8_t req[64], resp[128];
+    ssize_t n;
+    assert(fd >= 0);
+    {
+        int one = 1;
+        setsockopt(fd, SOL_SOCKET, SO_REUSEADDR, &one, sizeof(one));
+        setsockopt(fd, IPPROTO_IPV6, IPV6_V6ONLY, &one, sizeof(one));
+    }
+    memset(&addr, 0, sizeof(addr));
+    addr.sin6_family = AF_INET6;
+    addr.sin6_port = htons((uint16_t)port);
+    assert(inet_pton(AF_INET6, "::1", &addr.sin6_addr) == 1);
+    assert(bind(fd, (struct sockaddr *)&addr, sizeof(addr)) == 0);
+    n = recvfrom(fd, req, sizeof(req), 0, (struct sockaddr *)&from, &fl);
+    assert(n >= 20);
+    {
+        uint8_t ip[4] = {198, 51, 100, 9};
+        uint8_t xip[4];
+        uint8_t cookie[4];
+        uint16_t xport = (uint16_t)(54321 ^ (uint16_t)(0x2112A442u >> 16));
+        size_t o = 20;
+        memset(resp, 0, sizeof(resp));
+        put16(resp, 0x0101);
+        put32(resp + 4, 0x2112A442u);
+        memcpy(resp + 8, req + 8, 12);
+        put16(resp + o, 0x0020);
+        put16(resp + o + 2, 8);
+        resp[o + 4] = 0;
+        resp[o + 5] = 1;
+        put16(resp + o + 6, xport);
+        put32(cookie, 0x2112A442u);
+        for (int i = 0; i < 4; i++) xip[i] = ip[i] ^ cookie[i];
+        memcpy(resp + o + 8, xip, 4);
+        o += 12;
+        put16(resp + 2, (uint16_t)(o - 20));
+        sendto(fd, resp, o, 0, (struct sockaddr *)&from, fl);
+    }
+    close(fd);
+    _exit(0);
+}
+
 int main(void) { return 0; }
 #endif

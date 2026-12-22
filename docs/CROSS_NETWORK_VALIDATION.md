@@ -33,3 +33,10 @@ but is **not** physical-device or heterogeneous-OS validation.
 - Real Wi-Fi/WAN, firewall, client isolation and heterogeneous OS
   (Windows/macOS) LAN links remain to be validated on physical hardware.
 - Physical two-device validation is still recorded as NOT PERFORMED.
+
+## Reproduction
+`scripts/validate_cross_containers.sh [ubuntu:24.04]` builds `secnet_netcheck`
+inside the image, creates two containers on a dedicated bridge network with
+distinct IPs and network namespaces, runs the IPv4 TLS async pause transfer and
+IPv4 discovery exchange, and tears everything down. The script documents the
+simulated-evidence boundary in its output.
