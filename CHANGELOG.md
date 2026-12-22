@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.4 — 2026-12-22
+- Security: STUN Binding client now validates the UDP response source IP address and port against the queried server (RFC 5389 section 7.3.1); responses from other sources are ignored, preventing off-path spoofed responses with a known transaction ID. IPv6 `%zone` suffixes are stripped before address comparison.
+- Test: spoofed-source-port STUN regression case added (response sent from a different UDP socket must be ignored); portable thread-based STUN test verified on Windows/Wine and Linux.
+- No API/ABI changes (78 `SECNET_API` functions, ABI 2). 31 tests main/ASan/UBSan/TSan; 14 TLS-off/pure-C.
+
 ## 1.1.3 — 2026-12-22
 - Correctness: generic transfer receiver now rejects zero-length DATA chunks (`SECNET_ERR_INVALID_STATE`) and chunks exceeding the declared `total_size` (`SECNET_ERR_LIMIT`), preventing state corruption/false completion with malformed peer input.
 - Test: portable `tests/unit/test_transfer_bounds.c` (oversized chunk, zero-length chunk, exact-total success, over-total second chunk) on Linux/Windows/macOS CI.

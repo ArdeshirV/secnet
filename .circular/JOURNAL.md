@@ -363,3 +363,8 @@
 - STUN response parser extracted to internal `secnet_stun_parse_response`; added `tests/fuzz/fuzz_stun.c` libFuzzer target, 20k deterministic STUN parser sweep in `fuzz_bounded_tests`, CI fuzz job runs STUN target; docs/FUZZING updated.
 - CI: all jobs green at 4bbebe2 (macos rerun after runner cancellation); ABI snapshot 78 OK.
 - Released v1.1.3 (patch; ABI 2, 78 functions, 31 tests).
+
+## 2026-12-22 — STUN response source validation, v1.1.4
+- Fixed/reviewed: STUN binding now validates source IP/port against queried server (RFC 5389 7.3.1), IPv6 zone stripped for comparison; spoofed-source regression test added. Doc updates in STUN_ICE_TURN, API_REFERENCE, SECURITY_REVIEW_PACKAGE.
+- Verified local main/ASan/TSan 31/31, TLS-off/pure-C 14/14, ABI snapshot 78; Wine STUN/reliability/publication tests OK.
+- Released v1.1.4 (patch).
