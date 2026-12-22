@@ -16,11 +16,13 @@ Independent C11 networking library (current release: **1.1.0**, ABI version 2).
 - File transfer (`src/core/file.c`): framed META/RESUME/DATA/FIN/ERR protocol, caller-provided destination directory, safe filename validation (no separators/control/`.`/`..`), no silent overwrite, `.part` temp file with atomic no-overwrite publication (POSIX `openat(O_NOFOLLOW)`/`linkat`; Windows handle-based reparse/containment checks + `SetFileInformationByHandle` rename), optional resume from existing `.part`, 64-bit overflow-safe size/offset handling, max-size and chunk limits.
 - Async file transfer failure semantics: META-stage and FIN-stage interrupt/malformed/lost-ACK handling, bounded one-step polls, pause/resume preserving state, cancel in all non-terminal states, no unverified publication (see `docs/API_SPECIFICATION.md` and `docs/PROTOCOL.md`).
 - Async file transfer API: `secnet_file_start_async`, `secnet_file_poll_async`, `secnet_file_pause_async`, `secnet_file_resume_async`, `secnet_file_async_state_of` (non-blocking, reuse same protocol/integrity/resume/publication).
+- STUN Binding client (`secnet_stun_binding`, RFC 5389) for public endpoint discovery; ICE/TURN deferred (`docs/STUN_ICE_TURN.md`, `docs/ICE_TURN_ROADMAP.md`).
+- Cross-network validation between independent Docker network namespaces (`docs/CROSS_NETWORK_VALIDATION.md`); simulated, not a substitute for two physical devices.
 - LAN discovery (`src/core/discovery.c`): IPv4 UDP broadcast + dual-stack IPv6 (loopback `::1`, link-local `ff02::1` multicast) SNPD announcements, peer registry with dedupe/TTL/max peers, start/poll/announce/get_peers/stop. Discovery is not authentication.
 - Relay readiness (`src/core/relay.c`): opaque room-pairing relay that forwards encrypted bytes only; TLS remains end-to-end. STUN/ICE/TURN deferred (see `.circular/DECISIONS.md` D-001).
 
 ## Documentation
-- `docs/API_REFERENCE.md` (all 78 public functions), `docs/FUZZING.md` (fuzz targets and campaigns), `docs/PERFORMANCE.md` (baseline measurements), `docs/PROTOCOL.md` (wire formats), `docs/API_SPECIFICATION.md`, `docs/CLI_REFERENCE.md`, `docs/TROUBLESHOOTING.md`, `docs/PLATFORM_SUPPORT.md`, `docs/THREADING.md`, `docs/SECURITY_REVIEW.md`
+- `docs/API_REFERENCE.md` (all 78 public functions), `docs/STUN_ICE_TURN.md`, `docs/ICE_TURN_ROADMAP.md`, `docs/CROSS_NETWORK_VALIDATION.md`, `docs/SECURITY_REVIEW_PACKAGE.md`, `docs/FUZZING.md` (fuzz targets and campaigns), `docs/PERFORMANCE.md` (baseline measurements), `docs/PROTOCOL.md` (wire formats), `docs/API_SPECIFICATION.md`, `docs/CLI_REFERENCE.md`, `docs/TROUBLESHOOTING.md`, `docs/PLATFORM_SUPPORT.md`, `docs/THREADING.md`, `docs/SECURITY_REVIEW.md`
 
 ## v1.1.0 compatibility notes
 - ABI version remains 2. All 77 functions from 1.0.x are unchanged; `secnet_stun_binding()` is added (78 `SECNET_API` functions total). No source or binary migration is required for existing 1.0.x consumers.
