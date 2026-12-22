@@ -34,7 +34,7 @@ int main(void) {
     memset(&ep, 0, sizeof(ep));
     strcpy(ep.host, "127.0.0.1");
     listener = NULL;
-    for (port = 49600; port < 49700; port++) {
+    for (port = 49152; port < 65535; port++) {
         ep.port = (uint16_t)port;
         if (secnet_listen(ctx, &ep, 8, &listener) == SECNET_OK) {
             break;

@@ -192,7 +192,7 @@ int main(int argc, char **argv) {
     assert(secnet_start(ctx) == SECNET_OK);
     memset(&ep, 0, sizeof(ep));
     strcpy(ep.host, "127.0.0.1");
-    for (port = 49360; port < 49460; port++) {
+    for (port = 49152; port < 65535; port++) {
         ep.port = (uint16_t)port;
         if (secnet_listen(ctx, &ep, 8, &listener) == SECNET_OK) {
             break;

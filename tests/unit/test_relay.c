@@ -51,7 +51,7 @@ int main(void) {
     rc.bind_host = "127.0.0.1";
     rc.max_pairs = 2;
     relay = NULL;
-    for (uint32_t p = 48600; p < 48700 && relay == NULL; p++) {
+    for (uint32_t p = 49152; p < 65535 && relay == NULL; p++) {
         rc.port = (uint16_t)p;
         if (secnet_relay_start(ctx, &rc, &relay) == SECNET_OK) {
             port = (uint16_t)p;
@@ -146,7 +146,7 @@ int main(void) {
         rc.bind_host = "127.0.0.1";
         rc.max_pairs = 2;
         rc.auth_secret = "s3cr3t-room-key";
-        for (uint32_t p = 48700; p < 48800 && arelay == NULL; p++) {
+        for (uint32_t p = 49152; p < 65535 && arelay == NULL; p++) {
             rc.port = (uint16_t)p;
             if (secnet_relay_start(ctx, &rc, &arelay) == SECNET_OK) {
                 aport = (uint16_t)p;
@@ -209,7 +209,7 @@ int main(void) {
         secnet_relay_config_init(&mrc);
         mrc.bind_host = "127.0.0.1";
         mrc.max_pairs = 4;
-        for (uint32_t p = 48800; p < 48900 && mrelay == NULL; p++) {
+        for (uint32_t p = 49152; p < 65535 && mrelay == NULL; p++) {
             mrc.port = (uint16_t)p;
             if (secnet_relay_start(ctx, &mrc, &mrelay) == SECNET_OK) {
                 mport = (uint16_t)p;
@@ -295,7 +295,7 @@ int main(void) {
         secnet_relay_config_init(&crc);
         crc.bind_host = "127.0.0.1";
         crc.max_pairs = 1;
-        for (uint32_t p = 48900; p < 49000 && crelay == NULL; p++) {
+        for (uint32_t p = 49152; p < 65535 && crelay == NULL; p++) {
             crc.port = (uint16_t)p;
             if (secnet_relay_start(ctx, &crc, &crelay) == SECNET_OK) {
                 cport = (uint16_t)p;
@@ -360,7 +360,7 @@ int main(void) {
         secnet_relay_config_init(&brc);
         brc.bind_host = "127.0.0.1";
         brc.max_pairs = 1;
-        for (uint32_t p = 48950; p < 49000 && brelay == NULL; p++) {
+        for (uint32_t p = 49152; p < 65535 && brelay == NULL; p++) {
             brc.port = (uint16_t)p;
             if (secnet_relay_start(ctx, &brc, &brelay) == SECNET_OK) {
                 bport = (uint16_t)p;
@@ -422,7 +422,7 @@ int main(void) {
         hrc.bind_host = "127.0.0.1";
         hrc.max_pairs = 4;
         hrc.auth_secret = "relay-secret";
-        for (uint32_t p = 49010; p < 49100 && hrelay == NULL; p++) {
+        for (uint32_t p = 49152; p < 65535 && hrelay == NULL; p++) {
             hrc.port = (uint16_t)p;
             if (secnet_relay_start(ctx, &hrc, &hrelay) == SECNET_OK) {
                 hport = (uint16_t)p;

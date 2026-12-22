@@ -44,7 +44,7 @@ int main(int argc, char **argv) {
     rc.bind_host = "127.0.0.1";
     rc.max_pairs = 2;
     relay = NULL;
-    for (uint32_t p = 48620; p < 48720 && relay == NULL; p++) {
+    for (uint32_t p = 49152; p < 65535 && relay == NULL; p++) {
         rc.port = (uint16_t)p;
         if (secnet_relay_start(ctx, &rc, &relay) == SECNET_OK) {
             port = (uint16_t)p;
