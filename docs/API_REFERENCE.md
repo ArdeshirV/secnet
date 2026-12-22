@@ -61,7 +61,7 @@ C++17 compatible. Error returns are `secnet_status_t` values unless noted.
 | `secnet_connection_recv_frame(conn, payload, cap, timeout_ms, &hdr, &plen)` | Receives one framed message | `plen` overflow/limit errors leave connection failed (fail-closed). |
 | `secnet_connection_send_async(conn, data, len, timeout_ms, cb, ud, &op)` | Queues asynchronous send | Bounded by `max_queued_bytes` (backpressure); `op` cancelable. |
 | `secnet_connection_send_message(conn, data, len, timeout_ms)` | Framed message with flag `0x10` | Size limit same as frame payload. |
-| `secnet_connection_recv_message(conn, buf, cap, timeout_ms, &len)` | Receives next framed message | Reads one frame payload; flag is not checked for compatibility. |
+| `secnet_connection_recv_message(conn, buf, cap, timeout_ms, &len)` | Receives next framed message | Reads one frame; returns `SECNET_ERR_INVALID_STATE` (and `*out_len = 0`) if the frame flag is not `0x10`. `send_message` rejects zero-length messages. |
 | `secnet_operation_cancel(op)` | Cancels pending async operation | Callback invoked once with `CANCELLED`. |
 
 ## TLS 1.3
