@@ -207,10 +207,12 @@ int main(int argc, char **argv) {
             secnet_status_t st;
             st = secnet_file_poll_async(tx, 2);
             if (st != SECNET_OK) {
+                fprintf(stderr, "DIAG tx st=%d ts=%d rs=%d i=%d\n", (int)st, (int)secnet_file_async_state_of(tx), (int)secnet_file_async_state_of(rx), i);
                 break;
             }
             st = secnet_file_poll_async(rx, 2);
             if (st != SECNET_OK) {
+                fprintf(stderr, "DIAG rx st=%d ts=%d rs=%d i=%d\n", (int)st, (int)secnet_file_async_state_of(tx), (int)secnet_file_async_state_of(rx), i);
                 break;
             }
             ts = secnet_file_async_state_of(tx);
@@ -222,6 +224,15 @@ int main(int argc, char **argv) {
                 assert(secnet_file_resume_async(tx) == SECNET_OK);
                 paused = 1;
             }
+        }
+        if (ts != SECNET_FILE_ASYNC_COMPLETED || rs != SECNET_FILE_ASYNC_COMPLETED) {
+            secnet_file_info_t itx, irx;
+            secnet_file_get_info(tx, &itx);
+            secnet_file_get_info(rx, &irx);
+            fprintf(stderr, "DIAG final ts=%d rs=%d txdone=%d txoff=%llu rxdone=%d rxoff=%llu traded=%llu rread=%llu\n",
+                    (int)ts, (int)rs, itx.completed, (unsigned long long)itx.transferred,
+                    irx.completed, (unsigned long long)irx.transferred,
+                    (unsigned long long)itx.total_size, (unsigned long long)irx.total_size);
         }
         assert(ts == SECNET_FILE_ASYNC_COMPLETED);
         assert(rs == SECNET_FILE_ASYNC_COMPLETED);
