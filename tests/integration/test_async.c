@@ -47,7 +47,7 @@ static secnet_listener_t *open_listener(secnet_context_t *ctx, uint16_t *port_ou
     secnet_endpoint_t ep;
     memset(&ep, 0, sizeof(ep));
     strcpy(ep.host, "127.0.0.1");
-    for (uint32_t p = 42100; p < 42200; p++) {
+    for (uint32_t p = 49152; p < 65535; p++) {
         secnet_listener_t *l = NULL;
         ep.port = (uint16_t)p;
         if (secnet_listen(ctx, &ep, 8, &l) == SECNET_OK) {

@@ -38,7 +38,7 @@ static secnet_listener_t *open_listener(secnet_context_t *ctx, uint16_t *port_ou
     secnet_endpoint_t ep;
     memset(&ep, 0, sizeof(ep));
     strcpy(ep.host, "127.0.0.1");
-    for (uint32_t p = 51100; p < 51200; p++) {
+    for (uint32_t p = 49152; p < 65535; p++) {
         secnet_listener_t *l = NULL;
         ep.port = (uint16_t)p;
         if (secnet_listen(ctx, &ep, 8, &l) == SECNET_OK) {
@@ -221,6 +221,9 @@ int main(int argc, char **argv) {
                 assert(secnet_file_resume_async(tx) == SECNET_OK);
                 paused = 1;
             }
+        }
+        if (ts != SECNET_FILE_ASYNC_COMPLETED || rs != SECNET_FILE_ASYNC_COMPLETED) {
+            fprintf(stderr, "DIAG portable async ts=%d rs=%d\n", (int)ts, (int)rs);
         }
         assert(ts == SECNET_FILE_ASYNC_COMPLETED);
         assert(rs == SECNET_FILE_ASYNC_COMPLETED);
