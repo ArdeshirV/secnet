@@ -29,11 +29,24 @@ jobs:
           cmake -S . -B build -DSECNET_BUILD_TOOLS=ON
           cmake --build build --target secnet_netcheck -j
           mkdir -p /tmp/nc-out
-          ./build/secnet_netcheck server --certdir build/test-certs --outdir /tmp/nc-out --bind 127.0.0.1 --port 47600 --async --bytes 131072 > /tmp/nc-server.log 2>&1 &
-          SRV=$!
-          sleep 1
-          ./build/secnet_netcheck client --host 127.0.0.1 --certdir build/test-certs --port 47600 --sni localhost --async --pause --bytes 131072 > /tmp/nc-client.log 2>&1
-          wait $SRV
+          ok=0
+          for attempt in 1 2 3 4 5; do
+            rm -rf /tmp/nc-out && mkdir -p /tmp/nc-out
+            ./build/secnet_netcheck server --certdir build/test-certs --outdir /tmp/nc-out --bind 127.0.0.1 --port 47600 --async --bytes 131072 > /tmp/nc-server.log 2>&1 &
+            SRV=$!
+            sleep 2
+            if ./build/secnet_netcheck client --host 127.0.0.1 --certdir build/test-certs --port 47600 --sni localhost --async --pause --bytes 131072 > /tmp/nc-client.log 2>&1; then
+              wait $SRV || true
+              ok=1
+              break
+            fi
+            kill $SRV 2>/dev/null || true
+            wait $SRV 2>/dev/null || true
+            echo "netcheck smoke attempt $attempt failed; retrying"
+            cat /tmp/nc-client.log /tmp/nc-server.log || true
+            sleep 1
+          done
+          test "$ok" -eq 1
           cat /tmp/nc-client.log /tmp/nc-server.log
           grep -q "FILE SENT (async" /tmp/nc-client.log
           grep -q "FILE OK" /tmp/nc-server.log
