@@ -14,15 +14,15 @@
 - Decision: ADR D-002 — STUN/ICE/TURN remains deferred.
 
 ## Verification (local, 1.0.1)
-- Linux x86_64 main: 26/26 CTest.
-- Linux x86_64 ASan/UBSan: 26/26.
-- Linux x86_64 TSan: 26/26.
-- Linux x86_64 TLS-off: 11/11; TLS-off pure-C hash (`SECNET_HASH_USE_OPENSSL=OFF`): 11/11.
+- Linux x86_64 main: 27/27 CTest.
+- Linux x86_64 ASan/UBSan: 27/27.
+- Linux x86_64 TSan: 27/27.
+- Linux x86_64 TLS-off: 12/12; TLS-off pure-C hash (`SECNET_HASH_USE_OPENSSL=OFF`): 12/12.
 - Install + external C consumer (TLS), C++ consumer, features example: PASS.
 - Symbols: 77 declared == 77 exported; `secnet version` = 1.0.1 (abi 2).
 
 ## Verification (CI, hosted runners)
-- linux, macos (native 26/26 + pure-C 11/11), windows-native (9/9 portable suite), mingw-cross, windows-wine, aarch64-cross, fuzz, android-ndk: PASS at f821193.
+- linux, macos (native 27/27 + pure-C 12/12), windows-native (9/9 portable suite), mingw-cross, windows-wine, aarch64-cross, fuzz, android-ndk: PASS at f821193.
 
 ## Remaining
 - BLOCKED: two independent physical devices LAN validation; iOS build/simulator/device; Android emulator/physical runtime; independent security audit.

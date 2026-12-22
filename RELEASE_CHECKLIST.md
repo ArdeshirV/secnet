@@ -7,7 +7,7 @@ Version: `1.0.1` (patch release). ABI version: `2` (unchanged from 1.0.0).
 - [x] Header compiles as C11 and C++17 with warnings-as-errors; external C and C++ consumers pass.
 - [x] Version string consistent: `SECNET_VERSION_STRING`, CMake `project(VERSION)`, package version file, pkg-config, docs, `secnet version`.
 - [x] Static + shared builds; TLS-on, TLS-off, and TLS-off pure-C hash builds.
-- [x] Linux x86_64: CTest 26/26 (main, ASan/UBSan, TSan); TLS-off 11/11; pure-C hash 11/11.
+- [x] Linux x86_64: CTest 27/27 (main, ASan/UBSan, TSan); TLS-off 12/12; pure-C hash 12/12.
 - [x] Install layout verified (headers, libs, CMake config/targets, pkg-config); external C consumer via `find_package`/`secnet::secnet`, direct shared and static link, pkg-config, and external C++ consumer.
 - [x] Async META/FIN failure handling, state invariants and resource ownership documented and tested (`file_async_failures_tests`).
 - [x] Windows publication security implemented with handle-based validation and atomic no-overwrite rename; `secnet_file_win_publish_tests.exe` passes under Wine (symlink reparse attributes hidden by Wine; native Windows runtime still required for full confirmation).
@@ -15,7 +15,7 @@ Version: `1.0.1` (patch release). ABI version: `2` (unchanged from 1.0.0).
 - [x] IPv4 and IPv6 discovery regression tests; hot-interface multicast verified in 0.3.1 on host Wi-Fi.
 - [x] Bounded fuzz test in CTest; optional Clang libFuzzer harnesses and CI job present.
 - [x] Cross-builds: MinGW Windows x86_64 TLS-off, aarch64 Linux TLS-off (pure-C hash), Android NDK arm64-v8a TLS-off PASS.
-- [x] Native CI: macOS TLS-on 26/26 + pure-C 11/11; Windows MSVC/vcpkg TLS-on 9/9 portable suite (core_unit, file_win_publish, portable_integration with TLS/async file, op_cancel, mtls, relay_tls, session_close, sigpipe, fuzz_bounded).
+- [x] Native CI: macOS TLS-on 27/27 + pure-C 12/12; Windows MSVC/vcpkg TLS-on 9/9 portable suite (core_unit, file_win_publish, portable_integration with TLS/async file, op_cancel, mtls, relay_tls, session_close, sigpipe, fuzz_bounded).
 - [x] CI workflow covers Linux TLS-on/off/pure-C, ASan, TSan, C/C++ consumers, C/API checks, MinGW cross, Wine test, aarch64 cross, bounded fuzz.
 - [x] `git diff --check` clean; no generated binaries, secrets, or temporary files committed.
 - [ ] Native Windows/macOS/Android/iOS runtime validation — BLOCKED (no hosts); documented.

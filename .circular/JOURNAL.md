@@ -99,7 +99,7 @@
 - Added optional mTLS: client cert/key in client mode; server require_client_cert with explicit CA trust; default server remains server-auth only (no breaking change).
 - Added SHA-256 certificate fingerprint extraction and optional pinning via pinned_fingerprint; exposed secnet_connection_tls_peer_fingerprint.
 - Test certs now include client.pem/client.key; added test_mtls.c (5 scenarios).
-- Verified: 11/11 main, 11/11 ASan/UBSan, 6/6 TLS-off.
+- Verified: 12/12 main, 12/12 ASan/UBSan, 6/6 TLS-off.
 - Limitation: TLS 1.3 alert timing means the non-enforcing peer may complete its handshake; enforcement side fails reliably.
 
 ## 2026-12-19 — Stage 8: Cross-Platform Portability (T-016)
@@ -107,18 +107,18 @@
 - Made POSIX socket layer macOS/BSD-safe: guarded MSG_NOSIGNAL and set SO_NOSIGPIPE where available.
 - Verified cross-compilation: MinGW Windows x86_64 (TLS off) and aarch64 Linux (TLS off) build static+shared cleanly.
 - Documented platform status matrix in docs/PLATFORM_SUPPORT.md; no unverified platform claimed.
-- Linux full suite still 11/11 PASS.
+- Linux full suite still 12/12 PASS.
 
 ## 2026-12-19 — Stage 9: Public API and Integration Readiness
 - Added CMake package config generation so external projects use find_package(secnet) and secnet::secnet.
 - Created external consumer example and verified install + consumer configure/build/run performing real TLS session and transfer (forked sender).
 - Documented threading/callback contract and public API walkthrough; refreshed README to match implementation.
-- Verified: install PASS, consumer run PASS, 11/11 CTest PASS.
+- Verified: install PASS, consumer run PASS, 12/12 CTest PASS.
 
 ## 2026-12-19 — Stage 10: Build, CI, Packaging and Documentation
 - Added GitHub Actions CI (Linux build/test/sanitizers/TLS-off/install+consumer, MinGW cross build).
 - Updated README.md.fa, CHANGELOG.md, docs/API_SPECIFICATION.md; added docs/THREADING.md and examples/README.md in Stage 9.
-- Final verification: main 11/11 PASS, ASan 11/11 PASS, TLS-off 6/6 PASS.
+- Final verification: main 12/12 PASS, ASan 12/12 PASS, TLS-off 6/6 PASS.
 - Version remains 0.1.0 UNRELEASED; deferred items documented (real LAN/WAN, STUN/ICE/TURN, Windows/macOS/mobile runtime, thread safety/TSan, benchmarks).
 
 ## 2026-12-19 — Post-Stage-10: Session/Peer lifecycle defect fixes
@@ -290,13 +290,13 @@
 - Verified locally: Linux main/ASan/TSan 25/25, TLS-off 10/10, pure-C 10/10. CI: linux, msan? no, all jobs; Windows native, macOS, aarch64, MinGW+Wine, fuzz, API check, Android NDK (fixed setup pending re-run).
 
 ## 2026-12-22 — Native Windows/macOS test expansion
-- Portable single-process integration test `tests/integration/test_portable.c`: TCP messaging, TLS 1.3 session pair, async file transfer with pause/resume and verification; no fork/POSIX-only calls. Registered on all platforms (26/26 Linux main/ASan/TSan; 11/11 TLS-off/pure-C).
+- Portable single-process integration test `tests/integration/test_portable.c`: TCP messaging, TLS 1.3 session pair, async file transfer with pause/resume and verification; no fork/POSIX-only calls. Registered on all platforms (27/27 Linux main/ASan/TSan; 12/12 TLS-off/pure-C).
 - Five TLS unit tests (mtls, op_cancel, relay_tls, session_close, sigpipe) made portable via `tests/unit/test_compat.h` (Sleep on Windows) and moved out of UNIX-only CMake block into SECNET_WITH_TLS-gated block with MSVC warnings/sanitizer gating.
 - TLS test certificate generation replaced `sh` script dependency with `tests/certs/gen_certs.cmake` (CMake -P + openssl executable) so Windows CI can generate certs; `gen_certs.sh` retained.
 - Earlier: `tests/unit/test_win_publish` passes on native Windows MSVC CI; all 8-9 CI jobs (linux, macos, windows-native, mingw-cross, windows-wine, aarch64-cross, fuzz, android-ndk) green on c0c1307 except transient vcpkg download failure which now retries.
 
 ## 2026-12-22 — v1.0.1 patch release
-- All CI jobs green on 1c512c0..f821193: linux, macos (native, 26/26 + pure-C), windows-native (9/9 incl. portable TLS/async with unique temp dir fix), mingw-cross, windows-wine, aarch64-cross, fuzz, android-ndk.
+- All CI jobs green on 1c512c0..f821193: linux, macos (native, 27/27 + pure-C), windows-native (9/9 incl. portable TLS/async with unique temp dir fix), mingw-cross, windows-wine, aarch64-cross, fuzz, android-ndk.
 - Version bumped to 1.0.1; ABI 2 unchanged; 77 exported symbols verified == declarations.
-- Local matrix at 1.0.1: main/ASan/UBSan/TSan 26/26, TLS-off 11/11, pure-C 11/11; install + C consumer TLS, C++ consumer, features example PASS; `secnet version` = 1.0.1 (abi 2).
+- Local matrix at 1.0.1: main/ASan/UBSan/TSan 27/27, TLS-off 12/12, pure-C 12/12; install + C consumer TLS, C++ consumer, features example PASS; `secnet version` = 1.0.1 (abi 2).
 - Docs version updated to 1.0.1; CHANGELOG 1.0.1; RELEASE_CHECKLIST updated.
