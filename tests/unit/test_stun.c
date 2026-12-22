@@ -47,7 +47,15 @@ static void fake_server(int port, int mode) {
     assert(((uint32_t)req[4] << 24 | (uint32_t)req[5] << 16 |
             (uint32_t)req[6] << 8 | req[7]) == 0x2112A442u);
     memset(resp, 0, sizeof(resp));
-    if (mode == 6) {
+    if (mode == 8) {
+        /* error response with wrong transaction id: must be ignored */
+        put16(resp, 0x0111);
+        put16(resp + 2, 0);
+        put32(resp + 4, 0x2112A442u);
+        memcpy(resp + 8, req + 8, 12);
+        resp[8] ^= 0xFF;
+        sendto(fd, resp, 20, 0, (struct sockaddr *)&from, fl);
+    } else if (mode == 6) {
         /* bad magic cookie: must be ignored by client */
         put16(resp, 0x0101);
         put16(resp + 2, 12);
@@ -288,6 +296,19 @@ int main(void) {
         assert(st == SECNET_OK);
         assert(r.mapped_present && strcmp(r.mapped_addr, "10.0.0.2") == 0);
         assert(r.mapped_port == 2222);
+        waitpid(pid, &status, 0);
+    }
+    /* Spoofed error response with wrong txid ignored -> timeout */
+    {
+        pid_t pid;
+        int port = 49320;
+        ep.port = (uint16_t)port;
+        init_result(&r);
+        pid = fork();
+        assert(pid >= 0);
+        if (pid == 0) fake_server(port, 8);
+        st = secnet_stun_binding(&ep, 600, &r);
+        assert(st == SECNET_ERR_TIMEOUT);
         waitpid(pid, &status, 0);
     }
     printf("STUN binding tests OK\n");

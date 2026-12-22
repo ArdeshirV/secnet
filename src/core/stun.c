@@ -227,14 +227,16 @@ secnet_status_t secnet_stun_binding(const secnet_endpoint_t *server,
         if (n < STUN_HEADER_SIZE) {
             continue;
         }
+        if (stun_rd32(resp + 4) != STUN_MAGIC_COOKIE ||
+            memcmp(resp + 8, out_result->transaction_id, 12) != 0) {
+            continue; /* not our response (cookie/transaction mismatch) */
+        }
         if (stun_rd16(resp) == STUN_BINDING_ERROR) {
             secnet_sock_close(sock);
             return SECNET_ERR_AUTH;
         }
-        if (stun_rd16(resp) != STUN_BINDING_SUCCESS ||
-            stun_rd32(resp + 4) != STUN_MAGIC_COOKIE ||
-            memcmp(resp + 8, out_result->transaction_id, 12) != 0) {
-            continue; /* not our response */
+        if (stun_rd16(resp) != STUN_BINDING_SUCCESS) {
+            continue; /* unrelated message type */
         }
         length = stun_rd16(resp + 2);
         if (length % 4 != 0 || (size_t)length + STUN_HEADER_SIZE > n) {
