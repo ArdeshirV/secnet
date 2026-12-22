@@ -357,3 +357,9 @@
 - test_poll non-blocking elapsed bound relaxed to 3 s for macOS CI.
 - scripts/validate_cross_containers.sh extended and re-run: IPv4 TLS async 1 MiB pause (SHA-256 match), IPv6 TLS async 64 KiB (SHA-256 match), IPv4 + IPv6 ff02::1 discovery (link-local %eth0 peers observed), clean teardown.
 - Local: main/ASan/TSan 30/30, TLS-off/pure-C 14/14; CI 8 jobs green at 0ba7db7; released v1.1.2 (patch, ABI 2, 78 functions).
+
+## 2026-12-22 — Transfer receiver validation, STUN parser fuzz harness, v1.1.3
+- Found and fixed: generic transfer receiver lacked total/zero-length chunk validation (malformed peer could corrupt transferred count / falsely complete). Portable test `tests/unit/test_transfer_bounds.c` added (31 tests main/ASan/TSan, 14 TLS-off/pure-C).
+- STUN response parser extracted to internal `secnet_stun_parse_response`; added `tests/fuzz/fuzz_stun.c` libFuzzer target, 20k deterministic STUN parser sweep in `fuzz_bounded_tests`, CI fuzz job runs STUN target; docs/FUZZING updated.
+- CI: all jobs green at 4bbebe2 (macos rerun after runner cancellation); ABI snapshot 78 OK.
+- Released v1.1.3 (patch; ABI 2, 78 functions, 31 tests).

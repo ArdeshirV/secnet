@@ -1,7 +1,7 @@
 # Security Review Package (for independent audit)
 
 This package summarizes material an external reviewer needs to assess
-libsecnet 1.1.2. It is **not** an independent audit.
+libsecnet 1.1.3. It is **not** an independent audit.
 
 ## Scope and architecture
 - C11 library: contexts, TCP/IPv4/IPv6 sockets, TLS 1.3 (OpenSSL 3.x),
@@ -49,7 +49,7 @@ libsecnet 1.1.2. It is **not** an independent audit.
 ## Memory/resource assumptions
 - All handles registered with context and freed by `secnet_destroy`.
 - Buffers bounded by chunk size (file) / 64 KiB per relay half / frame cap.
-- Sanitizers: ASan/UBSan and TSan clean on Linux x86_64 (30 tests).
+- Sanitizers: ASan/UBSan and TSan clean on Linux x86_64 (31 tests).
 - Static analysis: clang-tidy analyzer/bugprone/cert — no memory-safety
   findings (`docs/SECURITY_REVIEW.md`).
 

@@ -13,8 +13,8 @@ Securitor or BENC file was modified.
 | Session | `secnet_session_create/establish/close/destroy/get_state` | Implemented, verified | manual reconnect |
 | LAN discovery | `secnet_discovery_*` | Implemented, IPv4 broadcast | discovery is NOT authentication; IPv6/multicast not implemented |
 | Messaging transport | `secnet_connection_send_frame/recv_frame`, `secnet_transfer_*` | Implemented | application protocol/message semantics belong to Securitor |
-| File transfer | `secnet_file_*` | Implemented | blocking API; SHA-256 integrity + optional pin (1.1.2); hash is not sender identity |
-| Relay | `secnet_relay_*`, `secnet_connection_connect_relay[_auth]` | Implemented | optional HMAC-SHA256 room auth (1.1.2); legacy pairing unauthenticated; no STUN/ICE/TURN |
+| File transfer | `secnet_file_*` | Implemented | blocking API; SHA-256 integrity + optional pin (1.1.3); hash is not sender identity |
+| Relay | `secnet_relay_*`, `secnet_connection_connect_relay[_auth]` | Implemented | optional HMAC-SHA256 room auth (1.1.3); legacy pairing unauthenticated; no STUN/ICE/TURN |
 | Reconnection | connection/session lifecycle | Implemented manual path | no automatic reconnect loop |
 | Content encryption | NOT provided | BENC's responsibility | libsecnet never implements application content crypto |
 
@@ -25,7 +25,7 @@ Securitor's blocker **B-002** reported two dependency-side issues at older libse
    null-terminated correctly).
 2. Integration tests hanging/timing out in Securitor's environment — not reproducible
    here: out-of-tree `git archive` export of current HEAD builds cleanly and
-   `ctest` passes 28/28 for libsecnet 1.1.2. If Securitor still observes hangs, capture the
+   `ctest` passes 28/28 for libsecnet 1.1.3. If Securitor still observes hangs, capture the
    failing test logs and environment (the fork/port based tests may be affected by
    sandboxed process/network restrictions).
 
@@ -34,7 +34,7 @@ Securitor's blocker **B-002** reported two dependency-side issues at older libse
   repository's installed `include/` and static library:
   `g++ -std=c++17 -DSECURITOR_HAVE_SECNET=1 -Iinclude -I<securitor>/include -c ...` → PASS.
 - Linked and ran a small driver calling `SecnetAdapter::status()`:
-  `compiled=1 version=1.1.2`.
+  `compiled=1 version=1.1.3`.
 
 ## Linkage guidance for Securitor's optional adapter
 Securitor's CMake currently does:

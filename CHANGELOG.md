@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.3 — 2026-12-22
+- Correctness: generic transfer receiver now rejects zero-length DATA chunks (`SECNET_ERR_INVALID_STATE`) and chunks exceeding the declared `total_size` (`SECNET_ERR_LIMIT`), preventing state corruption/false completion with malformed peer input.
+- Test: portable `tests/unit/test_transfer_bounds.c` (oversized chunk, zero-length chunk, exact-total success, over-total second chunk) on Linux/Windows/macOS CI.
+- Fuzzing: STUN response parser extracted as internal `secnet_stun_parse_response`; new `tests/fuzz/fuzz_stun.c` libFuzzer target; 20,000-input deterministic STUN parser sweep added to `fuzz_bounded_tests`; CI fuzz job runs the STUN target.
+- No API/ABI change (78 symbols, ABI 2). 31 tests main/ASan/UBSan/TSan; 14 TLS-off/pure-C.
+
 ## 1.1.2 — 2026-12-22
 - STUN tests ported to native Windows/macOS CI (thread-based fake server instead of fork; POSIX threads + Win32 CreateThread; IPv6 `::1` transport round trip; Windows ICMP port-unreachable accepted for ignored-response cases).
 - `test_poll` non-blocking elapsed bound relaxed for slow macOS CI runners (500 ms -> 3 s; still far below a blocking wait).
