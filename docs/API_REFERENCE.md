@@ -9,10 +9,13 @@ C++17 compatible. Error returns are `secnet_status_t` values unless noted.
   its connections, peers, sessions, transfers, file transfers, discovery and
   relay handles run on one thread. Independent contexts on different threads are
   supported (see `docs/THREADING.md`).
-- **Ownership**: handles are owned by the caller. Connections/sessions/transfers
-  created by `secnet_listen`/`secnet_connect`/`*_create` must be released with
-  the matching close/destroy call. Destroying a context does not free handles
-  that the caller still holds; close/destroy them first.
+- **Ownership**: handles are owned by the caller and must be released with the
+  matching close/destroy call. Every handle is also registered with its
+  `secnet_context_t`: `secnet_destroy(ctx)` cleans up all remaining relays,
+  discoveries, file transfers, transfers, connections, sessions, peers and
+  listeners belonging to the context. After `secnet_destroy` all those handles
+  are invalid and must not be used or destroyed again (no-op-safe calls are
+  still guarded by magic checks, but do not rely on that).
 - **Buffers**: input payloads are borrowed for the duration of the call; output
   buffers are caller-provided and written only up to the documented capacity.
 - **Null/invalid handles**: every function returns `SECNET_ERR_INVALID_ARGUMENT`
@@ -33,7 +36,7 @@ C++17 compatible. Error returns are `secnet_status_t` values unless noted.
 | `secnet_start(ctx)` | Initializes network backend | Idempotent/`INVALID_STATE` on stopped context after stop. |
 | `secnet_stop(ctx)` | Stops context and closes owned network state | Caller closes connections first. |
 | `secnet_get_state(ctx)` | `secnet_state_t` | `SECNET_STATE_*`. |
-| `secnet_destroy(ctx)` | Frees the context | Must be stopped; leaks remain caller-owned. |
+| `secnet_destroy(ctx)` | Frees the context and closes/destroys every handle registered with it | Allowed in any state; handles become invalid. |
 | `secnet_set_event_callback(ctx, cb, ud)` | Event callback for lifecycle notifications | Callback runs on context thread; NULL clears. |
 | `secnet_context_poll(ctx, timeout_ms)` | Drives non-blocking operations (async sends, TLS steps) | `timeout_ms == 0` non-blocking; bounded by timeout. |
 
