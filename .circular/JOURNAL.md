@@ -318,3 +318,8 @@
 ## 2026-12-22 — v1.0.3 patch
 - Added IPv6 TCP (::1) to portable_integration (Windows/macOS CI coverage); reliability transfers extended to 1 MiB and 4 MiB (1.14 s, 8.6 MiB RSS); docs/PERFORMANCE.md baseline; README build-options; Android example CI build; STATIC analysis record.
 - Local main/ASan/TSan 27/27, TLS-off/pure-C 12/12; CI all jobs green at 7f1da6b.
+
+## 2026-12-22 — netcheck two-device readiness
+- tools/netcheck.c extended: --bytes, --async (sender/receiver), --pause (pause/resume mid-transfer), --cancel-after N, SHA-256 printed by both sides.
+- Loopback verification: async+pause 256 KiB hashes match (`ba1faf7e...`); cancel after 64 KiB -> client state CANCELLED transferred=65536, server fails, `.part` 65536 bytes retained, destination not published.
+- CI linux job adds a netcheck loopback smoke (async+pause, 128 KiB); README documents tool usage; REAL_WORLD_VALIDATION updated.

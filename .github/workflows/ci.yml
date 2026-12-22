@@ -186,6 +186,12 @@ jobs:
       - name: Run tests
         shell: powershell
         run: ctest --test-dir build -C Release --output-on-failure
+      - name: Windows TLS-off pure-C hash build and tests
+        shell: powershell
+        run: |
+          cmake -S . -B build-notls -A x64 -DSECNET_WITH_TLS=OFF -DSECNET_HASH_USE_OPENSSL=OFF
+          cmake --build build-notls --config Release -j
+          ctest --test-dir build-notls -C Release --output-on-failure
 
   android-ndk:
     runs-on: ubuntu-latest
