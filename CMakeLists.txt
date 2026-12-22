@@ -179,12 +179,16 @@ if(SECNET_BUILD_TESTS)
     endif()
 
     if(SECNET_WITH_TLS)
+        find_program(OPENSSL_EXECUTABLE openssl REQUIRED)
         set(SECNET_TEST_CERT_DIR ${CMAKE_CURRENT_BINARY_DIR}/test-certs)
         add_custom_command(
             OUTPUT ${SECNET_TEST_CERT_DIR}/server.pem
             COMMAND ${CMAKE_COMMAND} -E make_directory ${SECNET_TEST_CERT_DIR}
-            COMMAND sh ${CMAKE_CURRENT_SOURCE_DIR}/tests/certs/gen_certs.sh ${SECNET_TEST_CERT_DIR}
-            DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/tests/certs/gen_certs.sh
+            COMMAND ${CMAKE_COMMAND} -E env OPENSSL=${OPENSSL_EXECUTABLE}
+                    ${CMAKE_COMMAND} -DOUT=${SECNET_TEST_CERT_DIR}
+                    -DOPENSSL=${OPENSSL_EXECUTABLE}
+                    -P ${CMAKE_CURRENT_SOURCE_DIR}/tests/certs/gen_certs.cmake
+            DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/tests/certs/gen_certs.cmake
             COMMENT "Generating test-only TLS certificates"
         )
         add_custom_target(secnet_test_certs DEPENDS ${SECNET_TEST_CERT_DIR}/server.pem)
