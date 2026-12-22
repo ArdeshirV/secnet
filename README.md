@@ -73,6 +73,16 @@ cmake --build build-asan
 ctest --test-dir build-asan --output-on-failure
 ```
 
+## Two-device validation tool
+```sh
+cmake -S . -B build -DSECNET_BUILD_TOOLS=ON && cmake --build build -j
+# Device A
+./build/secnet_netcheck server --certdir build/test-certs --outdir /tmp/recv --bind 0.0.0.0 --port 47600 [--async]
+# Device B (copy build/test-certs; use a cert whose SAN matches A, or --sni)
+./build/secnet_netcheck client --host <A_IP> --certdir build/test-certs --port 47600 --sni localhost [--bytes N] [--async] [--pause]
+```
+`netcheck` also supports `discover --peer-id ID` and `--cancel-after N`. See `docs/REAL_WORLD_VALIDATION.md`.
+
 ## Build options
 | Option | Default | Meaning |
 |---|---|---|
