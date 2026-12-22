@@ -66,3 +66,4 @@ All releases published as source only (no platform binaries). Every tag annotate
 ## v1.1.1 — 2026-12-22
 - Patch: netcheck --sni fix, STUN response validation order hardening, ABI snapshot guard, portable async failure test, cross-network validation docs, ICE/TURN roadmap, security review package.
 - ABI 2; 78 functions; 30 tests main/ASan/TSan, 14 TLS-off/pure-C.
+- Tag v1.1.1 -> 7d23dc2; CI all 8 jobs green on 7d23dc2; GitHub release https://github.com/ArdeshirV/secnet/releases/tag/v1.1.1 published.
