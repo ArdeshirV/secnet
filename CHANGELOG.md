@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.1.1 — 2026-12-22
+- `tools/netcheck.c`: `--sni` no longer replaces the TCP destination host (uses `--host` for connect, `--sni` only for TLS verification) — found during cross-container validation.
+- STUN hardening: magic cookie and transaction ID are validated before error-response classification, so spoofed/foreign error responses are ignored (regression test added); IPv6 XOR-MAPPED, attribute overrun, bad-cookie, duplicate-attribute, and spoofed-error tests added.
+- ABI guard: `abi/api_symbols.txt` snapshot + `scripts/check_api_symbols.sh` (Linux ELF + Darwin Mach-O aware) as CTest `api_snapshot` and CI; declaration check against snapshot in Windows job.
+- Cross-network validation in independent Docker network namespaces: IPv4/IPv6 TCP+TLS async transfers with SHA-256 match, pause/resume, IPv4 discovery (`docs/CROSS_NETWORK_VALIDATION.md`); simulated, not physical-device validation.
+- Portable async file failure test (`file_async_portable_tests`: malformed META, FIN hash mismatch, cancel in VERIFYING, valid publish) for Windows/macOS CI.
+- Docs: ICE/TURN roadmap, security review package, cross-network validation; README EN/FA links.
+- Tests: 30 on Linux main/ASan/UBSan/TSan; 14 on TLS-off/pure-C.
+
 ## 1.1.0 — 2026-12-22
 - Additive API: `secnet_stun_binding()` RFC 5389 STUN Binding client over UDP (IPv4/IPv6 server literal), CSPRNG transaction IDs, bounded retransmission, MAPPED/XOR-MAPPED/OTHER address decoding, strict response/attribute validation. 78 `SECNET_API` functions, ABI 2 unchanged.
 - Security: constant-time comparisons for relay HMAC-SHA256 auth tags and TLS pinned certificate fingerprints.

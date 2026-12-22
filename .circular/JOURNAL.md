@@ -342,3 +342,12 @@
 - Added additive `secnet_stun_binding` (RFC 5389 Binding client), 78 SECNET_API functions, ABI 2; constant-time relay HMAC tag + TLS pin compare; macOS cross toolchain; tests 28 main/ASan/TSan, 13 TLS-off; 78 declared == 78 exported.
 - Version bumped to 1.1.0; docs/changelog/checklist updated; macOS cross-build x86_64 and MinGW cross-build verified; external C consumer TLS transfer PASS at 1.1.0.
 - Outstanding: two-device LAN, iOS (no SDK), Android runtime, ICE/TURN full stack (only STUN Binding slice), independent audit, long-running fuzzing.
+
+## 2026-12-22 — Cross-network validation, STUN hardening, netcheck fix, v1.1.1
+- Cross-container validation on Docker bridge networks: IPv4 TLS async 1 MiB with --pause PASS; IPv4 async 512 KiB SHA-256 match PASS; IPv6 (fd00:1::/64) TLS async 64 KiB SHA-256 match PASS; IPv4 LAN discovery mutual peer exchange PASS. Found and fixed netcheck --sni bug (replaced TCP host). Docs: CROSS_NETWORK_VALIDATION.md.
+- STUN: cookie/transaction validated before error classification (spoofed error ignored); tests extended (IPv6 XOR-MAPPED, attr overrun, bad cookie, duplicates, spoofed error).
+- ABI guard: abi/api_symbols.txt + scripts/check_api_symbols.sh (ELF/Mach-O aware); macos api_snapshot fixed.
+- Portable async file failure test added (file_async_portable_tests) for Windows/macOS CI.
+- Docs: ICE_TURN_ROADMAP.md, SECURITY_REVIEW_PACKAGE.md; README EN/FA links.
+- Local: main/ASan/TSan 30/30, TLS-off/pure-C 14/14; 78 declared == 78 exported.
+- Released v1.1.1 (patch; ABI 2).

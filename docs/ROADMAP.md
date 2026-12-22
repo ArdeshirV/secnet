@@ -12,6 +12,6 @@
 - **M8 Relay readiness — COMPLETE (loopback VERIFIED boundary):** opaque room-pairing relay; STUN/ICE/TURN deferred (D-001).
 - **M9 Cross-platform build/verification — PARTIAL:** MinGW Windows + aarch64 Linux cross-builds (TLS off); runtime verification NOT VERIFIED.
 - **M10 Reliability/security hardening — PARTIAL:** lifecycle/reference-safety fixes, ASan/UBSan clean; TSan/thread-safety and real LAN/WAN NOT VERIFIED.
-- **M11 Release preparation — COMPLETE:** 1.1.0 tagged (annotated), source release published; two-device/platform gaps documented.
+- **M11 Release preparation — COMPLETE:** 1.1.1 tagged (annotated), source release published; two-device/platform gaps documented.
 
 Versions remain 0.x until release acceptance criteria are met and verified.

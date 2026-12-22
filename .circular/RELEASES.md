@@ -62,3 +62,7 @@ All releases published as source only (no platform binaries). Every tag annotate
 - Minor release: additive `secnet_stun_binding` (RFC 5389 Binding client), 78 SECNET_API functions, ABI 2 unchanged; constant-time relay HMAC tag and TLS pin comparison; macOS x86_64/arm64 cross toolchain; expanded Windows/macOS test portability.
 - Local: main/ASan/UBSan/TSan 28/28, TLS-off/pure-C 13/13, external C consumer PASS, 78 declared == exported.
 - CI: linux, macos, windows-native, mingw-cross, aarch64-cross, android-ndk, fuzz, windows-wine; API symbol count check updated to 78 (65bd73d).
+
+## v1.1.1 — 2026-12-22
+- Patch: netcheck --sni fix, STUN response validation order hardening, ABI snapshot guard, portable async failure test, cross-network validation docs, ICE/TURN roadmap, security review package.
+- ABI 2; 78 functions; 30 tests main/ASan/TSan, 14 TLS-off/pure-C.

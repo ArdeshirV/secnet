@@ -1,4 +1,4 @@
-# Real-World Validation Report (1.1.0)
+# Real-World Validation Report (1.1.1)
 
 ## Test environment discovered
 - Host: single Linux x86_64 machine (`HP-ProDesk-600-G5-SFF`, kernel 7.0.0-48-generic, GCC 15.2.0, CMake 4.2.3, OpenSSL 3.5.5).
@@ -34,7 +34,7 @@ It performs: TCP connect/accept → TLS 1.3 handshake via `secnet_session_establ
 | Cancel mid-transfer (256 KiB, cancel after 64 KiB) | PASS | client `FILE CANCELLED (state=6 transferred=65536)`; server reports file receive failure; destination `.part` remains (65536 bytes), final file not published |
 | CI loopback smoke (`netcheck --async --pause --bytes 131072`) | PASS | linux job runs server/client and asserts `FILE SENT (async`, `FILE OK`, `mode=async` |
 | TLS-off build | PASS | CTest 13/13 |
-| ASan/UBSan, TSan | PASS | CTest 28/28 each (1.1.0) |
+| ASan/UBSan, TSan | PASS | CTest 28/28 each (1.1.1) |
 
 ## Cross-container network validation
 See `docs/CROSS_NETWORK_VALIDATION.md`: two Docker containers on independent
