@@ -30,6 +30,15 @@ static void slow_progress_cb(void *ud, uint64_t transferred, uint64_t total) {
     }
 }
 
+static int flag_present(int argc, char **argv, const char *name) {
+    for (int i = 1; i < argc; i++) {
+        if (strcmp(argv[i], name) == 0) {
+            return 1;
+        }
+    }
+    return 0;
+}
+
 static const char *arg_value(int argc, char **argv, const char *name) {
     for (int i = 1; i + 1 < argc; i++) {
         if (strcmp(argv[i], name) == 0) {
@@ -126,7 +135,10 @@ static int run_server(int argc, char **argv) {
     const char *bundir = arg_value(argc, argv, "--bind");
     const char *mtls_ca = arg_value(argc, argv, "--mtls-ca");
     const char *port_arg = arg_value(argc, argv, "--port");
+    const char *bytes_arg = arg_value(argc, argv, "--bytes");
+    int async_mode = flag_present(argc, argv, "--async");
     uint16_t port = port_arg != NULL ? (uint16_t)atoi(port_arg) : 47600;
+    size_t xfer_bytes = bytes_arg != NULL ? (size_t)strtoull(bytes_arg, NULL, 10) : XFER_TOTAL;
     secnet_config_t cfg;
     secnet_context_t *ctx = NULL;
     secnet_listener_t *listener;
@@ -141,7 +153,7 @@ static int run_server(int argc, char **argv) {
     char dir[512];
 
     if (certdir == NULL || outdir == NULL) {
-        fprintf(stderr, "usage: netcheck server --certdir DIR --outdir DIR [--bind IP] [--port N] [--mtls-ca CA\n");
+        fprintf(stderr, "usage: netcheck server --certdir DIR --outdir DIR [--bind IP] [--port N] [--mtls-ca CA] [--bytes N] [--async]\n");
         return 2;
     }
     if (mkdir(outdir, 0700) != 0 && access(outdir, W_OK) != 0) {
@@ -191,12 +203,12 @@ static int run_server(int argc, char **argv) {
         char buf[XFER_CHUNK];
         size_t total = 0;
         st = secnet_transfer_create(ctx, session, SECNET_XFER_RECEIVER,
-                                    XFER_TOTAL, XFER_CHUNK, NULL, NULL, &rx);
+                                    (uint64_t)xfer_bytes, XFER_CHUNK, NULL, NULL, &rx);
         if (st != SECNET_OK) {
             fprintf(stderr, "transfer create failed: %d\n", (int)st);
             return 1;
         }
-        while (total < XFER_TOTAL) {
+        while (total < xfer_bytes) {
             size_t got = 0;
             st = secnet_transfer_recv(rx, buf, sizeof(buf), 15000, &got);
             if (st != SECNET_OK || got == 0) {
@@ -230,18 +242,44 @@ static int run_server(int argc, char **argv) {
             fprintf(stderr, "file create failed: %d\n", (int)st);
             return 1;
         }
-        st = secnet_file_run(ft);
-        if (st != SECNET_OK) {
-            fprintf(stderr, "file receive failed: %d\n", (int)st);
-            return 1;
+        if (async_mode) {
+            int polls = 0;
+            st = secnet_file_start_async(ft);
+            if (st != SECNET_OK) {
+                fprintf(stderr, "file start_async failed: %d\n", (int)st);
+                return 1;
+            }
+            while (secnet_file_async_state_of(ft) != SECNET_FILE_ASYNC_COMPLETED &&
+                   secnet_file_async_state_of(ft) != SECNET_FILE_ASYNC_FAILED &&
+                   secnet_file_async_state_of(ft) != SECNET_FILE_ASYNC_CANCELLED &&
+                   polls < 2000000) {
+                st = secnet_file_poll_async(ft, 2);
+                if (st != SECNET_OK && st != SECNET_ERR_AGAIN &&
+                    st != SECNET_ERR_TIMEOUT) {
+                    break;
+                }
+                polls++;
+            }
+            if (secnet_file_async_state_of(ft) != SECNET_FILE_ASYNC_COMPLETED) {
+                fprintf(stderr, "async file receive failed: state=%d st=%d\n",
+                        (int)secnet_file_async_state_of(ft), (int)st);
+                return 1;
+            }
+        } else {
+            st = secnet_file_run(ft);
+            if (st != SECNET_OK) {
+                fprintf(stderr, "file receive failed: %d\n", (int)st);
+                return 1;
+            }
         }
         if (secnet_file_get_info(ft, &info) != SECNET_OK) {
             fprintf(stderr, "file info failed\n");
             return 1;
         }
         snprintf(dir, sizeof(dir), "%s/%s", outdir, info.name);
-        printf("FILE OK (%s, %llu bytes)\n", dir,
-               (unsigned long long)info.total_size);
+        printf("FILE OK (%s, %llu bytes, sha256=%s, mode=%s)\n", dir,
+               (unsigned long long)info.total_size, info.sha256,
+               async_mode ? "async" : "blocking");
         fflush(stdout);
         secnet_file_destroy(ft);
     }
@@ -281,6 +319,12 @@ static int run_client(int argc, char **argv) {
     const char *mtls_cert = arg_value(argc, argv, "--mtls-cert");
     const char *mtls_key = arg_value(argc, argv, "--mtls-key");
     const char *slow_arg = arg_value(argc, argv, "--slow-ms");
+    const char *bytes_arg = arg_value(argc, argv, "--bytes");
+    const char *cancel_arg = arg_value(argc, argv, "--cancel-after");
+    int async_mode = flag_present(argc, argv, "--async");
+    int pause_mode = flag_present(argc, argv, "--pause");
+    size_t xfer_bytes = bytes_arg != NULL ? (size_t)strtoull(bytes_arg, NULL, 10) : XFER_TOTAL;
+    size_t cancel_after = cancel_arg != NULL ? (size_t)strtoull(cancel_arg, NULL, 10) : 0;
     uint16_t port = port_arg != NULL ? (uint16_t)atoi(port_arg) : 47600;
     secnet_config_t cfg;
     secnet_context_t *ctx = NULL;
@@ -296,7 +340,7 @@ static int run_client(int argc, char **argv) {
     FILE *fp;
 
     if (host == NULL || certdir == NULL) {
-        fprintf(stderr, "usage: netcheck client --host IP --certdir DIR [--port N] [--sni NAME] [--mtls-cert F --mtls-key F] [--slow-ms N]\n");
+        fprintf(stderr, "usage: netcheck client --host IP --certdir DIR [--port N] [--sni NAME] [--mtls-cert F --mtls-key F] [--slow-ms N] [--bytes N] [--async] [--pause] [--cancel-after N]\n");
         return 2;
     }
     if (slow_arg != NULL) {
@@ -340,13 +384,13 @@ static int run_client(int argc, char **argv) {
         char buf[XFER_CHUNK];
         size_t total = 0;
         st = secnet_transfer_create(ctx, session, SECNET_XFER_SENDER,
-                                    XFER_TOTAL, XFER_CHUNK, NULL, NULL, &tx);
+                                    (uint64_t)xfer_bytes, XFER_CHUNK, NULL, NULL, &tx);
         if (st != SECNET_OK) {
             fprintf(stderr, "transfer create failed: %d\n", (int)st);
             return 1;
         }
-        while (total < XFER_TOTAL) {
-            size_t chunk = XFER_TOTAL - total > XFER_CHUNK ? XFER_CHUNK : XFER_TOTAL - total;
+        while (total < xfer_bytes) {
+            size_t chunk = xfer_bytes - total > XFER_CHUNK ? XFER_CHUNK : xfer_bytes - total;
             size_t sent = 0;
             for (size_t i = 0; i < chunk; i++) {
                 buf[i] = (char)pattern_byte(total + i);
@@ -373,7 +417,7 @@ static int run_client(int argc, char **argv) {
             fprintf(stderr, "cannot create source file\n");
             return 1;
         }
-        for (size_t i = 0; i < XFER_TOTAL; i++) {
+        for (size_t i = 0; i < xfer_bytes; i++) {
             unsigned char b = pattern_byte(i);
             if (fwrite(&b, 1, 1, fp) != 1) {
                 fclose(fp);
@@ -393,15 +437,97 @@ static int run_client(int argc, char **argv) {
             remove(path);
             return 1;
         }
-        st = secnet_file_run(ft);
-        remove(path);
-        if (st != SECNET_OK) {
-            fprintf(stderr, "file send failed: %d\n", (int)st);
-            return 1;
+        if (cancel_after > 0) {
+            size_t seen = 0;
+            st = secnet_file_start_async(ft);
+            if (st != SECNET_OK) {
+                fprintf(stderr, "file start_async failed: %d\n", (int)st);
+                remove(path);
+                return 1;
+            }
+            for (int i = 0; i < 200000; i++) {
+                secnet_file_async_state_t s = secnet_file_async_state_of(ft);
+                secnet_file_info_t fi;
+                if (s == SECNET_FILE_ASYNC_FAILED || s == SECNET_FILE_ASYNC_COMPLETED) {
+                    break;
+                }
+                st = secnet_file_poll_async(ft, 2);
+                if (st == SECNET_ERR_CANCELLED) {
+                    break;
+                }
+                if (secnet_file_get_info(ft, &fi) == SECNET_OK) {
+                    seen = (size_t)fi.transferred;
+                    if (seen >= cancel_after && s == SECNET_FILE_ASYNC_ACTIVE) {
+                        (void)secnet_file_cancel(ft);
+                    }
+                }
+            }
+            printf("FILE CANCELLED (state=%d transferred=%zu)\n",
+                   (int)secnet_file_async_state_of(ft), seen);
+            fflush(stdout);
+            secnet_file_destroy(ft);
+            remove(path);
+        } else if (async_mode) {
+            int paused = 0;
+            st = secnet_file_start_async(ft);
+            if (st != SECNET_OK) {
+                fprintf(stderr, "file start_async failed: %d\n", (int)st);
+                remove(path);
+                return 1;
+            }
+            for (int i = 0; i < 2000000; i++) {
+                secnet_file_async_state_t s = secnet_file_async_state_of(ft);
+                if (s == SECNET_FILE_ASYNC_COMPLETED || s == SECNET_FILE_ASYNC_FAILED ||
+                    s == SECNET_FILE_ASYNC_CANCELLED) {
+                    break;
+                }
+                st = secnet_file_poll_async(ft, 2);
+                if (st != SECNET_OK && st != SECNET_ERR_AGAIN && st != SECNET_ERR_TIMEOUT) {
+                    break;
+                }
+                if (pause_mode && !paused && secnet_file_async_state_of(ft) == SECNET_FILE_ASYNC_ACTIVE) {
+                    if (secnet_file_pause_async(ft) == SECNET_OK) {
+                        for (int k = 0; k < 10; k++) {
+                            (void)secnet_file_poll_async(ft, 1);
+                        }
+                        (void)secnet_file_resume_async(ft);
+                    }
+                    paused = 1;
+                }
+            }
+            if (secnet_file_async_state_of(ft) != SECNET_FILE_ASYNC_COMPLETED) {
+                fprintf(stderr, "async file send failed: state=%d st=%d\n",
+                        (int)secnet_file_async_state_of(ft), (int)st);
+                remove(path);
+                return 1;
+            }
+            {
+                secnet_file_info_t fi;
+                if (secnet_file_get_info(ft, &fi) == SECNET_OK) {
+                    printf("FILE SENT (async, %llu bytes, sha256=%s, paused=%d)\n",
+                           (unsigned long long)fi.total_size, fi.sha256, paused);
+                }
+            }
+            fflush(stdout);
+            secnet_file_destroy(ft);
+            remove(path);
+        } else {
+            st = secnet_file_run(ft);
+            remove(path);
+            if (st != SECNET_OK) {
+                fprintf(stderr, "file send failed: %d\n", (int)st);
+                return 1;
+            }
+            {
+                secnet_file_info_t fi;
+                if (secnet_file_get_info(ft, &fi) == SECNET_OK) {
+                    printf("FILE SENT (%llu bytes, sha256=%s)\n",
+                           (unsigned long long)fi.total_size, fi.sha256);
+                }
+            }
+            fflush(stdout);
+            secnet_file_destroy(ft);
         }
-        printf("FILE SENT\n");
-        fflush(stdout);
-        secnet_file_destroy(ft);
     }
 
     {

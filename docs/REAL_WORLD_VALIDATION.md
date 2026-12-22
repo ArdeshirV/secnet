@@ -8,9 +8,15 @@
 
 ## Tool
 `tools/netcheck.c` (built with `-DSECNET_BUILD_TOOLS=ON`) — uses only `<secnet/secnet.h>`:
-- `server --certdir DIR --outdir DIR [--bind IP] [--port N] [--mtls-ca CA]`
-- `client --host IP --certdir DIR [--port N] [--sni NAME] [--mtls-cert F --mtls-key F]`
+- `server --certdir DIR --outdir DIR [--bind IP] [--port N] [--mtls-ca CA] [--bytes N] [--async]`
+- `client --host IP --certdir DIR [--port N] [--sni NAME] [--mtls-cert F --mtls-key F] [--slow-ms N] [--bytes N] [--async] [--pause] [--cancel-after N]`
 - `discover --peer-id ID [--port N] [--service-port N] [--seconds N]`
+
+`--async` drives the async file-transfer API on the sender and/or receiver;
+`--pause` pauses and resumes the sender mid-transfer; `--cancel-after N`
+cancels the sender after N bytes and prints the resulting state; `--bytes N`
+sets the generic-transfer and file-transfer size; both sides print the
+SHA-256 of the transferred file for comparison.
 
 It performs: TCP connect/accept → TLS 1.3 handshake via `secnet_session_establish` → generic transfer 64 KiB in 4 KiB chunks with per-byte pattern verification → 64 KiB file transfer → session close → teardown.
 
@@ -23,7 +29,10 @@ It performs: TCP connect/accept → TLS 1.3 handshake via `secnet_session_establ
 | Certificate verification negative: IP 10.194.248.169 with SNI = IP (not in cert SAN) | PASS (correctly rejected) | client `TLS/session establish failed` |
 | LAN discovery (two processes on same host, port 47899, broadcast) | PASS | alpha saw `PEER beta host=10.194.248.169 service_port=47781`; beta saw alpha 47780 |
 | Relay pairing/forwarding | PASS | `relay_tests` (opaque bytes) and `relay_tls_tests` (full TLS 1.3 handshake + framed data both directions through relay, client fingerprint captured) |
-| Interruption/recovery | PASS | `netcheck` server SIGKILLed mid file transfer: client exits cleanly (SECNET_ERR_IO, exit 1) instead of dying on SIGPIPE (fixed); abort/connect failures/reconnect covered by CTest 19/19 |
+| Interruption/recovery | PASS | `netcheck` server SIGKILLed mid file transfer: client exits cleanly (SECNET_ERR_IO, exit 1) instead of dying on SIGPIPE (fixed); abort/connect failures/reconnect covered by CTest |
+| Async file transfer + pause/resume (256 KiB, loopback, TLS) | PASS | `netcheck --async --bytes 262144 --pause`: client `FILE SENT (async, 262144 bytes, sha256=ba1faf7e..., paused=1)`, server `FILE OK (... sha256=ba1faf7e..., mode=async)`; hashes match |
+| Cancel mid-transfer (256 KiB, cancel after 64 KiB) | PASS | client `FILE CANCELLED (state=6 transferred=65536)`; server reports file receive failure; destination `.part` remains (65536 bytes), final file not published |
+| CI loopback smoke (`netcheck --async --pause --bytes 131072`) | PASS | linux job runs server/client and asserts `FILE SENT (async`, `FILE OK`, `mode=async` |
 | TLS-off build | PASS | CTest 12/12 |
 | ASan/UBSan, TSan | PASS | CTest 27/27 each (1.0.3) |
 
@@ -31,7 +40,7 @@ It performs: TCP connect/accept → TLS 1.3 handshake via `secnet_session_establ
 - Two independent physical devices (no second device available).
 - Wi-Fi client isolation / VLAN / OS firewall blocking of broadcast or connections.
 - Real WAN/Internet links, NAT traversal (deferred).
-- Windows/macOS/Android/iOS runtime.
+- Native iOS/Android device runtime (Linux, hosted macOS and hosted Windows CI are covered by automated tests; see `docs/PLATFORM_SUPPORT.md`).
 - Disk-full and interrupted-transfer resume on real filesystem (resume logic covered by protocol checks, no dedicated test).
 
 ## Reproducible two-device procedure

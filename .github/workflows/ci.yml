@@ -24,6 +24,20 @@ jobs:
           cmake --build build -j
       - name: Run tests (TLS on)
         run: ctest --test-dir build --output-on-failure
+      - name: netcheck loopback smoke (async + pause)
+        run: |
+          cmake -S . -B build -DSECNET_BUILD_TOOLS=ON
+          cmake --build build --target secnet_netcheck -j
+          mkdir -p /tmp/nc-out
+          ./build/secnet_netcheck server --certdir build/test-certs --outdir /tmp/nc-out --bind 127.0.0.1 --port 47600 --async --bytes 131072 > /tmp/nc-server.log 2>&1 &
+          SRV=$!
+          sleep 1
+          ./build/secnet_netcheck client --host 127.0.0.1 --certdir build/test-certs --port 47600 --sni localhost --async --pause --bytes 131072 > /tmp/nc-client.log 2>&1
+          wait $SRV
+          cat /tmp/nc-client.log /tmp/nc-server.log
+          grep -q "FILE SENT (async" /tmp/nc-client.log
+          grep -q "FILE OK" /tmp/nc-server.log
+          grep -q "mode=async" /tmp/nc-server.log
       - name: Sanitizer build and tests
         run: |
           cmake -S . -B build-asan -DSECNET_ENABLE_SANITIZERS=ON
