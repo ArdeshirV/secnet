@@ -75,3 +75,7 @@ All releases published as source only (no platform binaries). Every tag annotate
 ## v1.1.3 — 2026-12-22
 - Transfer receiver bounds validation fix, portable transfer bounds test, STUN parser extraction + fuzz harness, 31 tests main/ASan/TSan, 14 TLS-off/pure-C. ABI 2, 78 functions.
 - Tag v1.1.3 -> 8c29cbe; GitHub release https://github.com/ArdeshirV/secnet/releases/tag/v1.1.3. All CI jobs green on code commit 4bbebe2; macOS runner cancelled on version-bump commit (infrastructure queue).
+
+## v1.1.4 — 2026-12-22
+- Tag v1.1.4 -> 1ac3b9f; GitHub release https://github.com/ArdeshirV/secnet/releases/tag/v1.1.4
+- STUN response source address/port validation (RFC 5389 7.3.1), spoofed-source regression test. ABI 2, 78 functions, 31 tests main/ASan/TSan, 14 TLS-off/pure-C. CI all green on code commit 0ec23b7; macOS runner cancelled in queue on version-bump commit.
