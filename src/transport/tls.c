@@ -108,6 +108,15 @@ static int hex_is_valid(const char *hex) {
     return 1;
 }
 
+static int ct_equal_hex(const char *a, const char *b) {
+    unsigned char diff = 0;
+    size_t i;
+    for (i = 0; i < 64 && a[i] != '\0' && b[i] != '\0'; i++) {
+        diff |= (unsigned char)(a[i] ^ b[i]);
+    }
+    return diff == 0 && a[i] == '\0' && b[i] == '\0';
+}
+
 static void cert_fingerprint_hex(X509 *cert, char out[65]) {
     unsigned char md[EVP_MAX_MD_SIZE];
     unsigned int md_len = 0;
@@ -431,7 +440,7 @@ secnet_status_t secnet_tls_handshake_step(secnet_connection_t *conn) {
         cert_fingerprint_hex(peer, tc->peer_fingerprint);
         X509_free(peer);
         if (tc->pinned_fingerprint[0] != '\0' &&
-            strcmp(tc->peer_fingerprint, tc->pinned_fingerprint) != 0) {
+            !ct_equal_hex(tc->peer_fingerprint, tc->pinned_fingerprint)) {
             return SECNET_ERR_AUTH;
         }
         tc->established = 1;

@@ -7,6 +7,15 @@
 #include <string.h>
 
 #define RELAY_HS_MAGIC "SNRL"
+static int ct_equal(const uint8_t *a, const uint8_t *b, size_t n) {
+    uint8_t diff = 0;
+    size_t i;
+    for (i = 0; i < n; i++) {
+        diff |= (uint8_t)(a[i] ^ b[i]);
+    }
+    return diff == 0;
+}
+
 #define RELAY_HS_AUTH_MAGIC "SNRA"
 #define RELAY_HS_TAG_LEN 32u
 #define RELAY_HS_MAX (5u + SECNET_RELAY_ROOM_MAX + RELAY_HS_TAG_LEN)
@@ -250,8 +259,8 @@ static int half_parse_handshake(secnet_relay_t *r, struct secnet_relay_half *h) 
                                    expected) != SECNET_OK) {
                 return -1;
             }
-            if (memcmp(expected, h->inbuf + h->in_off + 5 + room_len,
-                       RELAY_HS_TAG_LEN) != 0) {
+            if (!ct_equal(expected, h->inbuf + h->in_off + 5 + room_len,
+                          RELAY_HS_TAG_LEN)) {
                 return -1;
             }
         }
