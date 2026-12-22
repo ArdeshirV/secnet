@@ -20,7 +20,7 @@ Independent C11 networking library (current release: **1.0.2**, ABI version 2).
 - Relay readiness (`src/core/relay.c`): opaque room-pairing relay that forwards encrypted bytes only; TLS remains end-to-end. STUN/ICE/TURN deferred (see `.circular/DECISIONS.md` D-001).
 
 ## Documentation
-- `docs/API_REFERENCE.md` (all 77 public functions), `docs/FUZZING.md` (fuzz targets and campaigns), `docs/PROTOCOL.md` (wire formats), `docs/API_SPECIFICATION.md`, `docs/CLI_REFERENCE.md`, `docs/TROUBLESHOOTING.md`, `docs/PLATFORM_SUPPORT.md`, `docs/THREADING.md`, `docs/SECURITY_REVIEW.md`
+- `docs/API_REFERENCE.md` (all 77 public functions), `docs/FUZZING.md` (fuzz targets and campaigns), `docs/PERFORMANCE.md` (baseline measurements), `docs/PROTOCOL.md` (wire formats), `docs/API_SPECIFICATION.md`, `docs/CLI_REFERENCE.md`, `docs/TROUBLESHOOTING.md`, `docs/PLATFORM_SUPPORT.md`, `docs/THREADING.md`, `docs/SECURITY_REVIEW.md`
 
 ## v1.0.2 compatibility notes
 - ABI version remains 2; all 77 public functions and public struct layouts/enums are unchanged from 0.3.2. No source or binary migration is required for existing 0.3.x consumers.

@@ -366,6 +366,8 @@ static void test_repeated_and_slow_transfers(const char *cert_dir) {
     run_one_transfer(ctx, csess, ssess, src_dir, dst_dir, "r1.bin", 1024, 1, 0, 1);
     run_one_transfer(ctx, csess, ssess, src_dir, dst_dir, "r2.bin", 20000, 2, 0, 0);
     run_one_transfer(ctx, csess, ssess, src_dir, dst_dir, "slow.bin", 65536, 3, 1, 0);
+    run_one_transfer(ctx, csess, ssess, src_dir, dst_dir, "m1.bin", 1024u * 1024u, 4, 0, 0);
+    run_one_transfer(ctx, csess, ssess, src_dir, dst_dir, "m4.bin", 4u * 1024u * 1024u, 5, 0, 0);
 #ifndef _WIN32
     if (geteuid() != 0) {
         test_receiver_permission_failure(ctx, csess, ssess, src_dir, dst_dir);
