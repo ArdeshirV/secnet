@@ -323,3 +323,10 @@
 - tools/netcheck.c extended: --bytes, --async (sender/receiver), --pause (pause/resume mid-transfer), --cancel-after N, SHA-256 printed by both sides.
 - Loopback verification: async+pause 256 KiB hashes match (`ba1faf7e...`); cancel after 64 KiB -> client state CANCELLED transferred=65536, server fails, `.part` 65536 bytes retained, destination not published.
 - CI linux job adds a netcheck loopback smoke (async+pause, 128 KiB); README documents tool usage; REAL_WORLD_VALIDATION updated.
+
+## 2026-12-22 — Apple toolchain discovery and macOS cross-build
+- Inspected `$HOME/Documents/Apps/Apple`: osxcross target with MacOSX.sdk/10.13/15.1/16.1 SDKs, x86_64-apple-darwin17 and aarch64-apple-darwin24.1 drivers; no iPhoneOS/iPhoneSimulator SDKs; swift toolchain; no darling runtime (symlink target missing).
+- osxcross `ld` fails on host (missing libxml2.so.2, libdispatch.so); workaround: NDK clang (`--target=<arch>-apple-macos11`) + NDK `ld64.lld` (`-platform_version macos 11.0 11.0`) + osxcross MacOSX.sdk.
+- Added project-local `cmake/macos-cross-toolchain.cmake` (env: MACOS_SDK_DIR, MACOS_CLANG, MACOS_LLD; option MACOS_ARCH x86_64/arm64).
+- Verified: macOS x86_64 and arm64 libraries (libsecnet .dylib + static + CLI) and full CTest binaries cross-compiled (TLS off, pure-C hash); Mach-O x86_64/arm64 outputs. Runtime on macOS covered by native macOS CI (27/27).
+- iOS: no Apple iOS SDK -> blocked; documented.
