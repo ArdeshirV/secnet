@@ -171,9 +171,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: android-actions/setup-android@v3
       - name: Install Android NDK
-        run: sdkmanager "ndk;27.2.12479018"
+        run: |
+          SDK="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          SM="$(ls "$SDK"/cmdline-tools/*/bin/sdkmanager | head -1)"
+          yes | "$SM" --licenses >/dev/null 2>&1 || true
+          "$SM" "ndk;27.2.12479018" >/dev/null
       - name: Cross-build (Android arm64-v8a, TLS off, pure-C hash)
         run: |
           NDK="${ANDROID_HOME:-/usr/local/lib/android/sdk}/ndk/27.2.12479018"
