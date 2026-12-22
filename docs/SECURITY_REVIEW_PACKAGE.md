@@ -60,6 +60,14 @@ libsecnet 1.1.5. It is **not** an independent audit.
   relay handshake parser (deterministic malformed-handshake sweeps), discovery
   parser (pseudo-random IPv4/IPv6 sweeps).
 
+## Secret lifecycle
+- Pure-C HMAC-SHA256 wipes key, ipad/opad and inner-hash buffers from the stack
+  after use (`hmac_zero`).
+- Relay clears `auth_key` via volatile write before freeing the relay; the
+  caller-provided `auth_secret` string remains caller-owned.
+- TLS private keys and trust stores are owned by OpenSSL; no copies are made by
+  libsecnet. TLS pinned fingerprints are public values.
+
 ## Residual risks / known limitations
 - No independent audit; no formal certification; no FIPS claims.
 - Discovery/relay/STUN are not authentication protocols; TLS is the security

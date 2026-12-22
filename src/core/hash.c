@@ -192,6 +192,13 @@ void secnet_sha256_free(secnet_sha256_t *h) {
 }
 
 #ifndef SECNET_USE_OPENSSL
+static void hmac_zero(void *p, size_t n) {
+    volatile uint8_t *v = (volatile uint8_t *)p;
+    while (n-- > 0) {
+        *v++ = 0;
+    }
+}
+
 secnet_status_t secnet_hmac_sha256(const void *key, size_t key_len,
                                    const void *data, size_t data_len,
                                    uint8_t out[32]) {
@@ -226,6 +233,10 @@ secnet_status_t secnet_hmac_sha256(const void *key, size_t key_len,
     sha256_update(&s, opad, 64);
     sha256_update(&s, inner, 32);
     sha256_final(&s, out);
+    hmac_zero(k, sizeof(k));
+    hmac_zero(ipad, sizeof(ipad));
+    hmac_zero(opad, sizeof(opad));
+    hmac_zero(inner, sizeof(inner));
     return SECNET_OK;
 }
 #else

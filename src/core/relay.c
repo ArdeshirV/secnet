@@ -84,6 +84,15 @@ void secnet_relay_destroy_internal(secnet_relay_t *r) {
         secnet_sock_close(r->listener);
     }
     relay_unregister(r);
+    {
+        volatile uint8_t *v = (volatile uint8_t *)r->auth_key;
+        size_t n = sizeof(r->auth_key);
+        while (n-- > 0) {
+            *v++ = 0;
+        }
+        r->auth_key_len = 0;
+        r->has_auth = 0;
+    }
     r->magic = 0;
     free(r);
 }
