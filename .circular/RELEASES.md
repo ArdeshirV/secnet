@@ -57,3 +57,8 @@ All releases published as source only (no platform binaries). Every tag annotate
 ## v1.0.3 — 2026-12-22
 - Patch release: no library code changes; IPv6 portable test, larger reliability transfers, performance baseline, Android example CI, docs.
 - ABI 2, 77 functions; 27 tests main/ASan/TSan, 12 TLS-off/pure-C.
+
+## v1.1.0 — 2026-12-22
+- Minor release: additive `secnet_stun_binding` (RFC 5389 Binding client), 78 SECNET_API functions, ABI 2 unchanged; constant-time relay HMAC tag and TLS pin comparison; macOS x86_64/arm64 cross toolchain; expanded Windows/macOS test portability.
+- Local: main/ASan/UBSan/TSan 28/28, TLS-off/pure-C 13/13, external C consumer PASS, 78 declared == exported.
+- CI: linux, macos, windows-native, mingw-cross, aarch64-cross, android-ndk, fuzz, windows-wine; API symbol count check updated to 78 (65bd73d).
