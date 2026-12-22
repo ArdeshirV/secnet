@@ -156,7 +156,17 @@ static void server_build_and_send(stun_sock_t fd, int mode, int is_v6) {
             n = (ssize_t)o;
         }
     }
-    if (is_v6) {
+    if (mode == 9) {
+        /* Spoofed-source response: reply from a different UDP socket/port. */
+        stun_sock_t out = socket(is_v6 ? AF_INET6 : AF_INET, SOCK_DGRAM, 0);
+        assert(out != (stun_sock_t)-1);
+        if (is_v6) {
+            (void)sendto(out, (const char *)resp, (int)n, 0, (struct sockaddr *)&from6, (socklen_t)fl);
+        } else {
+            (void)sendto(out, (const char *)resp, (int)n, 0, (struct sockaddr *)&from4, (socklen_t)fl);
+        }
+        STUN_CLOSE(out);
+    } else if (is_v6) {
         (void)sendto(fd, (const char *)resp, (int)n, 0, (struct sockaddr *)&from6, (socklen_t)fl);
     } else {
         (void)sendto(fd, (const char *)resp, (int)n, 0, (struct sockaddr *)&from4, (socklen_t)fl);
@@ -447,6 +457,26 @@ int main(void) {
 #endif
         secnet_test_sleep_ms(60);
         memset(&ep, 0, sizeof(ep)); strcpy(ep.host, "127.0.0.1"); ep.port = 49320;
+        init_result(&r);
+        st = secnet_stun_binding(&ep, 600, &r);
+        assert(st == SECNET_ERR_TIMEOUT || st == SECNET_ERR_IO);
+#ifdef _WIN32
+        WaitForSingleObject(th, 5000); CloseHandle(th);
+#else
+        pthread_join(th, NULL);
+#endif
+    }
+    /* Spoofed source port response ignored -> timeout/IO */
+    {
+        srv_arg_t arg = { 49325, 9, 0 };
+#ifdef _WIN32
+        HANDLE th = CreateThread(NULL, 0, server_thread, &arg, 0, NULL);
+#else
+        pthread_t th;
+        assert(pthread_create(&th, NULL, server_thread, &arg) == 0);
+#endif
+        secnet_test_sleep_ms(60);
+        memset(&ep, 0, sizeof(ep)); strcpy(ep.host, "127.0.0.1"); ep.port = 49325;
         init_result(&r);
         st = secnet_stun_binding(&ep, 600, &r);
         assert(st == SECNET_ERR_TIMEOUT || st == SECNET_ERR_IO);

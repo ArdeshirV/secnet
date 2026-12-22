@@ -8,8 +8,10 @@ returns the server-reflexive address (`MAPPED-ADDRESS` and
 
 - 20-byte header, magic cookie `0x2112A442`, random 96-bit transaction ID from
   the OS CSPRNG (`/dev/urandom` or Windows `BCryptGenRandom`).
-- Response validation: message type, cookie, transaction ID match, 4-byte
-  attribute padding, bounds checks; spoofed/foreign responses ignored.
+- Response validation: source IP address and source port must match the queried
+  server (RFC 5389 section 7.3.1; IPv6 `%zone` suffixes stripped for comparison);
+  message type, cookie, transaction ID match, 4-byte attribute padding, bounds
+  checks; spoofed/foreign responses ignored.
 - Bounded retransmission (500 ms doubling up to 4 s) until `timeout_ms`.
 - Attribute decoding for IPv4 (family 1) and IPv6 (family 2), XOR decoding for
   XOR-MAPPED-ADDRESS per RFC 5389 section 15.2.

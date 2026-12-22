@@ -64,6 +64,43 @@ static int stun_is_v6_literal(const char *host) {
     return host != NULL && strchr(host, ':') != NULL;
 }
 
+/* Compares a received source address text with the queried server address.
+ * Strips any %zone suffix from IPv6 literals before comparison. */
+static int stun_same_addr(const char *a, const char *b, int is_v6) {
+    char ip_a[64], ip_b[64];
+    uint8_t bin_a[16], bin_b[16];
+
+    if (a == NULL || b == NULL) {
+        return 0;
+    }
+    if (strlen(a) >= sizeof(ip_a) || strlen(b) >= sizeof(ip_b)) {
+        return 0;
+    }
+    memcpy(ip_a, a, strlen(a) + 1);
+    memcpy(ip_b, b, strlen(b) + 1);
+    if (is_v6) {
+        char *pct;
+        pct = strchr(ip_a, '%');
+        if (pct != NULL) {
+            *pct = '\0';
+        }
+        pct = strchr(ip_b, '%');
+        if (pct != NULL) {
+            *pct = '\0';
+        }
+        if (inet_pton(AF_INET6, ip_a, bin_a) != 1 ||
+            inet_pton(AF_INET6, ip_b, bin_b) != 1) {
+            return 0;
+        }
+        return memcmp(bin_a, bin_b, 16) == 0;
+    }
+    if (inet_pton(AF_INET, ip_a, bin_a) != 1 ||
+        inet_pton(AF_INET, ip_b, bin_b) != 1) {
+        return 0;
+    }
+    return memcmp(bin_a, bin_b, 4) == 0;
+}
+
 /* Decodes a STUN address attribute (family 1=IPv4, 2=IPv6) into text+port.
  * If xor_cookie is non-NULL, applies RFC 5389 XOR decoding using cookie and
  * the 12-byte transaction id. */
@@ -290,6 +327,12 @@ secnet_status_t secnet_stun_binding(const secnet_endpoint_t *server,
             }
             secnet_sock_close(sock);
             return st;
+        }
+        /* RFC 5389 section 7.3.1: ignore responses that do not come from the
+         * server's IP address and port. */
+        if (from_port != server->port ||
+            !stun_same_addr(from_ip, server->host, is_v6)) {
+            continue;
         }
         {
             int pr = secnet_stun_parse_response(resp, n,
