@@ -1,4 +1,4 @@
-# Performance and Resource Baseline (1.1.4+)
+# Performance and Resource Baseline (1.1.5+)
 
 Measured on the single Linux x86_64 development host (loopback, TLS 1.3 via
 OpenSSL 3.5.5, GCC 15.2.0, -O2 default CMake Release-less build). Numbers are

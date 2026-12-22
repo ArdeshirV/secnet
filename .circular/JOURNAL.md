@@ -368,3 +368,8 @@
 - Fixed/reviewed: STUN binding now validates source IP/port against queried server (RFC 5389 7.3.1), IPv6 zone stripped for comparison; spoofed-source regression test added. Doc updates in STUN_ICE_TURN, API_REFERENCE, SECURITY_REVIEW_PACKAGE.
 - Verified local main/ASan/TSan 31/31, TLS-off/pure-C 14/14, ABI snapshot 78; Wine STUN/reliability/publication tests OK.
 - Released v1.1.4 (patch).
+
+## 2026-12-22 — session_close op overwrite fix, CI smoke retry, v1.1.5
+- Found/high: secnet_session_close replaced conn->ops_head/tail without checking pending ops (leak + callback dropped + concurrent close could corrupt queue). Fix: returns INVALID_STATE when conn operation pending. Regression in test_session_close.
+- CI netcheck loopback smoke: retry loop for bind/accept race observed once on a fresh runner.
+- Local main/ASan/TSan 31/31, TLS-off 14/14; CI all 8 jobs green at 4a32383; released v1.1.5.

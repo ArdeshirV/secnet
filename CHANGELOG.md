@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.5 — 2026-12-22
+- Fixed: `secnet_session_close` overwrote a pending connection operation in `conn->ops_head/tail` (leaking the operation and never invoking its callback). It now returns `SECNET_ERR_INVALID_STATE` while a connection operation is pending; session remains ESTABLISHED.
+- Tests: session close regression case (pending async send completes normally, close rejected, session unchanged); 31 tests main/ASan/UBSan/TSan, 14 TLS-off/pure-C.
+- CI: netcheck loopback smoke retries bind/accept race on fresh runners.
+- ABI 2, 78 `SECNET_API` functions unchanged.
+
 ## 1.1.4 — 2026-12-22
 - Security: STUN Binding client now validates the UDP response source IP address and port against the queried server (RFC 5389 section 7.3.1); responses from other sources are ignored, preventing off-path spoofed responses with a known transaction ID. IPv6 `%zone` suffixes are stripped before address comparison.
 - Test: spoofed-source-port STUN regression case added (response sent from a different UDP socket must be ignored); portable thread-based STUN test verified on Windows/Wine and Linux.
