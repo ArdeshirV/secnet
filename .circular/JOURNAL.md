@@ -337,3 +337,8 @@
 - STUN Binding client (RFC 5389) `secnet_stun_binding` added as additive API (78 SECNET_API total): UDP IPv4/IPv6 literal, OS CSPRNG transaction id, retransmit backoff, MAPPED/XOR-MAPPED/OTHER decode, bounds checks; tests/unit/test_stun.c (fake server: normal, error, truncated, wrong txid, unreachable).
 - Docs: docs/STUN_ICE_TURN.md, API reference updated; counts 28 tests main/ASan/TSan, 13 TLS-off.
 - Verified: Linux main/ASan/TSan 28/28, TLS-off 13/13; MinGW cross-build OK; 78 declared == 78 exported.
+
+## 2026-12-22 — STUN slice committed, minor release 1.1.0
+- Added additive `secnet_stun_binding` (RFC 5389 Binding client), 78 SECNET_API functions, ABI 2; constant-time relay HMAC tag + TLS pin compare; macOS cross toolchain; tests 28 main/ASan/TSan, 13 TLS-off; 78 declared == 78 exported.
+- Version bumped to 1.1.0; docs/changelog/checklist updated; macOS cross-build x86_64 and MinGW cross-build verified; external C consumer TLS transfer PASS at 1.1.0.
+- Outstanding: two-device LAN, iOS (no SDK), Android runtime, ICE/TURN full stack (only STUN Binding slice), independent audit, long-running fuzzing.

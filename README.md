@@ -1,6 +1,6 @@
 # libsecnet — Cross-Platform Secure Networking Library
 
-Independent C11 networking library (current release: **1.0.3**, ABI version 2).
+Independent C11 networking library (current release: **1.1.0**, ABI version 2).
 
 ## Current scope (implemented)
 - Public messaging helpers: `secnet_connection_send_message` / `secnet_connection_recv_message` (flag 0x10 frames).
@@ -22,10 +22,10 @@ Independent C11 networking library (current release: **1.0.3**, ABI version 2).
 ## Documentation
 - `docs/API_REFERENCE.md` (all 78 public functions), `docs/FUZZING.md` (fuzz targets and campaigns), `docs/PERFORMANCE.md` (baseline measurements), `docs/PROTOCOL.md` (wire formats), `docs/API_SPECIFICATION.md`, `docs/CLI_REFERENCE.md`, `docs/TROUBLESHOOTING.md`, `docs/PLATFORM_SUPPORT.md`, `docs/THREADING.md`, `docs/SECURITY_REVIEW.md`
 
-## v1.0.3 compatibility notes
-- ABI version remains 2; all 78 public functions and public struct layouts/enums are unchanged from 0.3.2. No source or binary migration is required for existing 0.3.x consumers.
-- Wire protocol META/RESUME/DATA/FIN/ERR is unchanged. Receivers now enforce `name_len + 10 == payload_len` for META and reject stale `.part` larger than the declared total.
-- STUN/ICE/TURN remains deferred for 1.0.3; LAN discovery and direct/relay transfers are the supported networking paths.
+## v1.1.0 compatibility notes
+- ABI version remains 2. All 77 functions from 1.0.x are unchanged; `secnet_stun_binding()` is added (78 `SECNET_API` functions total). No source or binary migration is required for existing 1.0.x consumers.
+- Wire protocol META/RESUME/DATA/FIN/ERR is unchanged.
+- STUN Binding client (RFC 5389) is implemented as a standalone primitive; ICE/TURN remains deferred (see `docs/STUN_ICE_TURN.md`). LAN discovery and direct/relay transfers remain the supported networking paths.
 - Validation limits: Linux x86_64 main/ASan/TSan 28/28 and TLS-off 13/13 are verified; Windows publication test runs under Wine; native Windows/macOS/Android/iOS runtime, two physical devices, and an independent security audit are not available on this host.
 
 ## Command-line tool

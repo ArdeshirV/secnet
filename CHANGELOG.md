@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.1.0 — 2026-12-22
+- Additive API: `secnet_stun_binding()` RFC 5389 STUN Binding client over UDP (IPv4/IPv6 server literal), CSPRNG transaction IDs, bounded retransmission, MAPPED/XOR-MAPPED/OTHER address decoding, strict response/attribute validation. 78 `SECNET_API` functions, ABI 2 unchanged.
+- Security: constant-time comparisons for relay HMAC-SHA256 auth tags and TLS pinned certificate fingerprints.
+- Cross-platform: project-local macOS cross-toolchain `cmake/macos-cross-toolchain.cmake`; macOS x86_64 and arm64 library/CLI/test binaries cross-compile with local `MacOSX.sdk` (TLS off, pure-C hash). iOS blocked: no iPhoneOS SDK in local Apple toolchain.
+- Tests: `tests/unit/test_stun.c` (fake STUN server: normal round trip, error response, truncated attributes, wrong transaction ID, unreachable server); 28 tests on Linux main/ASan/UBSan/TSan; 13 on TLS-off/pure-C.
+- CI: ported discovery/relay/poll/peer_session/tls tests to Windows/macOS runners; listener port scans use Windows ephemeral range; Windows builds link `bcrypt`.
+
 ## 1.0.3 — 2026-12-22
 - Portable integration test now covers IPv6 TCP (`::1`) messaging on Windows/macOS CI.
 - Reliability suite extended with 1 MiB and 4 MiB async transfers (mixed workload 1.14 s, 8.6 MiB peak RSS).
