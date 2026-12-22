@@ -120,11 +120,10 @@ jobs:
           cmake -S . -B build-mingw -DCMAKE_TOOLCHAIN_FILE=mingw.cmake -DSECNET_WITH_TLS=OFF
           cmake --build build-mingw -j
           wine build-mingw/secnet_file_win_publish_tests.exe
-      - name: Public API symbol check
+      - name: Public API declaration check
         run: |
           grep -oE "secnet_[a-z0-9_]+\(" include/secnet/secnet.h | tr -d '(' | sort -u > api_decl.txt
-          nm -D --defined-only build/libsecnet.so.0.* | awk '{print $3}' | sort -u > api_exp.txt
-          comm -23 api_decl.txt api_exp.txt
+          diff -u abi/api_symbols.txt api_decl.txt
           test "$(wc -l < api_decl.txt)" -eq 78
 
   fuzz:

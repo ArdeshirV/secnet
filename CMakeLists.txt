@@ -526,6 +526,13 @@ if(SECNET_BUILD_TESTS)
     endif()
     add_test(NAME stun_tests COMMAND secnet_stun_tests)
 
+    if(UNIX AND TARGET secnet_shared)
+        add_test(NAME api_snapshot
+                 COMMAND sh ${CMAKE_CURRENT_SOURCE_DIR}/scripts/check_api_symbols.sh
+                         $<TARGET_FILE:secnet_shared>
+                         ${CMAKE_CURRENT_SOURCE_DIR}/abi/api_symbols.txt)
+    endif()
+
     add_executable(secnet_fuzz_bounded_tests tests/unit/test_fuzz_bounded.c)
     target_link_libraries(secnet_fuzz_bounded_tests PRIVATE secnet)
     if(MSVC)

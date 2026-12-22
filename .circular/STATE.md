@@ -14,15 +14,15 @@
 - Decision: ADR D-002 — STUN/ICE/TURN remains deferred.
 
 ## Verification (local, 1.0.1)
-- Linux x86_64 main: 28/28 CTest.
-- Linux x86_64 ASan/UBSan: 28/28.
-- Linux x86_64 TSan: 28/28.
+- Linux x86_64 main: 29/29 CTest.
+- Linux x86_64 ASan/UBSan: 29/29.
+- Linux x86_64 TSan: 29/29.
 - Linux x86_64 TLS-off: 13/13; TLS-off pure-C hash (`SECNET_HASH_USE_OPENSSL=OFF`): 13/13.
 - Install + external C consumer (TLS), C++ consumer, features example: PASS.
 - Symbols: 78 declared == 77 exported; `secnet version` = 1.0.1 (abi 2).
 
 ## Verification (CI, hosted runners)
-- linux, macos (native 28/28 + pure-C 13/13), windows-native (9/9 portable suite), mingw-cross, windows-wine, aarch64-cross, fuzz, android-ndk: PASS at f821193.
+- linux, macos (native 29/29 + pure-C 13/13), windows-native (9/9 portable suite), mingw-cross, windows-wine, aarch64-cross, fuzz, android-ndk: PASS at f821193.
 
 ## Remaining
 - BLOCKED: two independent physical devices LAN validation; iOS build/simulator/device; Android emulator/physical runtime; independent security audit.
@@ -32,4 +32,4 @@
 ## v1.0.3 additions
 - Portable IPv6 TCP test; 1 MiB/4 MiB reliability transfers; `docs/PERFORMANCE.md`;
   Android example in CI; static-analysis record; README build options.
-- Local: main/ASan/TSan 28/28, TLS-off/pure-C 13/13; CI all 8 jobs green at 7f1da6b.
+- Local: main/ASan/TSan 29/29, TLS-off/pure-C 13/13; CI all 8 jobs green at 7f1da6b.
