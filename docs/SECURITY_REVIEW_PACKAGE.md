@@ -1,7 +1,7 @@
 # Security Review Package (for independent audit)
 
 This package summarizes material an external reviewer needs to assess
-libsecnet 1.1.5. It is **not** an independent audit.
+libsecnet 1.1.6. It is **not** an independent audit.
 
 ## Scope and architecture
 - C11 library: contexts, TCP/IPv4/IPv6 sockets, TLS 1.3 (OpenSSL 3.x),

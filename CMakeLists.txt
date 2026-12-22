@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.16)
-project(secnet VERSION 1.1.5 LANGUAGES C)
+project(secnet VERSION 1.1.6 LANGUAGES C)
 
 set(CMAKE_C_STANDARD 11)
 set(CMAKE_C_STANDARD_REQUIRED ON)

@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.6 — 2026-12-22
+- Security hardening: pure-C HMAC-SHA256 wipes key/ipad/opad/inner buffers from the stack (RFC 2104 key material) after use; relay clears its stored `auth_key` (volatile write) before free.
+- Docs: secret-lifecycle section in SECURITY_REVIEW_PACKAGE.
+- No API/ABI change (78 `SECNET_API` functions, ABI 2). 31 tests main/ASan/UBSan/TSan; 14 TLS-off/pure-C.
+
 ## 1.1.5 — 2026-12-22
 - Fixed: `secnet_session_close` overwrote a pending connection operation in `conn->ops_head/tail` (leaking the operation and never invoking its callback). It now returns `SECNET_ERR_INVALID_STATE` while a connection operation is pending; session remains ESTABLISHED.
 - Tests: session close regression case (pending async send completes normally, close rejected, session unchanged); 31 tests main/ASan/UBSan/TSan, 14 TLS-off/pure-C.

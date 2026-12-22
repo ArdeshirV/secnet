@@ -2,7 +2,7 @@
   "project": "libsecnet",
   "repository": "ArdeshirV/secnet",
   "branch": "main",
-  "version": "1.1.5",
+  "version": "1.1.6",
   "abi_version": 2,
   "latest_tag": "v1.1.2",
   "last_commit": "4636918 (tag v1.0.0); records commit follows",
