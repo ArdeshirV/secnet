@@ -487,6 +487,11 @@ secnet_status_t secnet_session_close(secnet_session_t *session,
     if (conn == NULL || conn->tls == NULL) {
         return SECNET_ERR_INVALID_STATE;
     }
+    /* Do not overwrite a pending connection operation (it would leak and its
+     * callback would never fire). */
+    if (conn->ops_head != NULL) {
+        return SECNET_ERR_INVALID_STATE;
+    }
     op = (secnet_operation_t *)calloc(1, sizeof(*op));
     if (op == NULL) {
         return SECNET_ERR_NOMEM;

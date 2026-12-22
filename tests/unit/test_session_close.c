@@ -111,6 +111,32 @@ int main(int argc, char **argv) {
         assert(pinfo.authenticated == 0);
     }
 
+    /* A pending connection operation must not be overwritten by session close:
+     * close returns INVALID_STATE and the operation still completes normally. */
+    {
+        cbres_t pcb = {0};
+        cbres_t ccb2 = {0};
+        secnet_operation_t *send_op = NULL;
+        assert(secnet_connection_send_async(client, "pending", 7, 5000, on_io,
+                                            &pcb, &send_op) == SECNET_OK);
+        assert(secnet_session_close(csess, 2000, on_io, &ccb2, &op) ==
+               SECNET_ERR_INVALID_STATE);
+        assert(secnet_session_get_state(csess) == (secnet_status_t)SECNET_SESSION_ESTABLISHED);
+        for (int i = 0; i < 500 && pcb.calls == 0; i++) {
+            secnet_context_poll(ctx, 10);
+            sleep_ms(1);
+        }
+        assert(pcb.calls == 1 && pcb.status == SECNET_OK);
+        assert(ccb2.calls == 0);
+        /* Drain the sent frame on the server side. */
+        {
+            char rb[32];
+            size_t got = 0;
+            assert(secnet_connection_recv(server, rb, sizeof(rb), 2000, &got) == SECNET_OK);
+            assert(got == 7);
+        }
+    }
+
     /* Peer destroy must be rejected while its session is active. */
     {
         cbres_t dummy = {0};
