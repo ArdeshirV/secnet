@@ -257,6 +257,63 @@ static void run_one_transfer(secnet_context_t *ctx, secnet_session_t *txsess,
     remove(src);
 }
 
+#ifndef _WIN32
+/* Unwritable destination directory: receiver must fail cleanly, publish
+ * nothing, and work again after permissions are restored. */
+static void test_receiver_permission_failure(secnet_context_t *ctx,
+                                            secnet_session_t *txsess,
+                                            secnet_session_t *rxsess,
+                                            const char *src_dir,
+                                            const char *dst_dir) {
+    char src[900], dst[900];
+    secnet_file_config_t fc;
+    secnet_file_transfer_t *tx = NULL, *rx = NULL;
+    secnet_file_async_state_t rs = 0, ts = 0;
+    int i;
+
+    snprintf(src, sizeof(src), "%s/perm.bin", src_dir);
+    snprintf(dst, sizeof(dst), "%s/perm.bin", dst_dir);
+    fill_file(src, 4096, 9);
+    assert(chmod(dst_dir, 0500) == 0);
+
+    secnet_file_config_init(&fc);
+    fc.role = SECNET_FILE_SENDER;
+    fc.path = src;
+    fc.chunk_size = 1024;
+    fc.timeout_ms = 2000;
+    assert(secnet_file_create(ctx, txsess, &fc, &tx) == SECNET_OK);
+    secnet_file_config_init(&fc);
+    fc.role = SECNET_FILE_RECEIVER;
+    fc.path = dst_dir;
+    fc.chunk_size = 1024;
+    fc.timeout_ms = 2000;
+    assert(secnet_file_create(ctx, rxsess, &fc, &rx) == SECNET_OK);
+    assert(secnet_file_start_async(tx) == SECNET_OK);
+    assert(secnet_file_start_async(rx) == SECNET_OK);
+    for (i = 0; i < 5000; i++) {
+        rs = secnet_file_async_state_of(rx);
+        ts = secnet_file_async_state_of(tx);
+        if ((rs == SECNET_FILE_ASYNC_FAILED || rs == SECNET_FILE_ASYNC_COMPLETED) &&
+            (ts == SECNET_FILE_ASYNC_FAILED || ts == SECNET_FILE_ASYNC_COMPLETED)) {
+            break;
+        }
+        (void)secnet_file_poll_async(tx, 2);
+        (void)secnet_file_poll_async(rx, 2);
+    }
+    assert(rs == SECNET_FILE_ASYNC_FAILED);
+    assert(ts != SECNET_FILE_ASYNC_COMPLETED);
+    assert(access(dst, F_OK) != 0);
+    secnet_file_destroy(tx);
+    secnet_file_destroy(rx);
+    assert(chmod(dst_dir, 0700) == 0);
+    remove(src);
+
+    /* Recovery after permission restore. */
+    run_one_transfer(ctx, txsess, rxsess, src_dir, dst_dir, "perm-ok.bin",
+                     4096, 10, 0, 0);
+}
+#endif
+
 static void test_repeated_and_slow_transfers(const char *cert_dir) {
     secnet_config_t cfg;
     secnet_context_t *ctx = NULL;
@@ -309,6 +366,11 @@ static void test_repeated_and_slow_transfers(const char *cert_dir) {
     run_one_transfer(ctx, csess, ssess, src_dir, dst_dir, "r1.bin", 1024, 1, 0, 1);
     run_one_transfer(ctx, csess, ssess, src_dir, dst_dir, "r2.bin", 20000, 2, 0, 0);
     run_one_transfer(ctx, csess, ssess, src_dir, dst_dir, "slow.bin", 65536, 3, 1, 0);
+#ifndef _WIN32
+    if (geteuid() != 0) {
+        test_receiver_permission_failure(ctx, csess, ssess, src_dir, dst_dir);
+    }
+#endif
 
     cleanup_temp_dir(src_dir, "none");
     cleanup_temp_dir(dst_dir, "none");
