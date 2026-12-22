@@ -41,6 +41,15 @@ reading. Not a substitute for an independent security audit or certification.
 - Blocking file sender honors `secnet_file_cancel` from the last chunk's progress callback.
 - macOS portability: `getifaddrs` loopback detection, `_DARWIN_C_SOURCE`, `SO_REUSEPORT` same-port limitation documented.
 
+## Static analysis (1.0.2)
+- clang-tidy 23.1.6 (`clang-analyzer-*`, `bugprone-*`, `cert-*`) run over
+  `src/core/*.c`, `src/transport/*.c`, `cli/main.c`: no memory-safety, UAF,
+  double-free, or null-deref findings. Noted false positives/low-risk items:
+  `memcpy` null-termination warnings on fixed-size binary protocol buffers,
+  signed-bitwise warnings on byte masking, `snprintf` return-value notices, and
+  a stream-analyzer warning on the pre-pass SHA-256 `fread` loop (EOF is
+  checked via `got == 0` + `ferror`). No code changes required.
+
 ## Residual risks (documented)
 - No independent security audit. Bounded local fuzzing (see `docs/FUZZING.md` for
   campaign evidence: 70.4M frame-parser and 57.3M file-parser executions with no
