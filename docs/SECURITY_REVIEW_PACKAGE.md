@@ -77,6 +77,38 @@ libsecnet 1.1.7. It is **not** an independent audit.
 - ICE/TURN not implemented; STUN Binding only.
 - Long-running fuzzing not performed.
 
+## Questions for an independent auditor
+1. Does any path reach file publication (POSIX `linkat`, Windows
+   `SetFileInformationByHandle`) without a successful SHA-256 verification of
+   the full declared byte count (including optional `expected_sha256` pin)?
+2. Can a peer-controlled filename escape the destination directory or be
+   interpreted as a path/symlink/junction on POSIX or Windows?
+3. Can a malformed META/RESUME/DATA/FIN/ERR frame cause out-of-bounds access,
+   integer overflow in offset/total arithmetic, or unbounded allocation?
+4. Is the TLS 1.3 verification always enforced for clients (chain + hostname/IP
+   + optional pin) and is the pin comparison constant-time? Can any fallback
+   disable verification?
+5. Does `secnet_session_close`/`secnet_connection_close`/`secnet_destroy` leave
+   dangling callbacks or skip operation callbacks? Are double-close and
+   callback-reentrancy paths safe?
+6. Can a STUN response with a matching transaction ID but a different source
+   address/port, malformed attributes, or a spoofed error message mislead the
+   client?
+7. Are relay room auth tags compared constant-time, and are legacy unauthenticated
+   rooms only accepted when no secret is configured? Is the documented lack of
+   per-connection nonce acceptable for the threat model?
+8. Are discovery announcements treated only as hints (never authentication), and
+   can malformed discovery packets crash or exhaust the peer table?
+9. Are resource limits (frame size, transfer total, relay buffers/pairs,
+   discovery peers, queued bytes) enforced before allocation and cannot be
+   bypassed?
+10. Are sensitive buffers (HMAC pads, relay auth key) cleared on all paths, and
+    are there any secret leaks in logs/errors?
+11. Does the test/fuzz/build evidence support the documented platform claims
+    (distinguishing cross-build vs native CI vs physical device)?
+12. Are any deferred items (ICE/TURN, iOS/Android runtime, two-device LAN,
+    independent audit) described without overstating capability?
+
 ## Reviewer entry points
 - Public header: `include/secnet/secnet.h`
 - Parsers: `src/transport/frame.c`, `src/core/file.c` (META/FIN/ERR),
