@@ -25,4 +25,4 @@ Opaque handles are defined only in internal headers. Public headers expose no im
 - OpenSSL 3.x only (optional via `-DSECNET_WITH_TLS=OFF`). No custom cryptography.
 - No dependency on `libbenc` or Securitor.
 - TLS 1.3 protects the channel; application content encryption remains the application's responsibility.
-- Full STUN/ICE/TURN is deferred pending an external dependency decision (`.circular/DECISIONS.md` D-001).
+- STUN Binding (RFC 5389) is implemented as a standalone client primitive (`secnet_stun_binding`); full ICE/TURN remains deferred (`.circular/DECISIONS.md` D-002).
