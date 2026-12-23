@@ -6,6 +6,7 @@ request/response to a STUN server IP literal (IPv4 or IPv6) over UDP and
 returns the server-reflexive address (`MAPPED-ADDRESS` and
 `XOR-MAPPED-ADDRESS`, plus `OTHER-ADDRESS` if present).
 
+- `server.host` must be an IPv4/IPv6 literal (zone suffix allowed); hostnames are rejected with `INVALID_ARGUMENT` rather than silently timing out.
 - 20-byte header, magic cookie `0x2112A442`, random 96-bit transaction ID from
   the OS CSPRNG (`/dev/urandom` or Windows `BCryptGenRandom`).
 - Response validation: source IP address and source port must match the queried

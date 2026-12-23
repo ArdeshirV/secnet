@@ -265,6 +265,15 @@ int main(void) {
     ep.port = 3478;
     r.struct_size = 0;
     assert(secnet_stun_binding(&ep, 1000, &r) == SECNET_ERR_INVALID_ARGUMENT);
+    /* Non-literal hostname rejected (contract: IP literal only) */
+    memset(&ep, 0, sizeof(ep));
+    strcpy(ep.host, "localhost");
+    ep.port = 3478;
+    init_result(&r);
+    assert(secnet_stun_binding(&ep, 200, &r) == SECNET_ERR_INVALID_ARGUMENT);
+    strcpy(ep.host, "not-an-ip");
+    init_result(&r);
+    assert(secnet_stun_binding(&ep, 200, &r) == SECNET_ERR_INVALID_ARGUMENT);
 
     {
         srv_arg_t arg = { 49331, 0, 0 };

@@ -197,7 +197,7 @@ CREATED -> NEGOTIATING -> ACTIVE -> VERIFYING -> COMPLETED
 
 ## STUN Binding primitive (additive in 1.1.7)
 - `secnet_stun_binding(&server, timeout_ms, &result)` performs one RFC 5389
-  Binding transaction over UDP and fills `secnet_stun_result_t` with
+  Binding transaction over UDP (`server.host` must be an IPv4/IPv6 literal) and fills `secnet_stun_result_t` with
   `MAPPED-ADDRESS` / `XOR-MAPPED-ADDRESS` (and `OTHER-ADDRESS` if present).
   See `docs/STUN_ICE_TURN.md`. ICE and TURN remain deferred (D-002).
 

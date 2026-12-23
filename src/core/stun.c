@@ -270,6 +270,25 @@ secnet_status_t secnet_stun_binding(const secnet_endpoint_t *server,
         return SECNET_ERR_INTERNAL;
     }
     is_v6 = stun_is_v6_literal(server->host);
+    {
+        char lit[64];
+        uint8_t bin[16];
+        if (strlen(server->host) >= sizeof(lit)) {
+            return SECNET_ERR_INVALID_ARGUMENT;
+        }
+        memcpy(lit, server->host, strlen(server->host) + 1);
+        if (is_v6) {
+            char *pct = strchr(lit, '%');
+            if (pct != NULL) {
+                *pct = '\0';
+            }
+            if (inet_pton(AF_INET6, lit, bin) != 1) {
+                return SECNET_ERR_INVALID_ARGUMENT;
+            }
+        } else if (inet_pton(AF_INET, lit, bin) != 1) {
+            return SECNET_ERR_INVALID_ARGUMENT; /* hostnames not resolved */
+        }
+    }
     if (is_v6) {
         st = secnet_sock_udp6_open(0, &sock);
     } else {
