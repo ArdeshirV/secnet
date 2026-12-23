@@ -87,3 +87,7 @@ All releases published as source only (no platform binaries). Every tag annotate
 ## v1.1.6 — 2026-12-22
 - Tag v1.1.6 -> 6e85cc1; GitHub release https://github.com/ArdeshirV/secnet/releases/tag/v1.1.6
 - Pure-C HMAC key material and relay auth key zeroization. ABI 2, 78 functions, 31 tests main/ASan/TSan, 14 TLS-off/pure-C. CI 8 jobs green on 6e85cc1.
+
+## v1.1.7 — 2026-12-23
+- Tag v1.1.7 -> 0ca28b9; GitHub release https://github.com/ArdeshirV/secnet/releases/tag/v1.1.7
+- netcheck client SERVER fingerprint output; documentation accuracy; two-device procedure. No library code changes; ABI 2, 78 functions. CI green except macOS runner cancelled in queue (passed on dc4bd1b).
