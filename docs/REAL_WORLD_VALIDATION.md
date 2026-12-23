@@ -49,19 +49,61 @@ not physical-device validation.
 - Native iOS/Android device runtime (Linux, hosted macOS and hosted Windows CI are covered by automated tests; see `docs/PLATFORM_SUPPORT.md`).
 - Disk-full and interrupted-transfer resume on real filesystem (resume logic covered by protocol checks, no dedicated test).
 
-## Reproducible two-device procedure
-On device A (server):
+## Reproducible two-device procedure (physical hardware required; NOT yet performed)
+Prerequisites: two independent machines on the same L2 LAN (wired or Wi-Fi without
+client isolation); UDP 47820 and TCP 47600 open in host firewalls; same secnet
+source revision built on both; a server certificate whose SAN contains device A's
+IP or DNS name (test certs only have `DNS:localhost,IP:127.0.0.1` — regenerate
+`build/test-certs` with device A's IP and keep `ca.pem` on both devices; never
+disable verification).
+
+Device A (server; use `--bind ::` for IPv6):
 ```sh
 cmake -S . -B build -DSECNET_BUILD_TOOLS=ON && cmake --build build -j
-./build/secnet_netcheck server --certdir build/test-certs --outdir /tmp/recv --bind 0.0.0.0 --port 47600
+./build/secnet_netcheck server --certdir build/test-certs --outdir /tmp/recv --bind 0.0.0.0 --port 47600 --async --bytes 1048576
 ```
-On device B (client), copy the build tree and `build/test-certs` (test certs only):
+Device B (client; copy `build/secnet_netcheck` and `build/test-certs`):
 ```sh
-./build/secnet_netcheck client --host <DEVICE_A_IP> --certdir build/test-certs --port 47600 --sni localhost
+./build/secnet_netcheck client --host <DEVICE_A_IP> --certdir build/test-certs --port 47600 --sni localhost --bytes 1048576 --async --pause
 ```
-Expected: `SESSION ESTABLISHED`, `TRANSFER SENT`, `FILE SENT`, `CLIENT DONE` on B; `TRANSFER OK`, `FILE OK`, `SERVER DONE` on A. Compare `/tmp/recv/<name>` with the sender's source bytes (the sender deletes its temp source; verify using the pattern function or compare hashes by adapting the tool).
+Expected output:
+- Device B: `SESSION ESTABLISHED`, `FILE SENT (async, 1048576 bytes, sha256=<H>, paused=1)`, `SERVER authenticated=1 fingerprint=<F16>...`, `CLIENT DONE`.
+- Device A: `TRANSFER OK`, `FILE OK (..., sha256=<H>, mode=async)`, `PEER authenticated=0` (non-mTLS) or `1` with `--mtls-ca build/test-certs/ca.pem` on A and `--mtls-cert/--mtls-key` on B, `SERVER DONE`.
+- Compare `<H>` on both sides (must match) and compare the client's `SERVER fingerprint` prefix with `openssl x509 -in build/test-certs/server.pem -noout -fingerprint -sha256`.
+
+Cancel / interruption check:
+```sh
+./build/secnet_netcheck client --host <DEVICE_A_IP> --certdir build/test-certs --port 47600 --sni localhost --bytes 1048576 --cancel-after 131072
+# expect: FILE CANCELLED (state=6 transferred=...); server reports receive failure; no published file
+```
+Reconnect: rerun the client against the same server invocation or restart the
+server; `tests/integration/test_tls.c` covers reconnection semantics.
+
 Discovery (both devices, same L2 subnet, UDP 47820 open):
 ```sh
 ./build/secnet_netcheck discover --peer-id deviceA --port 47820 --service-port 47600 --seconds 10
+./build/secnet_netcheck discover --peer-id deviceB --port 47820 --service-port 47601 --seconds 10
 ```
-Note: test certificates have SAN `DNS:localhost,IP:127.0.0.1`; a real two-device test must use a certificate whose SAN contains device A's IP or DNS name (do not disable verification).
+Expected: each prints `PEER <other-id> host=<ip> service_port=<port>` for IPv4 and
+(multicast) `PEER <other-id> host=fe80::...%<iface> ...`.
+
+IPv6: run server with `--bind ::` and client with `--host <DEVICE_A_IPv6>`; link-local
+addresses need a zone (`%eth0`/`%en0`) which is supported by the socket layer and
+reported by discovery.
+
+### Results template (fill from actual device runs)
+| Field | Device A | Device B |
+|---|---|---|
+| OS/version, arch | | |
+| Interface name / IPs (v4, v6 LL) | | |
+| Topology (switch/AP, firewall) | | |
+| Command used | | |
+| Session/TLS established (y/n) | | |
+| `SERVER`/`PEER` fingerprint prefix | | |
+| Transfer size / duration / throughput | | |
+| SHA-256 (both sides) | | |
+| Pause/resume and cancel results | | |
+| Discovery peers observed | | |
+| Interruption/reconnect result | | |
+| Peak RSS (optional) | | |
+| Logs path | | |
