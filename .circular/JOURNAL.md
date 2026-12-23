@@ -377,3 +377,7 @@
 ## 2026-12-22 — Secret zeroization, v1.1.6
 - Pure-C HMAC-SHA256 wipes key/ipad/opad/inner stack buffers (volatile writes); relay clears stored auth_key before free. Docs secret lifecycle in SECURITY_REVIEW_PACKAGE.
 - Verified main/ASan/TSan 31/31, TLS-off/pure-C 14/14, ABI snapshot 78. Released v1.1.6.
+
+## 2026-12-23 — netcheck client fingerprint, doc accuracy, v1.1.7
+- netcheck client prints SERVER authenticated/fingerprint (verified loopback: authenticated=1, async 4 KiB 0.09 s). Docs corrections: SECURITY_REVIEW facts, README/SECURITY NAT statements, validation report PEER semantics, test counts 31/31 & 14/14; two-device procedure + results template.
+- Released v1.1.7 (tooling/docs only; ABI 2, 78 functions, 31 tests main/ASan/TSan).

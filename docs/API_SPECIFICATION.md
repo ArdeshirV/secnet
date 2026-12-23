@@ -1,4 +1,4 @@
-# API Specification (1.1.6)
+# API Specification (1.1.7)
 
 ## Conventions
 - Prefix `secnet_`; types `secnet_*_t`; macros `SECNET_*`.
@@ -25,7 +25,7 @@
 ## Specified modules
 Transport, connection, async runtime, TLS 1.3 (including optional mTLS + fingerprint pinning), peer/session, transfer, file transfer, discovery, and relay APIs are declared in `include/secnet/secnet.h`. See `examples/README.md` for usage and `docs/THREADING.md` for the concurrency contract.
 
-## TLS 1.3 transport (1.1.6, OpenSSL 3.x backend)
+## TLS 1.3 transport (1.1.7, OpenSSL 3.x backend)
 - `secnet_tls_config_init(secnet_tls_config_t *)` — defaults (handshake 10000 ms, shutdown 5000 ms). No-op on NULL.
 - `secnet_tls_context_create(const secnet_tls_config_t *, secnet_tls_context_t **)` — validates struct/ABI/mode; client requires trust store (explicit `ca_file`/`ca_path` or system default paths, never trust-all); server requires `cert_file` + `key_file` and verifies key match (returns `SECNET_ERR_AUTH` on load/key mismatch). Forces TLS 1.3 min and max. `SECNET_ERR_NOT_FOUND` if CA file cannot be loaded.
 - `secnet_tls_context_destroy(secnet_tls_context_t *)` — frees context; NULL safe. Caller must close connections using it first.
@@ -39,19 +39,19 @@ Transport, connection, async runtime, TLS 1.3 (including optional mTLS + fingerp
 - Not implemented: custom trust callbacks, session resumption APIs, per-cipher policy selection.
 
 
-## Frame error handling (1.1.6)
+## Frame error handling (1.1.7)
 - `secnet_connection_recv_frame` marks the connection `SECNET_CONN_FAILED` on any unrecoverable framing error: invalid frame version/header, declared payload above `max_message_size` or caller `cap`, timeout after a partial header/payload, or socket error after bytes were read. This fails closed so desynchronised framing cannot silently corrupt subsequent message boundaries.
 - A timeout with zero header bytes read leaves the connection `SECNET_CONN_OPEN` (receive retry remains valid).
 - `secnet_connection_recv`/`send` reject connections that are not OPEN with `SECNET_ERR_INVALID_STATE`.
 
 - Session concurrency: a session permits one active generic transfer or file transfer at a time; creating another while one is active returns `SECNET_ERR_INVALID_STATE` (frames are not multiplexed on one session).
 
-## Messaging (1.1.6)
+## Messaging (1.1.7)
 - `secnet_connection_send_message(conn, data, len, timeout_ms)` sends one frame with flag `SECNET_MESSAGE_FLAG` (0x10) over TCP or TLS.
 - `secnet_connection_recv_message(conn, buf, cap, timeout_ms, out_len)` receives one frame, requires flag 0x10, returns payload length; other flags return `SECNET_ERR_INVALID_STATE`.
 - Messages are reliable and ordered per connection while the connection stays open (TCP/TLS guarantees); no persistence or application-level delivery acknowledgement.
 
-## Transfer engine (1.1.6)
+## Transfer engine (1.1.7)
 Frames over `secnet_connection_send_frame`/`recv_frame`:
 - DATA flag `0x01`: payload `[seq:u32be][data]`; ACK flag `0x02`: payload `[seq:u32be]`.
 - `secnet_transfer_create` requires an ESTABLISHED session; roles SENDER/RECEIVER;
@@ -65,7 +65,7 @@ Frames over `secnet_connection_send_frame`/`recv_frame`:
 - Progress callback is invoked on state change and after each chunk.
 - `secnet_transfer_destroy` accepts any state (force cleanup; safe in context teardown).
 
-## File transfer (1.1.6)
+## File transfer (1.1.7)
 - Config: `role`, `path` (sender = source file path; receiver = existing destination
   directory), `max_size` (default 1 GiB), `chunk_size` (default 64 KiB, max 1 MiB),
   `timeout_ms`, optional progress callback.
@@ -85,7 +85,7 @@ Frames over `secnet_connection_send_frame`/`recv_frame`:
   with HMAC-SHA256 tag; clients use `secnet_connection_connect_relay_auth`.
   Legacy unauthenticated pairing allowed only when no secret is configured.
 
-## Discovery (1.1.6)
+## Discovery (1.1.7)
 - IPv4 UDP broadcast announcement `SNPD` + version(1) + flags(1) + service_port(u16) +
   name_len(1) + peer_id; configurable `discovery_port`, `service_port`, `peer_id`,
   `announce_interval_ms`, `peer_ttl_ms`, `enable_broadcast`.
@@ -112,7 +112,7 @@ Frames over `secnet_connection_send_frame`/`recv_frame`:
 - Discovery is NOT authentication. Discovered endpoints must go through normal
   connect + TLS session establishment.
 
-## Relay (1.1.6)
+## Relay (1.1.7)
 - `secnet_relay_start` listens on `bind_host:port`, accepts up to `max_pairs*2`
   connections; clients call `secnet_connection_connect_relay(..., room, ...)` which
   sends `SNRL` + room_len(1) + room (room length 1..32).
@@ -120,7 +120,7 @@ Frames over `secnet_connection_send_frame`/`recv_frame`:
   directions with 64 KiB buffers. TLS remains end-to-end.
 - Authenticated room pairing: when `auth_secret` is set, relay requires `SNRA` + HMAC-SHA256 tag; legacy `SNRL` clients and wrong tags are closed. Without a secret, legacy `SNRL` pairing remains unauthenticated (trusted-network boundary).
 
-## Poll contracts (1.1.6)
+## Poll contracts (1.1.7)
 All public poll functions are cooperative, run on the context-owner thread, and
 never call back on another thread. `timeout_ms` is `uint32_t` (no negative values).
 - `secnet_context_poll(ctx, timeout_ms)`: performs one pass of pending async work
@@ -142,11 +142,11 @@ never call back on another thread. `timeout_ms` is `uint32_t` (no negative value
 - `secnet_sock_wait_any`/`poll` internals clamp timeout values above `INT_MAX`
   milliseconds to avoid overflow in the platform call.
 
-## Operation lifetime (1.1.6)
+## Operation lifetime (1.1.7)
 - `secnet_operation_t *` is valid from submission until its callback returns (or the connection is closed). The library invokes the callback while the operation is still valid and frees it afterwards; cancel called from inside the callback is a safe no-op.
 - After the callback returns the handle is invalid. Cancel on a queued operation before polling removes it and invokes its callback with `SECNET_ERR_CANCELLED`.
 
-## Async file transfer (1.1.6)
+## Async file transfer (1.1.7)
 - `secnet_file_start_async(ft)` allocates async state (after `secnet_file_create`). Rejects a second start and terminal/invalid descriptors.
 - `secnet_file_poll_async(ft, timeout_ms)` drives the state machine without blocking longer than `timeout_ms`; returns `SECNET_OK` when progress occurred or timeout elapsed (state unchanged on budget expiry), or a terminal error (`SECNET_ERR_*`, state FAILED/CANCELLED). Each poll performs one bounded step: at most one frame send/queue or one frame processing (sender hashing in CREATED is one step). Partial frame bytes stay buffered across timeouts and are resumed on the next poll; no partial frame is discarded.
 - `secnet_file_async_state_of(ft)` returns CREATED / NEGOTIATING / ACTIVE / PAUSED / VERIFYING / COMPLETED / CANCELLED / FAILED.
@@ -168,7 +168,7 @@ never call back on another thread. `timeout_ms` is `uint32_t` (no negative value
 - Same wire protocol (META/RESUME/DATA/FIN/ERR), SHA-256 verification, `.part` resume, symlink-safe publication and overwrite protection as `secnet_file_run`. `secnet_file_destroy` frees async state.
 - Destination validation and receiver setup occur on the first poll; `secnet_file_get_info` reflects live progress.
 
-## Async transfer lifecycle (1.1.6)
+## Async transfer lifecycle (1.1.7)
 ```
 CREATED -> NEGOTIATING -> ACTIVE -> VERIFYING -> COMPLETED
    |            |            |           |
@@ -178,15 +178,15 @@ CREATED -> NEGOTIATING -> ACTIVE -> VERIFYING -> COMPLETED
 - Result classification is observable via `secnet_file_async_state_of` and `secnet_file_get_info` (`completed`, `cancelled`, `sha256`, counters) plus the return status of the poll that failed.
 - `secnet_file_run` (blocking) and the async path share the same protocol and publication helpers; the async path is recommended for UI/event-loop integration.
 
-## File-transfer callback reentrancy (1.1.6)
+## File-transfer callback reentrancy (1.1.7)
 - `secnet_file_destroy` invoked from a file progress callback returns `SECNET_ERR_INVALID_STATE` (destroy after the callback returns). `secnet_file_cancel` invoked from a file progress callback is honoured at the next chunk boundary.
 
-## Callback reentrancy (1.1.6)
+## Callback reentrancy (1.1.7)
 - `secnet_transfer_destroy` called from inside a progress callback returns `SECNET_ERR_INVALID_STATE` (the descriptor may be destroyed after the callback returns).
 - `secnet_transfer_cancel` / `secnet_transfer_pause` called from inside a progress callback are honoured: the in-flight `send`/`recv` returns `SECNET_ERR_CANCELLED` (or `SECNET_ERR_AGAIN` for pause) without sending/receiving further and preserves the terminal/paused state. Cancel from inside a callback does not emit a recursive second notification.
 - Callbacks run synchronously on the calling thread; single-threaded per Context contract unchanged.
 
-## Fuzzing harnesses (1.1.6)
+## Fuzzing harnesses (1.1.7)
 - `fuzz_bounded_tests` (CTest, all platforms): deterministic pseudo-random sweeps
   over frame decode/encode, filename validation, hex decoding, status strings.
 - Optional libFuzzer targets (Clang): `tests/fuzz/fuzz_frame.c` and
@@ -195,7 +195,7 @@ CREATED -> NEGOTIATING -> ACTIVE -> VERIFYING -> COMPLETED
   CI runs 60 s bounded fuzz sessions; longer campaigns are optional and not
   claimed as an independent audit.
 
-## STUN Binding primitive (additive in 1.1.6)
+## STUN Binding primitive (additive in 1.1.7)
 - `secnet_stun_binding(&server, timeout_ms, &result)` performs one RFC 5389
   Binding transaction over UDP and fills `secnet_stun_result_t` with
   `MAPPED-ADDRESS` / `XOR-MAPPED-ADDRESS` (and `OTHER-ADDRESS` if present).

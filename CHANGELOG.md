@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.7 — 2026-12-23
+- `netcheck`: client now prints `SERVER authenticated=<0|1> fingerprint=<hex>...` after a verified TLS session, so two-device runs can compare the server certificate fingerprint on both sides; documented in CLI_REFERENCE and REAL_WORLD_VALIDATION.
+- Documentation accuracy: corrected `SECURITY_REVIEW.md` facts (78 symbols, relay replay note, SHA-256 attribution, STUN Binding/D-002 status), README/SECURITY NAT statements, netcheck `PEER authenticated` semantics in the validation report, and all stale test counts (31/31 main/ASan/TSan, 14/14 TLS-off/pure-C).
+- `REAL_WORLD_VALIDATION.md`: complete physical two-device procedure with exact commands, expected output, SHA-256/fingerprint checks, cancel/reconnect steps and a results template.
+- No library code changes; ABI 2, 78 `SECNET_API` functions unchanged. 31 tests main/ASan/UBSan/TSan; 14 TLS-off/pure-C.
+
 ## 1.1.6 — 2026-12-22
 - Security hardening: pure-C HMAC-SHA256 wipes key/ipad/opad/inner buffers from the stack (RFC 2104 key material) after use; relay clears its stored `auth_key` (volatile write) before free.
 - Docs: secret-lifecycle section in SECURITY_REVIEW_PACKAGE.
