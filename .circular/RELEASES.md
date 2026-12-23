@@ -95,3 +95,7 @@ All releases published as source only (no platform binaries). Every tag annotate
 ## v1.1.8 — 2026-12-23
 - Tag v1.1.8 -> 0b5105c; GitHub release https://github.com/ArdeshirV/secnet/releases/tag/v1.1.8
 - STUN server IP-literal validation; fuzz corpus generator; auditor questions; docs sync. ABI 2, 78 functions, 31 tests main/ASan/TSan, 14 TLS-off/pure-C. CI 8 jobs green on code commit 82d7ee2; macOS runner cancelled in queue on version-bump commit.
+
+## v1.1.9 — 2026-12-23
+- Tag v1.1.9 -> 779c52c; GitHub release https://github.com/ArdeshirV/secnet/releases/tag/v1.1.9
+- Android SELinux linkat EACCES -> renameat2(RENAME_NOREPLACE) publication fallback; Android 13 emulator TLS 1.3 + async file self-check PASS. ABI 2, 78 functions.

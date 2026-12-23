@@ -394,3 +394,9 @@
 
 ## 2026-12-23 — Android emulator extended self-check (IPv6 + discovery)
 - examples/android/main.c self-check extended: IPv6 `::1` TCP messaging and IPv4 SNPD discovery over loopback; rebuilt x86_64 NDK (TLS off). Emulator run: `libsecnet Android self-check OK (version 1.1.8, abi 2)`, exit 0; native Linux link also PASS.
+
+## 2026-12-23 — Android TLS/file runtime + renameat2 fallback, v1.1.9
+- Cross-built OpenSSL 3.5.5 static for android-x86_64; built examples/android with TLS; extended self-check (TLS 1.3 + fingerprint + async file pause/resume + SHA-256 + publication).
+- Found and fixed real Android defect: SELinux returns EACCES from linkat(2), breaking POSIX publication; added renameat2(RENAME_NOREPLACE) fallback on Linux/Android (EPERM/EACCES/EOPNOTSUPP/ENOSYS). Emulator self-check exit 0; Android 13 API 33 x86_64.
+- Local main/ASan/TSan 31/31, TLS-off/pure-C 14/14, MinGW cross OK; CI 7/8 green (macOS runner cancelled in queue, network outage during push/release retried).
+- Released v1.1.9 (patch: Android fix + example).
