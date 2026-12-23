@@ -28,7 +28,7 @@ Independent C11 networking library (current release: **1.1.6**, ABI version 2).
 - ABI version remains 2. All 77 functions from 1.0.x are unchanged; `secnet_stun_binding()` is added (78 `SECNET_API` functions total). No source or binary migration is required for existing 1.0.x consumers.
 - Wire protocol META/RESUME/DATA/FIN/ERR is unchanged.
 - STUN Binding client (RFC 5389) is implemented as a standalone primitive; ICE/TURN remains deferred (see `docs/STUN_ICE_TURN.md`). LAN discovery and direct/relay transfers remain the supported networking paths.
-- Validation limits: Linux x86_64 main/ASan/TSan 29/29 and TLS-off 13/13 are verified; Windows publication test runs under Wine; native Windows/macOS/Android/iOS runtime, two physical devices, and an independent security audit are not available on this host.
+- Validation limits: Linux x86_64 main/ASan/TSan 31/31 and TLS-off 14/14 are verified; Windows publication test runs under Wine; native Windows/macOS/Android/iOS runtime, two physical devices, and an independent security audit are not available on this host.
 
 ## Command-line tool
 Building the project produces `secnet` (also installed to `bin/`):

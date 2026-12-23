@@ -7,7 +7,7 @@ Version: `1.0.2` (patch release). ABI version: `2` (unchanged from 1.0.0).
 - [x] Header compiles as C11 and C++17 with warnings-as-errors; external C and C++ consumers pass.
 - [x] Version string consistent: `SECNET_VERSION_STRING`, CMake `project(VERSION)`, package version file, pkg-config, docs, `secnet version`.
 - [x] Static + shared builds; TLS-on, TLS-off, and TLS-off pure-C hash builds.
-- [x] Linux x86_64: CTest 29/29 (main, ASan/UBSan, TSan); TLS-off 13/13; pure-C hash 13/13; reliability_tests included.
+- [x] Linux x86_64: CTest 31/31 (main, ASan/UBSan, TSan); TLS-off 14/14; pure-C hash 14/14; reliability_tests included.
 - [x] Install layout verified (headers, libs, CMake config/targets, pkg-config); external C consumer via `find_package`/`secnet::secnet`, direct shared and static link, pkg-config, and external C++ consumer.
 - [x] Async META/FIN failure handling, state invariants and resource ownership documented and tested (`file_async_failures_tests`).
 - [x] Windows publication security implemented with handle-based validation and atomic no-overwrite rename; `secnet_file_win_publish_tests.exe` passes under Wine (symlink reparse attributes hidden by Wine; native Windows runtime still required for full confirmation).
@@ -15,7 +15,7 @@ Version: `1.0.2` (patch release). ABI version: `2` (unchanged from 1.0.0).
 - [x] IPv4 and IPv6 discovery regression tests; hot-interface multicast verified in 0.3.1 on host Wi-Fi.
 - [x] Bounded fuzz test in CTest; optional Clang libFuzzer harnesses and CI job present.
 - [x] Cross-builds: MinGW Windows x86_64 TLS-off, aarch64 Linux TLS-off (pure-C hash), Android NDK arm64-v8a TLS-off PASS.
-- [x] Native CI: macOS TLS-on 29/29 + pure-C 13/13; Windows MSVC/vcpkg TLS-on 10/10 portable suite (adds reliability_tests).
+- [x] Native CI: macOS TLS-on 31/31 + pure-C 14/14; Windows MSVC/vcpkg TLS-on 12 portable tests (incl. STUN, transfer bounds, async file failure, reliability).
 - [x] CI workflow covers Linux TLS-on/off/pure-C, ASan, TSan, C/C++ consumers, C/API checks, MinGW cross, Wine test, aarch64 cross, bounded fuzz.
 - [x] `git diff --check` clean; no generated binaries, secrets, or temporary files committed.
 - [ ] Native Windows/macOS/Android/iOS runtime validation — BLOCKED (no hosts); documented.

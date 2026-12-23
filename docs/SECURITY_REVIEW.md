@@ -17,13 +17,13 @@ reading. Not a substitute for an independent security audit or certification.
 | Low | Discovery | `enable_broadcast=0` still broadcast | Fixed |
 | Low | File sender | Short read silently shortened a chunk | Fixed: rejects `got != want` |
 | Low | Integer math | Implicit signing/widening warnings in size arithmetic | Fixed with explicit size_t casts |
-| Low | Symbol surface | 43 internal symbols exported from shared libs | Fixed: hidden visibility + `SECNET_API` default visibility; 69 public symbols |
+| Low | Symbol surface | 43 internal symbols exported from shared libs | Fixed: hidden visibility + `SECNET_API` default visibility; 78 public symbols verified by `api_symbols.txt` snapshot |
 | Info | Discovery | Announcements unauthenticated (by design); spoofing possible | Documented; discovery is not authentication |
-| Info | Relay | Legacy room pairing unauthenticated unless `auth_secret` is set (HMAC-SHA256 `SNRA`) | Documented; auth implemented in 1.1.6 |
-| Info | File transfer | SHA-256 integrity verification added in 1.1.6 (FIN digest, optional pin) | Implemented; hash is not sender authentication |
+| Info | Relay | Legacy room pairing unauthenticated unless `auth_secret` is set (HMAC-SHA256 `SNRA`, constant-time tag compare) | Documented; auth implemented (SNRL/SNRA); shared secret has no per-connection nonce (replay of a captured handshake within the relay window is possible by design; documented) |
+| Info | File transfer | SHA-256 integrity verification (FIN digest, optional pin) | Implemented (SHA-256 introduced in 1.0.x; verified end-to-end); hash is not sender authentication |
 | Info | Resource limits | `max_connections`, `max_queued_bytes`, `max_message_size` (64 MiB hard frame cap), relay 16 pairs / 64 KiB buffers, discovery 64 peers, transfer <=1 MiB chunk / <=64 GiB total, file <=1 GiB default | Enforced; configurable limits validated |
 | Info | Threading | Single-threaded per Context; no internal locks | Documented (THREADING.md) |
-| Deferred | NAT | STUN/ICE/TURN not implemented; relay is not a NAT traversal solution | Deferred per DECISIONS D-001 |
+| Partial | NAT | STUN Binding (RFC 5389) implemented in 1.1.0 (`secnet_stun_binding`, source/transaction validation); ICE/TURN deferred; relay is not a NAT traversal solution | STUN Binding tested; ICE/TURN deferred per D-002 |
 
 ## Post-0.1.0 findings
 | Severity | Area | Finding | Status |

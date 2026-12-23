@@ -25,7 +25,7 @@ Securitor's blocker **B-002** reported two dependency-side issues at older libse
    null-terminated correctly).
 2. Integration tests hanging/timing out in Securitor's environment — not reproducible
    here: out-of-tree `git archive` export of current HEAD builds cleanly and
-   `ctest` passes 28/28 for libsecnet 1.1.6. If Securitor still observes hangs, capture the
+   `ctest` passes 31/31 for libsecnet 1.1.6. If Securitor still observes hangs, capture the
    failing test logs and environment (the fork/port based tests may be affected by
    sandboxed process/network restrictions).
 
