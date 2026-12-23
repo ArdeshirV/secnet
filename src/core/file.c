@@ -1,3 +1,6 @@
+#if defined(__linux__) && !defined(_GNU_SOURCE)
+#define _GNU_SOURCE 1
+#endif
 #if !defined(_WIN32) && !defined(__APPLE__)
 #define _POSIX_C_SOURCE 200809L
 #endif
@@ -14,6 +17,12 @@
 #ifndef _WIN32
 #include <fcntl.h>
 #include <unistd.h>
+#if defined(__linux__)
+#include <sys/syscall.h>
+#ifndef RENAME_NOREPLACE
+#define RENAME_NOREPLACE (1 << 0)
+#endif
+#endif
 #ifndef O_NOFOLLOW
 #define O_NOFOLLOW 0
 #endif
@@ -206,7 +215,26 @@ secnet_status_t secnet_file_publish_part_file(const char *dir, const char *part,
         return SECNET_ERR_IO;
     }
     if (linkat(dirfd, part, dirfd, name, 0) != 0) {
-        st = (errno == EEXIST) ? SECNET_ERR_EXISTS : SECNET_ERR_IO;
+        if (errno == EEXIST) {
+            st = SECNET_ERR_EXISTS;
+        }
+#if defined(__linux__) && defined(__NR_renameat2)
+        else if (errno == EPERM || errno == EACCES || errno == EOPNOTSUPP ||
+                 errno == ENOSYS) {
+            /* SELinux/Android and some filesystems deny hard links; fall back
+             * to an atomic no-overwrite rename where the kernel supports it. */
+            long rc = syscall(__NR_renameat2, dirfd, part, dirfd, name,
+                              RENAME_NOREPLACE);
+            if (rc == 0) {
+                st = SECNET_OK; /* .part moved; nothing left to unlink */
+            } else {
+                st = (errno == EEXIST) ? SECNET_ERR_EXISTS : SECNET_ERR_IO;
+            }
+        }
+#endif
+        else {
+            st = SECNET_ERR_IO;
+        }
     } else {
         (void)unlinkat(dirfd, part, 0);
     }

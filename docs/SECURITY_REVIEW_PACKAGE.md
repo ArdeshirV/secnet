@@ -37,7 +37,7 @@ libsecnet 1.1.8. It is **not** an independent audit.
 | Property | Mechanism | Evidence |
 |---|---|---|
 | No unverified file publication | SHA-256 verified in VERIFYING before publish | `file_async_failures_tests`, `file_limits_tests`, `file_async_portable_tests` |
-| No silent overwrite | `linkat` no-overwrite (POSIX); `SetFileInformationByHandle` `ReplaceIfExists=FALSE` + reparse/containment checks (Windows) | `file_tests`, `file_win_publish_tests` |
+| No silent overwrite | `linkat` no-overwrite (POSIX) with `renameat2(RENAME_NOREPLACE)` fallback on Linux/Android when hard links are denied; `SetFileInformationByHandle` `ReplaceIfExists=FALSE` + reparse/containment checks (Windows) | `file_tests`, `file_win_publish_tests` |
 | Path traversal rejected | `secnet_file_filename_safe` (no separators/control/`.`/`..`) | `fuzz_bounded_tests`, `fuzz_file_parse`, `file_limits_tests` |
 | Frame bounds | 8-byte header, payload hard cap 64 MiB, frame decode fail-closed | `frame_errors_tests`, libFuzzer frame parser |
 | Integer safety | 64-bit sizes; overflow-safe offset comparisons | `file_limits_tests` (near-UINT64_MAX, >4 GiB sparse) |

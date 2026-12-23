@@ -22,7 +22,10 @@ Frames over `secnet_connection_send_frame`/`recv_frame`:
   destination checked with `fstatat(AT_SYMLINK_NOFOLLOW)`), hashes the content
   (including the pre-existing `.part` prefix when resuming), verifies FIN total
   and SHA-256 (mismatch -> `SECNET_ERR_INTEGRITY`, corrupt `.part` removed), and
-  publishes with `linkat()`+`unlinkat()` on POSIX (atomic no-overwrite); Windows
+  publishes with `linkat()`+`unlinkat()` on POSIX (atomic no-overwrite), falling
+  back to `renameat2(RENAME_NOREPLACE)` on Linux/Android when `linkat()` returns
+  `EPERM`/`EACCES`/`EOPNOTSUPP`/`ENOSYS` (SELinux and some filesystems deny hard
+  links; the fallback is atomic no-overwrite and verified on Android 13); Windows
   opens the `.part` and destination directory with `CreateFileW` +
   `FILE_FLAG_OPEN_REPARSE_POINT`, rejects reparse points and non-regular files,
   verifies the `.part` final path is contained directly in the destination
