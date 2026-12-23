@@ -386,3 +386,8 @@
 - secnet_stun_binding rejects non-IP-literal server hosts with INVALID_ARGUMENT (hostnames were silently timing out); tests + docs.
 - Fuzz corpus generator script; auditor questions; corrected stale SECURITOR_INTEGRATION/REQUIREMENTS/ROADMAP/ARCHITECTURE; refreshed STATE.md (was 1.0.3).
 - Local main/ASan/TSan 31/31, TLS-off 14/14, ABI 78; CI 8 jobs green at 82d7ee2 (incl. macOS, native Windows, Android, aarch64, fuzz). Released v1.1.8.
+
+## 2026-12-23 — Android emulator runtime validation (TLS off, x86_64)
+- Repaired local Android emulator (`sdkmanager --install emulator` restored `libandroid-emu-curl.so`), created AVD `secnet_api33` (Android 13, google_apis x86_64), relocated AVD to /var/tmp (larger filesystem), booted headless with KVM.
+- Built `examples/android` for x86_64 with NDK 30 (`ANDROID_PLATFORM=android-24`, TLS off), pushed `secnet_android_check`, ran on emulator: `libsecnet Android self-check OK (version 1.1.8)`, exit 0 (TCP IPv4 + flag-0x10 messaging). TLS/file/discovery/IPv6/app-sandbox not exercised; physical device and arm64 runtime still NOT TESTED.
+- No code changes; PLATFORM_SUPPORT updated.
