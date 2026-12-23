@@ -1,35 +1,38 @@
 # State — libsecnet
 
-- Repository: `ArdeshirV/secnet`, branch `main`.
-- Version: `1.0.3` (patch release; ABI version 2; 78 `SECNET_API` functions).
-- Previous releases: `v1.0.0` (release commit 4636918, tag immutable), `v0.3.2` baseline commit e167b04.
-- Classification: **IMPLEMENTATION COMPLETE — PRODUCTION VALIDATION INCOMPLETE** (two-device LAN, iOS, Android runtime, independent audit outstanding).
+- Repository: `ArdeshirV/secnet`, branch `main`
+- Version: `1.1.7` (released 2026-12-23; ABI 2; 78 `SECNET_API` functions)
+- Release tags (immutable): v1.1.7 -> 0ca28b9, v1.1.6 -> 6e85cc1, v1.1.5 -> e92d37b,
+  v1.1.4 -> 1ac3b9f, v1.1.3 -> 8c29cbe, v1.1.2 -> 0ba7db7, v1.1.1 -> 7d23dc2,
+  v1.1.0 -> 02a5012, v1.0.3 -> f98b2ba, v1.0.0 -> 4636918; baseline e167b04 (v0.3.2)
+- Classification: **IMPLEMENTATION COMPLETE — VALIDATION INCOMPLETE**
+  (physical two-device LAN, iOS, Android device runtime, independent audit outstanding)
 
-## v1.0.3 contents (cumulative since v1.0.0)
-- CI: SHA-256 object-format checkout fix (`GIT_DEFAULT_HASH=sha256`); native macOS and Windows (MSVC+vcpkg) jobs; Android NDK arm64-v8a cross-build job; vcpkg retry; portable test suite expansion.
-- macOS portability: OpenSSL include propagation, Darwin macros, `getifaddrs` loopback detection (`lo0`), CLI `interfaces`, CTest enabled on macOS, `SO_REUSEPORT` same-port limitation documented.
-- Windows: handle-based publication security (from 1.0.0) validated in native CI (`file_win_publish_tests`); CMake-based test cert generation; portable_integration (TCP/TLS/async file pause/resume) + 5 TLS unit tests enabled; listener port scans widened to ephemeral range.
-- Security/defects: TLS `server_name` out-of-bounds read fixed; blocking sender honors cancel from final chunk callback; blocking receiver META `name_len+10 == payload_len`; relay test partial-send accounting; `SO_REUSEPORT` for discovery on BSD/macOS.
-- Examples: `examples/features` (TCP messaging, IPv4 discovery, blocking/async file transfer); existing C/C++ consumers.
-- Decision: ADR D-002 — STUN/ICE/TURN remains deferred.
-
-## Verification (local, 1.0.1)
-- Linux x86_64 main: 29/29 CTest.
-- Linux x86_64 ASan/UBSan: 29/29.
-- Linux x86_64 TSan: 29/29.
-- Linux x86_64 TLS-off: 13/13; TLS-off pure-C hash (`SECNET_HASH_USE_OPENSSL=OFF`): 13/13.
-- Install + external C consumer (TLS), C++ consumer, features example: PASS.
-- Symbols: 78 declared == 77 exported; `secnet version` = 1.0.1 (abi 2).
-
-## Verification (CI, hosted runners)
-- linux, macos (native 29/29 + pure-C 13/13), windows-native (9/9 portable suite), mingw-cross, windows-wine, aarch64-cross, fuzz, android-ndk: PASS at f821193.
+## Implemented / verified (cumulative)
+- Core: TCP IPv4/IPv6, non-blocking ops, TLS 1.3 (OpenSSL 3) with mTLS + SHA-256 pin
+  (constant-time), framing, generic transfer, blocking + async file transfer
+  (SHA-256 verify, atomic publication, `.part` resume, META/FIN failure handling),
+  LAN discovery IPv4+IPv6 (ff02::1, link-local zone), opaque relay with SNRA HMAC auth
+  (constant-time tag), STUN Binding client (RFC 5389, source/transaction validation),
+  CLI, netcheck.
+- Fixes: STUN source-address validation (1.1.4); session_close op-queue overwrite (1.1.5);
+  transfer receiver zero-length/over-total chunk validation (1.1.3); HMAC/relay key
+  zeroization (1.1.6); TLS server_name OOB read; blocking sender cancel; META length
+  parity; constant-time relay/pin compares; Windows handle-based publication
+  (reparse/containment, no-overwrite rename); POSIX `O_NOFOLLOW`; macOS portability;
+  CI SHA-256 object-format checkout fix.
+- Tests: 31 main/ASan+UBSan/TSan; 14 TLS-off/pure-C; portable Windows/macOS subset (12
+  on Windows MSVC); `api_snapshot` (78 symbols); libFuzzer frame/file/STUN + 20k STUN
+  parser sweep; Docker netns validation (IPv4/IPv6 TLS async, pause/resume, discovery).
+- Docs: README EN/FA, API_REFERENCE (78 functions), API_SPECIFICATION, PROTOCOL,
+  ABI_POLICY, ARCHITECTURE, PLATFORM_SUPPORT, THREADING, SECURITY_REVIEW,
+  SECURITY_REVIEW_PACKAGE, FUZZING, PERFORMANCE, REAL_WORLD_VALIDATION,
+  CROSS_NETWORK_VALIDATION, STUN_ICE_TURN, ICE_TURN_ROADMAP, CLI_REFERENCE, TROUBLESHOOTING.
 
 ## Remaining
-- BLOCKED: two independent physical devices LAN validation; iOS build/simulator/device; Android emulator/physical runtime; independent security audit.
-- DEFERRED: STUN/ICE/TURN (D-002), long-running fuzzing.
-- KNOWN LIMITATION: BSD/macOS same-host dual-instance discovery not guaranteed (SO_REUSEPORT load balancing); Windows/macOS coverage limited to portable CTest subset.
-
-## v1.0.3 additions
-- Portable IPv6 TCP test; 1 MiB/4 MiB reliability transfers; `docs/PERFORMANCE.md`;
-  Android example in CI; static-analysis record; README build options.
-- Local: main/ASan/TSan 29/29, TLS-off/pure-C 13/13; CI all 8 jobs green at 7f1da6b.
+- BLOCKED: physical two-device LAN (procedure + netcheck ready, no hardware);
+  iOS (no iPhoneOS/iPhoneSimulator SDK locally); Android emulator/device runtime
+  (no AVD/KVM, emulator missing libandroid-emu-curl.so); independent security audit.
+- DEFERRED: full ICE/TURN (STUN Binding only, D-002/Option 1); long-running fuzzing.
+- KNOWN LIMITATION: BSD/macOS same-host dual-instance discovery not guaranteed
+  (SO_REUSEPORT load balancing); Windows/macOS CI runs portable subset.
