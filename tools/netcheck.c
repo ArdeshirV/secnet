@@ -534,6 +534,15 @@ static int run_client(int argc, char **argv) {
     }
 
     {
+        secnet_peer_info_t pinfo;
+        if (secnet_peer_get_info(peer, &pinfo) == SECNET_OK) {
+            printf("SERVER authenticated=%d fingerprint=%.16s...\n",
+                   pinfo.authenticated, pinfo.cert_fingerprint);
+            fflush(stdout);
+        }
+    }
+
+    {
         int close_calls = 0;
         secnet_session_close(session, 3000, on_io, &close_calls, &op);
         for (int i = 0; i < 500 && close_calls == 0; i++) {
