@@ -91,3 +91,7 @@ All releases published as source only (no platform binaries). Every tag annotate
 ## v1.1.7 — 2026-12-23
 - Tag v1.1.7 -> 0ca28b9; GitHub release https://github.com/ArdeshirV/secnet/releases/tag/v1.1.7
 - netcheck client SERVER fingerprint output; documentation accuracy; two-device procedure. No library code changes; ABI 2, 78 functions. CI green except macOS runner cancelled in queue (passed on dc4bd1b).
+
+## v1.1.8 — 2026-12-23
+- Tag v1.1.8 -> 0b5105c; GitHub release https://github.com/ArdeshirV/secnet/releases/tag/v1.1.8
+- STUN server IP-literal validation; fuzz corpus generator; auditor questions; docs sync. ABI 2, 78 functions, 31 tests main/ASan/TSan, 14 TLS-off/pure-C. CI 8 jobs green on code commit 82d7ee2; macOS runner cancelled in queue on version-bump commit.
