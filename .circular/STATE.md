@@ -31,8 +31,8 @@
 
 ## Remaining
 - BLOCKED: physical two-device LAN (procedure + netcheck ready, no hardware);
-  iOS (no iPhoneOS/iPhoneSimulator SDK locally); Android emulator/device runtime
-  (no AVD/KVM, emulator missing libandroid-emu-curl.so); independent security audit.
+  iOS (no iPhoneOS/iPhoneSimulator SDK locally); Android physical-device/arm64 runtime
+  (x86_64 Android 13 emulator TCP/messaging self-check PASSED, TLS off); independent security audit.
 - DEFERRED: full ICE/TURN (STUN Binding only, D-002/Option 1); long-running fuzzing.
 - KNOWN LIMITATION: BSD/macOS same-host dual-instance discovery not guaranteed
   (SO_REUSEPORT load balancing); Windows/macOS CI runs portable subset.

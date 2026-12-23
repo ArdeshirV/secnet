@@ -17,7 +17,8 @@
     "macos_android_ios": "NOT VERIFIED",
     "two_physical_devices": "NOT TESTED",
     "linux_x86_64_tls_off_pure_c_hash": "PASS (10/10)",
-    "windows_x86_64_wine_publication_test": "PASS (symlink attrs hidden by Wine; native runtime blocked)"
+    "windows_x86_64_wine_publication_test": "PASS (symlink attrs hidden by Wine; native runtime blocked)",
+    "android_x86_64_emulator_runtime": "PASS (TLS off, TCP/messaging self-check; Android 13 API 33)"
   },
   "blockers": [
     "No second physical device for real two-device validation",
@@ -40,5 +41,6 @@
     "Android emulator/device runtime",
     "independent audit",
     "long-running fuzzing"
-  ]
+  ],
+  "android_avd": "/var/tmp/avd/secnet_api33 (sdk_gphone64_x86_64), start via ANDROID_AVD_HOME=/var/tmp/avd"
 }
