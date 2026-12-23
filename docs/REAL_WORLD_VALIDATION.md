@@ -23,9 +23,9 @@ It performs: TCP connect/accept → TLS 1.3 handshake via `secnet_session_establ
 ## Results (2026-12-20, single host)
 | Scenario | Result | Evidence |
 |---|---|---|
-| TCP + TLS 1.3 server-auth, loopback 127.0.0.1 | PASS | `SESSION ESTABLISHED`, `TRANSFER OK (65536 bytes)`, `FILE OK (... 65536 bytes)`; received file byte-for-byte equals sender pattern (SHA-256 prefix 0a5c0063…) |
-| TCP + TLS 1.3 over Wi-Fi interface IP 10.194.248.169 with SNI `localhost` | PASS | same workflow; `PEER authenticated=1 fingerprint=7b410ec9…` |
-| mTLS (client cert + server `require_client_cert`), SNI `localhost` | PASS | `SESSION ESTABLISHED`, transfer + file OK, `PEER authenticated=1` |
+| TCP + TLS 1.3 server-auth, loopback 127.0.0.1 | PASS | `SESSION ESTABLISHED`, `TRANSFER OK (65536 bytes)`, `FILE OK (... 65536 bytes)`; received file byte-for-byte equals sender pattern (SHA-256 prefix 0a5c0063…). Server prints `PEER authenticated=0` because no client certificate was presented (expected); the client verifies the server chain/hostname during the handshake (negative tests cover wrong SAN/expired/self-signed). |
+| TCP + TLS 1.3 over Wi-Fi interface IP 10.194.248.169 with SNI `localhost` | PASS | same workflow (server `PEER authenticated=0 fingerprint=...` without client cert; mTLS row shows `authenticated=1`) |
+| mTLS (client cert + server `require_client_cert`), SNI `localhost` | PASS | `SESSION ESTABLISHED`, transfer + file OK, server prints `PEER authenticated=1` with client cert fingerprint |
 | Certificate verification negative: IP 10.194.248.169 with SNI = IP (not in cert SAN) | PASS (correctly rejected) | client `TLS/session establish failed` |
 | LAN discovery (two processes on same host, port 47899, broadcast) | PASS | alpha saw `PEER beta host=10.194.248.169 service_port=47781`; beta saw alpha 47780 |
 | Relay pairing/forwarding | PASS | `relay_tests` (opaque bytes) and `relay_tls_tests` (full TLS 1.3 handshake + framed data both directions through relay, client fingerprint captured) |
