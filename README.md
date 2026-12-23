@@ -24,11 +24,11 @@ Independent C11 networking library (current release: **1.1.8**, ABI version 2).
 ## Documentation
 - `docs/API_REFERENCE.md` (all 78 public functions), `docs/STUN_ICE_TURN.md`, `docs/ICE_TURN_ROADMAP.md`, `docs/CROSS_NETWORK_VALIDATION.md`, `docs/SECURITY_REVIEW_PACKAGE.md`, `docs/FUZZING.md` (fuzz targets and campaigns), `docs/PERFORMANCE.md` (baseline measurements), `docs/PROTOCOL.md` (wire formats), `docs/API_SPECIFICATION.md`, `docs/CLI_REFERENCE.md`, `docs/TROUBLESHOOTING.md`, `docs/PLATFORM_SUPPORT.md`, `docs/THREADING.md`, `docs/SECURITY_REVIEW.md`
 
-## v1.1.8 compatibility notes
+## v1.1.9 compatibility notes
 - ABI version remains 2. All 77 functions from 1.0.x are unchanged; `secnet_stun_binding()` is added (78 `SECNET_API` functions total). No source or binary migration is required for existing 1.0.x consumers.
 - Wire protocol META/RESUME/DATA/FIN/ERR is unchanged.
 - STUN Binding client (RFC 5389) is implemented as a standalone primitive; ICE/TURN remains deferred (see `docs/STUN_ICE_TURN.md`). LAN discovery and direct/relay transfers remain the supported networking paths.
-- Validation limits: Linux x86_64 main/ASan/TSan 31/31 and TLS-off 14/14 are verified; Windows publication test runs under Wine; native Windows/macOS/Android/iOS runtime, two physical devices, and an independent security audit are not available on this host.
+- Validation limits: Linux x86_64 main/ASan/UBSan/TSan 31/31 and TLS-off/pure-C 14/14 verified; native macOS and Windows MSVC CI verified; Android 13 x86_64 emulator validated (TLS 1.3 + async file + discovery); MinGW/Wine and cross-builds verified. Physical two-device LAN, iOS runtime (no SDK), Android physical/arm64 runtime, and an independent security audit remain outstanding (see `docs/PLATFORM_SUPPORT.md`).
 
 ## Command-line tool
 Building the project produces `secnet` (also installed to `bin/`):
@@ -52,10 +52,10 @@ Coordinates TLS 1.3 sessions, fingerprint display/pinning, messages, file transf
 - Project records: `.circular/` (`NEXT_AGENT.md` is the handoff document)
 
 ## Not yet implemented / not verified
-- Real LAN/Internet networking (loopback only tested).
+- Physical two-device LAN / Internet/WAN networking (loopback, host Wi-Fi and Docker network namespaces tested; see `docs/CROSS_NETWORK_VALIDATION.md`).
 - ICE/TURN and full NAT traversal (only RFC 5389 STUN Binding primitive implemented; deferred).
-- Thread safety (single-threaded per Context; see `docs/THREADING.md`), TSan, performance benchmarks.
-- Windows runtime (cross-built with TLS off only), macOS, Android, iOS.
+- General thread safety (single-threaded per Context; see `docs/THREADING.md`); TSan passes on the single-threaded test suite.
+- Native iOS runtime (no SDK on build host); Android physical-device/arm64 runtime and app-sandbox integration; independent security audit; long-running fuzzing.
 
 Synchronous TCP/TLS/transfer/file APIs block the calling thread until completion or timeout; async operations advance through `secnet_context_poll`.
 
