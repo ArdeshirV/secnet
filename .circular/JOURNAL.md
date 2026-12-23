@@ -391,3 +391,6 @@
 - Repaired local Android emulator (`sdkmanager --install emulator` restored `libandroid-emu-curl.so`), created AVD `secnet_api33` (Android 13, google_apis x86_64), relocated AVD to /var/tmp (larger filesystem), booted headless with KVM.
 - Built `examples/android` for x86_64 with NDK 30 (`ANDROID_PLATFORM=android-24`, TLS off), pushed `secnet_android_check`, ran on emulator: `libsecnet Android self-check OK (version 1.1.8)`, exit 0 (TCP IPv4 + flag-0x10 messaging). TLS/file/discovery/IPv6/app-sandbox not exercised; physical device and arm64 runtime still NOT TESTED.
 - No code changes; PLATFORM_SUPPORT updated.
+
+## 2026-12-23 — Android emulator extended self-check (IPv6 + discovery)
+- examples/android/main.c self-check extended: IPv6 `::1` TCP messaging and IPv4 SNPD discovery over loopback; rebuilt x86_64 NDK (TLS off). Emulator run: `libsecnet Android self-check OK (version 1.1.8, abi 2)`, exit 0; native Linux link also PASS.
