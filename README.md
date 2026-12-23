@@ -19,7 +19,7 @@ Independent C11 networking library (current release: **1.1.6**, ABI version 2).
 - STUN Binding client (`secnet_stun_binding`, RFC 5389) for public endpoint discovery; ICE/TURN deferred (`docs/STUN_ICE_TURN.md`, `docs/ICE_TURN_ROADMAP.md`).
 - Cross-network validation between independent Docker network namespaces (`docs/CROSS_NETWORK_VALIDATION.md`); simulated, not a substitute for two physical devices.
 - LAN discovery (`src/core/discovery.c`): IPv4 UDP broadcast + dual-stack IPv6 (loopback `::1`, link-local `ff02::1` multicast) SNPD announcements, peer registry with dedupe/TTL/max peers, start/poll/announce/get_peers/stop. Discovery is not authentication.
-- Relay readiness (`src/core/relay.c`): opaque room-pairing relay that forwards encrypted bytes only; TLS remains end-to-end. STUN/ICE/TURN deferred (see `.circular/DECISIONS.md` D-001).
+- Relay readiness (`src/core/relay.c`): opaque room-pairing relay that forwards encrypted bytes only; TLS remains end-to-end. ICE/TURN deferred; STUN Binding primitive in `secnet_stun_binding` (see `.circular/DECISIONS.md` D-002).
 
 ## Documentation
 - `docs/API_REFERENCE.md` (all 78 public functions), `docs/STUN_ICE_TURN.md`, `docs/ICE_TURN_ROADMAP.md`, `docs/CROSS_NETWORK_VALIDATION.md`, `docs/SECURITY_REVIEW_PACKAGE.md`, `docs/FUZZING.md` (fuzz targets and campaigns), `docs/PERFORMANCE.md` (baseline measurements), `docs/PROTOCOL.md` (wire formats), `docs/API_SPECIFICATION.md`, `docs/CLI_REFERENCE.md`, `docs/TROUBLESHOOTING.md`, `docs/PLATFORM_SUPPORT.md`, `docs/THREADING.md`, `docs/SECURITY_REVIEW.md`
@@ -53,7 +53,7 @@ Coordinates TLS 1.3 sessions, fingerprint display/pinning, messages, file transf
 
 ## Not yet implemented / not verified
 - Real LAN/Internet networking (loopback only tested).
-- Full STUN/ICE/TURN (external dependency required; deferred).
+- ICE/TURN and full NAT traversal (only RFC 5389 STUN Binding primitive implemented; deferred).
 - Thread safety (single-threaded per Context; see `docs/THREADING.md`), TSan, performance benchmarks.
 - Windows runtime (cross-built with TLS off only), macOS, Android, iOS.
 

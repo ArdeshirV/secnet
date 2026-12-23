@@ -16,7 +16,7 @@ Implemented transport and security features, verified on Linux loopback only:
 ## Responsibilities
 - Applications decide trust policy (CA, pinning, mTLS); libsecnet exposes mechanisms but does not invent identity protocols.
 - Content encryption belongs to applications and the independent `libbenc` project; libsecnet does not implement application-level content encryption or custom cryptographic primitives.
-- STUN/ICE/TURN and full NAT traversal are deferred; do not expose relays to untrusted networks without application-level room authentication.
+- ICE/TURN and full NAT traversal are deferred (STUN Binding client only); do not expose relays to untrusted networks without application-level room authentication.
 
 ## Reporting
 Report suspected vulnerabilities privately to the repository maintainers; do not open public issues with exploit data.
