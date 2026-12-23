@@ -1,6 +1,6 @@
 # libsecnet — Cross-Platform Secure Networking Library
 
-Independent C11 networking library (current release: **1.1.7**, ABI version 2).
+Independent C11 networking library (current release: **1.1.8**, ABI version 2).
 
 ## Current scope (implemented)
 - Public messaging helpers: `secnet_connection_send_message` / `secnet_connection_recv_message` (flag 0x10 frames).
@@ -24,7 +24,7 @@ Independent C11 networking library (current release: **1.1.7**, ABI version 2).
 ## Documentation
 - `docs/API_REFERENCE.md` (all 78 public functions), `docs/STUN_ICE_TURN.md`, `docs/ICE_TURN_ROADMAP.md`, `docs/CROSS_NETWORK_VALIDATION.md`, `docs/SECURITY_REVIEW_PACKAGE.md`, `docs/FUZZING.md` (fuzz targets and campaigns), `docs/PERFORMANCE.md` (baseline measurements), `docs/PROTOCOL.md` (wire formats), `docs/API_SPECIFICATION.md`, `docs/CLI_REFERENCE.md`, `docs/TROUBLESHOOTING.md`, `docs/PLATFORM_SUPPORT.md`, `docs/THREADING.md`, `docs/SECURITY_REVIEW.md`
 
-## v1.1.7 compatibility notes
+## v1.1.8 compatibility notes
 - ABI version remains 2. All 77 functions from 1.0.x are unchanged; `secnet_stun_binding()` is added (78 `SECNET_API` functions total). No source or binary migration is required for existing 1.0.x consumers.
 - Wire protocol META/RESUME/DATA/FIN/ERR is unchanged.
 - STUN Binding client (RFC 5389) is implemented as a standalone primitive; ICE/TURN remains deferred (see `docs/STUN_ICE_TURN.md`). LAN discovery and direct/relay transfers remain the supported networking paths.

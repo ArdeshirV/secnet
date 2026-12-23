@@ -25,7 +25,7 @@ Securitor's blocker **B-002** reported two dependency-side issues at older libse
    null-terminated correctly).
 2. Integration tests hanging/timing out in Securitor's environment — not reproducible
    here: out-of-tree `git archive` export of current HEAD builds cleanly and
-   `ctest` passes 31/31 for libsecnet 1.1.7. If Securitor still observes hangs, capture the
+   `ctest` passes 31/31 for libsecnet 1.1.8. If Securitor still observes hangs, capture the
    failing test logs and environment (the fork/port based tests may be affected by
    sandboxed process/network restrictions).
 
@@ -34,7 +34,7 @@ Securitor's blocker **B-002** reported two dependency-side issues at older libse
   repository's installed `include/` and static library:
   `g++ -std=c++17 -DSECURITOR_HAVE_SECNET=1 -Iinclude -I<securitor>/include -c ...` → PASS.
 - Linked and ran a small driver calling `SecnetAdapter::status()`:
-  `compiled=1 version=1.1.7`.
+  `compiled=1 version=1.1.8`.
 
 ## Linkage guidance for Securitor's optional adapter
 Securitor's CMake currently does:

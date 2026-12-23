@@ -12,6 +12,6 @@
 - **M8 Relay readiness — COMPLETE:** opaque room-pairing relay with optional HMAC-SHA256 SNRA auth; STUN Binding client (RFC 5389) implemented; ICE/TURN deferred (D-002).
 - **M9 Cross-platform build/verification — COMPLETE for available environments:** native macOS and Windows CI, MinGW/Wine, aarch64 Linux + Android arm64 cross-builds, macOS x86_64/arm64 cross via `MacOSX.sdk`; Android runtime and iOS BLOCKED; physical two-device LAN NOT PERFORMED.
 - **M10 Reliability/security hardening — COMPLETE for available environments:** lifecycle/reference-safety fixes, ASan/UBSan/TSan clean, fuzzing targets, security review package; independent audit and real LAN/WAN BLOCKED/DEFERRED.
-- **M11 Release preparation — COMPLETE:** 1.1.7 tagged (annotated), source release published; two-device/platform gaps documented.
+- **M11 Release preparation — COMPLETE:** 1.1.8 tagged (annotated), source release published; two-device/platform gaps documented.
 
-Current release: 1.1.7 (ABI 2, 78 public functions). Production validation remains incomplete (physical two-device LAN, Android/iOS runtime, independent audit).
+Current release: 1.1.8 (ABI 2, 78 public functions). Production validation remains incomplete (physical two-device LAN, Android/iOS runtime, independent audit).

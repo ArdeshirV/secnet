@@ -381,3 +381,8 @@
 ## 2026-12-23 — netcheck client fingerprint, doc accuracy, v1.1.7
 - netcheck client prints SERVER authenticated/fingerprint (verified loopback: authenticated=1, async 4 KiB 0.09 s). Docs corrections: SECURITY_REVIEW facts, README/SECURITY NAT statements, validation report PEER semantics, test counts 31/31 & 14/14; two-device procedure + results template.
 - Released v1.1.7 (tooling/docs only; ABI 2, 78 functions, 31 tests main/ASan/TSan).
+
+## 2026-12-23 — STUN literal validation, docs sync, v1.1.8
+- secnet_stun_binding rejects non-IP-literal server hosts with INVALID_ARGUMENT (hostnames were silently timing out); tests + docs.
+- Fuzz corpus generator script; auditor questions; corrected stale SECURITOR_INTEGRATION/REQUIREMENTS/ROADMAP/ARCHITECTURE; refreshed STATE.md (was 1.0.3).
+- Local main/ASan/TSan 31/31, TLS-off 14/14, ABI 78; CI 8 jobs green at 82d7ee2 (incl. macOS, native Windows, Android, aarch64, fuzz). Released v1.1.8.

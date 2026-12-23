@@ -1,6 +1,6 @@
 # secnet CLI Reference
 
-`secnet` is the installed command-line front end to libsecnet 1.1.7 (public API only).
+`secnet` is the installed command-line front end to libsecnet 1.1.8 (public API only).
 
 ## Exit codes
 - `0` success (including SIGINT/SIGTERM during server loops)

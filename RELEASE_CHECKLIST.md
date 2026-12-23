@@ -1,4 +1,4 @@
-# Release Checklist — libsecnet 1.1.7
+# Release Checklist — libsecnet 1.1.8
 
 Version: `1.0.2` (patch release). ABI version: `2` (unchanged from 1.0.0).
 

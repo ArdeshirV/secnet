@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.8 — 2026-12-23
+- STUN: `secnet_stun_binding` now validates that `server->host` is an IPv4 dotted or IPv6 literal (zone suffix allowed) and returns `SECNET_ERR_INVALID_ARGUMENT` for hostnames instead of silently timing out. Regression tests for `localhost` and invalid literals; docs updated.
+- Tooling/docs: fuzz seed-corpus generator `tests/fuzz/make_corpus.sh` (valid/malformed frame, filename/hex, STUN seeds) with reproduction commands; security review package auditor question list; corrected stale `SECURITOR_INTEGRATION`, `REQUIREMENTS`, `ROADMAP`, `ARCHITECTURE` capability statements; refreshed `.circular/STATE.md` (was at 1.0.3).
+- No API/ABI change (78 `SECNET_API` functions, ABI 2). 31 tests main/ASan/UBSan/TSan; 14 TLS-off/pure-C.
+
 ## 1.1.7 — 2026-12-23
 - `netcheck`: client now prints `SERVER authenticated=<0|1> fingerprint=<hex>...` after a verified TLS session, so two-device runs can compare the server certificate fingerprint on both sides; documented in CLI_REFERENCE and REAL_WORLD_VALIDATION.
 - Documentation accuracy: corrected `SECURITY_REVIEW.md` facts (78 symbols, relay replay note, SHA-256 attribution, STUN Binding/D-002 status), README/SECURITY NAT statements, netcheck `PEER authenticated` semantics in the validation report, and all stale test counts (31/31 main/ASan/TSan, 14/14 TLS-off/pure-C).
